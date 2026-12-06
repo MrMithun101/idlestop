@@ -1,0 +1,19 @@
+name: multi_gpu_partial
+description: GPU0 trains while GPU1 remains idle.
+gpus: 2
+segments:
+- duration: 6h
+  util_gpu:
+    mean: 92
+    jitter: 0
+  util_mem:
+    mean: 60
+    jitter: 0
+  gpu_overrides:
+    1:
+      util_gpu:
+        mean: 0
+      util_mem:
+        mean: 0
+expect:
+  idle: false

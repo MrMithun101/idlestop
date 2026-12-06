@@ -1,0 +1,19 @@
+name: paused
+description: Pause for two hours; a fresh 30-minute window follows.
+events:
+- at: 0
+  command: pause
+  duration: 2h
+segments:
+- duration: 5h
+  util_gpu:
+    mean: 0
+    jitter: 0
+  util_mem:
+    mean: 0
+    jitter: 0
+expect:
+  idle: true
+  first_idle_seconds:
+  - 9000
+  - 9000

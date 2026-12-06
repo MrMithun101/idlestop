@@ -1,0 +1,29 @@
+name: training_then_forgotten
+description: Two hours of training, then eight forgotten hours.
+segments:
+- duration: 2h
+  util_gpu:
+    mean: 92
+    jitter: 6
+  util_mem:
+    mean: 60
+    jitter: 0
+  mem_used_mb: 71000
+  processes:
+  - pid: 1234
+    name: python train.py
+- duration: 8h
+  util_gpu:
+    mean: 0
+    jitter: 0
+  util_mem:
+    mean: 0
+    jitter: 0
+expect:
+  idle: true
+  first_idle_seconds:
+  - 8990
+  - 9010
+  stop_after_minutes_from_idle_start:
+  - 30
+  - 45

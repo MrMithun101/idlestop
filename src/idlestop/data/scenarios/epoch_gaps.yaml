@@ -1,0 +1,20 @@
+name: epoch_gaps
+description: A four-minute evaluation gap after each twenty-minute training period.
+repeat: 15
+segments:
+- duration: 20m
+  util_gpu:
+    mean: 92
+    jitter: 0
+  util_mem:
+    mean: 60
+    jitter: 0
+- duration: 4m
+  util_gpu:
+    mean: 0
+    jitter: 0
+  util_mem:
+    mean: 0
+    jitter: 0
+expect:
+  idle: false

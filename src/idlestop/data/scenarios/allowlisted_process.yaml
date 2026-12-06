@@ -1,0 +1,17 @@
+name: allowlisted_process
+description: A configured keep-alive process protects an idle GPU.
+keepalive_processes:
+- protected_job\.py
+segments:
+- duration: 6h
+  util_gpu:
+    mean: 0
+    jitter: 0
+  util_mem:
+    mean: 0
+    jitter: 0
+  processes:
+  - pid: 1234
+    name: python protected_job.py
+expect:
+  idle: false

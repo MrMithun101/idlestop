@@ -1,0 +1,28 @@
+name: spiky_dataloader_bound
+description: 'Nine seconds idle, five seconds at 70%: mean utilization 25%.'
+repeat: 1543
+segments:
+- duration: 9s
+  util_gpu:
+    mean: 0
+    jitter: 0
+  util_mem:
+    mean: 0
+    jitter: 0
+  cpu_percent: 95
+  processes:
+  - pid: 1234
+    name: python train.py
+- duration: 5s
+  util_gpu:
+    mean: 70
+    jitter: 0
+  util_mem:
+    mean: 30
+    jitter: 0
+  cpu_percent: 95
+  processes:
+  - pid: 1234
+    name: python train.py
+expect:
+  idle: false

@@ -1,0 +1,16 @@
+name: active_training
+description: Six hours of steady training.
+segments:
+- duration: 6h
+  util_gpu:
+    mean: 92
+    jitter: 6
+  util_mem:
+    mean: 60
+    jitter: 0
+  mem_used_mb: 71000
+  processes:
+  - pid: 1234
+    name: python train.py
+expect:
+  idle: false

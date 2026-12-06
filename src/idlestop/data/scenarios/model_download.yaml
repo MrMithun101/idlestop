@@ -1,0 +1,20 @@
+name: model_download
+description: A 25-minute model download followed by training.
+segments:
+- duration: 25m
+  util_gpu:
+    mean: 0
+    jitter: 0
+  util_mem:
+    mean: 0
+    jitter: 0
+  net_rx_mbps: 100
+- duration: 2h
+  util_gpu:
+    mean: 92
+    jitter: 0
+  util_mem:
+    mean: 60
+    jitter: 0
+expect:
+  idle: false

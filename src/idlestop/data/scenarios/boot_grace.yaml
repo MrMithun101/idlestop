@@ -1,0 +1,19 @@
+name: boot_grace
+description: Fifteen idle startup minutes, then training.
+segments:
+- duration: 15m
+  util_gpu:
+    mean: 0
+    jitter: 0
+  util_mem:
+    mean: 0
+    jitter: 0
+- duration: 2h
+  util_gpu:
+    mean: 92
+    jitter: 0
+  util_mem:
+    mean: 60
+    jitter: 0
+expect:
+  idle: false
