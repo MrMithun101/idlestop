@@ -34,5 +34,7 @@
   "cpu_budget_pass": false,
   "rss_budget_pass": true,
   "measurement_kind": "startup-only; not eligible for the 30-minute CPU budget gate",
-  "source_revision": "25bf115"
+  "source_revision": "25bf115",
+  "rusage_peak_rss_bytes": 40779776,
+  "peak_rss_method": "maximum of child rusage peak and all sampled RSS values"
 }

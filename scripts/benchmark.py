@@ -77,7 +77,8 @@ def main() -> None:
         if process.returncode != 0:
             raise RuntimeError((home / "stdout.log").read_text())
         factor = 1 if sys.platform == "darwin" else 1024
-        peak = usage.ru_maxrss * factor
+        rusage_peak = usage.ru_maxrss * factor
+        peak = max(rusage_peak, max(item["rss_bytes"] for item in rss))
         cpu = (usage.ru_utime + usage.ru_stime) / elapsed * 100
         steady = [item["rss_bytes"] for item in rss if item["elapsed"] >= 60]
         result = {
@@ -91,6 +92,7 @@ def main() -> None:
             "cpu_seconds": usage.ru_utime + usage.ru_stime,
             "cpu_percent_of_one_core": cpu,
             "peak_rss_bytes": peak,
+            "rusage_peak_rss_bytes": rusage_peak,
             "steady_rss_mean_bytes": sum(steady) / len(steady) if steady else None,
             "startup_rss_samples": rss[:6],
             "rss_samples": rss,
