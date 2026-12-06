@@ -32,6 +32,8 @@ from idlestop.cost import (
 )
 from idlestop.daemon import Daemon, running_pid, spawn, stop_daemon, validate_start
 from idlestop.detector import Detector
+from idlestop.diagnose import Diagnoser, DiagnosisWindow
+from idlestop.diagnosis_reporting import summarize_diagnoses
 from idlestop.enforcement import close_provider
 from idlestop.gpu.base import BackendUnavailable
 from idlestop.gpu.mock import MockBackend, load_scenario
@@ -403,7 +405,7 @@ def report_command(
         None, "--price", help="Explicit what-if whole-machine USD/hour."
     ),
 ) -> None:
-    """Observed idle hours, estimated costs, and biggest retained idle periods."""
+    """Observed idle hours, estimated costs, and explainable workload findings."""
     if sum((today, week, all_history)) > 1:
         _fail("Choose only one of --today, --week, or --all.")
     _validated_price(price)
@@ -456,7 +458,31 @@ def report_command(
         console.print("WHAT-IF price override; historical snapshots unchanged.")
     console.print("Biggest idle periods (clipped to report window):")
     console.print_json(data=result["biggest_idle_periods"])
+    _print_findings(result)
     notes = result["notes"]
+    for note in notes if isinstance(notes, list) else []:
+        console.print(str(note), markup=False)
+
+
+def _print_findings(result: dict[str, object]) -> None:
+    console.print(
+        f"Workload findings ({result.get('diagnosis_window_count', 0)} completed windows):"
+    )
+    findings = result.get("findings", [])
+    if not findings:
+        console.print("No qualifying findings in the available evidence.")
+    for finding in findings if isinstance(findings, list) else []:
+        if isinstance(finding, dict):
+            console.print(str(finding["finding"]), markup=False)
+            console.print(f"  Suggested fix: {finding['suggested_fix']}", markup=False)
+            evidence = finding["evidence"]
+            console.print(
+                f"  Evidence: {finding['matched_windows']} window(s), "
+                f"{float(evidence['observed_seconds']) / 60:.1f} observed minutes, "
+                f"{100 * float(evidence['coverage_fraction']):.1f}% coverage.",
+                markup=False,
+            )
+    notes = result.get("diagnosis_notes", [])
     for note in notes if isinstance(notes, list) else []:
         console.print(str(note), markup=False)
 
@@ -545,7 +571,10 @@ def _print_event(line: str) -> None:
 @app.command()
 def demo(
     ctx: typer.Context,
-    scenario: str = "training_then_forgotten",
+    scenario: str = typer.Argument("training_then_forgotten"),
+    scenario_option: Optional[str] = typer.Option(
+        None, "--scenario", help="Legacy scenario option."
+    ),
     home: Optional[Path] = typer.Option(None, "--home"),
     seconds: float = typer.Option(30.0, "--seconds", min=0, max=55),
     price: Optional[float] = typer.Option(None, "--price", help="Whole-machine scenario USD/hour."),
@@ -554,6 +583,10 @@ def demo(
     ),
 ) -> None:
     """Fast-forward offline; show costs only with an explicit price/provider selection."""
+    if scenario_option is not None:
+        if scenario != "training_then_forgotten" and scenario != scenario_option:
+            _fail("Choose one scenario, using the argument or --scenario.")
+        scenario = scenario_option
     try:
         definition = load_scenario(scenario)
     except ValueError as error:
@@ -569,6 +602,8 @@ def demo(
     config.detection.keepalive_processes = definition.keepalive_processes
     clock = FakeClock()
     backend = MockBackend(definition, clock)
+    diagnoser = Diagnoser(config)
+    diagnosis_records: list[tuple[str, DiagnosisWindow, dict[str, object]]] = []
     detector = Detector(config.detection, clock.monotonic())
     policy = DryRunPolicy()
     transitions = []
@@ -591,9 +626,13 @@ def demo(
                 event = events.pop(0)
                 paused_until = clock.monotonic() + event.duration if event.command == "pause" else 0
                 detector.reset()
+            batch = backend.batch()
             result = detector.update(
-                backend.batch(), clock.monotonic(), paused=clock.monotonic() < paused_until
+                batch, clock.monotonic(), paused=clock.monotonic() < paused_until
             )
+            window = diagnoser.update(batch, clock.monotonic(), quote)
+            if window is not None:
+                diagnosis_records.append(("offline-demo", window, quote.to_dict()))
             transition = policy.update(result, clock.time())
             if transition:
                 transitions.append((clock.monotonic(), transition))
@@ -654,6 +693,7 @@ def demo(
             f"Estimated qualified-idle waste: ${usd(dollars(qualified, quote.hourly))}; "
             f"estimated would-have-saved: ${usd(dollars(potential, quote.hourly))}."
         )
+    _print_findings(summarize_diagnoses(diagnosis_records, 0, clock.time()))
     console.print("Demo complete. No machine was stopped.")
     backend.close()
 
