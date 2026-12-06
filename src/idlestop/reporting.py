@@ -16,6 +16,7 @@ from idlestop.cost import (
     usd,
     would_have_saved_seconds,
 )
+from idlestop.diagnosis_reporting import summarize_diagnoses
 from idlestop.storage import Storage
 
 Period = Literal["today", "week", "all"]
@@ -40,6 +41,8 @@ def build_report(
     period: Period = "today",
     now: float | None = None,
     price_override: float | None = None,
+    *,
+    include_findings: bool = True,
 ) -> dict[str, object]:
     at = time.time() if now is None else now
     since, until = report_window(period, at)
@@ -189,4 +192,10 @@ def build_report(
         )[:5],
         "notes": notes,
     }
+    if include_findings:
+        result.update(
+            summarize_diagnoses(
+                [] if database is None else database.diagnoses(since, until), since, until, override
+            )
+        )
     return result

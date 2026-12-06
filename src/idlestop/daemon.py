@@ -363,7 +363,7 @@ class Daemon:
                 window = diagnoser.update(diagnostic_batch, tick, price)
                 if window is not None and diagnoser.completed_quote is not None:
                     database.record_diagnosis(diagnosis_session, window, diagnoser.completed_quote)
-                today = build_report(database, "today", now=wall)
+                today = build_report(database, "today", now=wall, include_findings=False)
                 status: dict[str, object] = {
                     "pid": os.getpid(),
                     "ts": wall,

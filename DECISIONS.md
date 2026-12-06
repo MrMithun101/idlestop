@@ -511,3 +511,13 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 **Why:** Retain useful explanations without storing secrets in command arguments or adding Linux-user attribution early.
 **Trade-off:** Historical reports cannot show the full command. Process identity is scoped to one monitor session to avoid merging reused PIDs across restarts. Accumulation is bounded to 64 GPUs and 128 process identities per GPU/window; truncated owner evidence suppresses process-specific diagnoses. Retention follows the existing daily SQLite cleanup. Legacy databases have no invented historical CPU/burst findings.
 **Interview one-liner:** "I save the evidence needed to explain a finding, not the command line that might contain somebody's token."
+
+## D-050: Report overlapping diagnosis windows with labeled approximation
+
+**Date:** 2026-12-06  **Phase:** 4  **Status:** Confirmed by Mithun
+**Context:** Local midnight or the trailing-week boundary can cut through a completed five-minute evidence window; its exact subwindow burst/idle timing is not stored.
+**Options:** (a) include overlap and prorate aggregate time/dollars, labeling the approximation (b) include fully contained windows only.
+**Decision:** Mithun selected (a). Findings still cite their full original window and recorded rules, while in-range statistics and equal-share allocations are proportional estimates. Clipped cycle counts are labeled estimates; observed maximum memory stays the original window maximum, not an invented subwindow measurement. Repeated findings group by kind/GPU and, for process findings, monitor session/PID/start-time identity.
+**Why:** Preserve useful boundary evidence while admitting the resolution of the stored data.
+**Trade-off:** A finding can rely on evidence just outside the selected report range. JSON exposes original boundaries and `range_clipping_approximate`; text explains this. Additive findings fields extend report JSON schema 2 with diagnosis schema 1. Separate `diagnosis_reporting.py` keeps range/allocation aggregation apart from pure heuristics and avoids a storage import cycle. The daemon's per-sample cost query explicitly skips historical diagnosis aggregation, so report history does not slow its enforcement loop.
+**Interview one-liner:** "A five-minute summary cannot tell me the exact second an event happened, so boundary reports show the approximation rather than fake precision."
