@@ -616,3 +616,13 @@ Implementation note: the window/cadence cross-field constraint retains the exact
 **Why:** These are useful contributions a newcomer can review without cloud credentials or implementing destructive provider operations.
 **Trade-off:** Vast and other adapters remain separate future work, not starter-sized promises or Phase 6 implementation.
 **Interview one-liner:** "Good first issues should have a small scope and an observable finish line."
+
+## D-060: Explicit, isolated trusted publishing
+**Date:** 2026-12-06  **Phase:** 6
+**Context:** Phase 6 specifies trusted publishing, TestPyPI acceptance and version 0.1.0; it does not require an automatic production upload.
+**Options:** (a) explicit index choice with a separate build and OIDC publish job (b) publish automatically on every version tag.
+**Decision:** Implement the authorized release as an explicit workflow dispatch, defaulting to TestPyPI from main. Production additionally requires a matching version tag. Only the isolated publisher job can request OIDC tokens. Use the official publisher action at its verified immutable v1.14.3 commit. TestPyPI's named environment allows main only. This is a release implementation choice, not new permission to publish production.
+**Why:** The reviewed artifacts cross the publishing boundary without exposing build/test code to index credentials. Normal frequent commits cannot accidentally upload anything.
+**Trade-off:** The owner must register the exact account-side publisher; a different filename/environment does not authenticate. Dependencies for acceptance come from PyPI separately; idlestop alone comes from TestPyPI, avoiding mixed-index resolution. Source archives omit internal phase/planning/benchmark material while retaining runtime source, tests and public guides.
+**Sources checked 2026-12-06:** [publisher action](https://github.com/pypa/gh-action-pypi-publish), [trusted publishing](https://docs.pypi.org/trusted-publishers/using-a-publisher/), [pending publishers](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/), [TestPyPI installation](https://packaging.python.org/en/latest/guides/using-testpypi/), [GitHub environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments).
+**Interview one-liner:** "Publishing is an explicit step using reviewed artifacts and short-lived identity, not something a normal push can trigger."
