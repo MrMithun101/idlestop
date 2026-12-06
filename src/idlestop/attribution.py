@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import math
-from dataclasses import replace
+from collections.abc import Iterable
+from dataclasses import dataclass, field, replace
 from typing import Literal, Optional
 
 from pydantic import Field
 
 from idlestop.config import Config, StrictModel
+from idlestop.cost import overlap
 from idlestop.diagnose import Diagnoser
 from idlestop.gpu.base import GpuProcess, GpuSample, SampleBatch
 
@@ -197,3 +199,94 @@ class Attributor:
                 share.unknown_memory_gpu_seconds += seconds / len(parts)
             if reason is not None and reason not in share.reasons:
                 share.reasons.append(reason)
+
+
+@dataclass
+class _User:
+    uid: int | None
+    scope: str
+    start: float
+    end: float
+    seconds: float = 0
+    memory: float = 0
+    memory_unknown: float = 0
+    maximum: int | None = None
+    clipped: bool = False
+    gpus: dict[tuple[str, int], float] = field(default_factory=dict)
+    reasons: set[str] = field(default_factory=set)
+    thresholds: set[int] = field(default_factory=set)
+
+    def report(self) -> dict[str, object]:
+        return {
+            "uid": self.uid,
+            "scope": self.scope,
+            "gpu_seconds": self.seconds,
+            "gpu_hours": self.seconds / 3600,
+            "memory_mib_seconds": None if self.memory_unknown else self.memory,
+            "known_memory_mib_seconds": self.memory,
+            "unknown_memory_gpu_seconds": self.memory_unknown,
+            "max_reported_process_memory_mb": self.maximum,
+            "first_record_start": self.start,
+            "last_record_end": self.end,
+            "range_clipping_approximate": self.clipped,
+            "gpus": [
+                {"uuid": uuid, "index": index, "gpu_seconds": seconds}
+                for (uuid, index), seconds in sorted(self.gpus.items())
+            ],
+            "unknown_reasons": sorted(self.reasons),
+            "holding_memory_thresholds_mb": sorted(self.thresholds),
+        }
+
+
+def summarize_attribution(
+    records: Iterable[AttributionMinute],
+    since: float,
+    until: float,
+) -> dict[str, object]:
+    users: dict[tuple[str, int], _User] = {}
+    count = 0
+    for record in records:
+        duration = record.end - record.start
+        selected = overlap(record.start, record.end, since, until)
+        if duration <= 0 or selected <= 0:
+            continue
+        count += 1
+        fraction = selected / duration
+        for share in record.shares:
+            key = (record.scope, -1 if share.uid is None else share.uid)
+            if key not in users:
+                users[key] = _User(share.uid, record.scope, record.start, record.end)
+            user = users[key]
+            seconds = share.gpu_seconds * fraction
+            user.start = min(user.start, record.start)
+            user.end = max(user.end, record.end)
+            user.seconds += seconds
+            user.memory += share.known_memory_mib_seconds * fraction
+            user.memory_unknown += share.unknown_memory_gpu_seconds * fraction
+            if share.max_process_memory_mb is not None:
+                user.maximum = max(user.maximum or 0, share.max_process_memory_mb)
+            user.clipped |= selected < duration
+            gpu = (record.gpu_uuid, record.gpu_index)
+            user.gpus[gpu] = user.gpus.get(gpu, 0) + seconds
+            user.reasons.update(share.reasons)
+            user.thresholds.add(record.threshold_mb)
+    return {
+        "attribution_schema_version": 1,
+        "attribution_record_count": count,
+        "attribution_gpu_seconds": sum(u.seconds for u in users.values()),
+        "user_attribution": [u.report() for _, u in sorted(users.items())],
+        "attribution_notes": [
+            "Opt-in effective-UID idle-holder evidence, not user charges or enforcement signals.",
+            "GPU-seconds are split equally among qualifying processes, then grouped by UID; "
+            "multiple idle GPUs can contribute more than one wall-second at a time.",
+            "Unknown owners stay in an explicit bucket; incomplete enumeration/memory "
+            "does not supply a guessed share denominator.",
+            "Boundary-minute statistics are proportionally approximate; "
+            "maxima refer to full records.",
+            "UIDs describe observed host credentials in this home, not permanent people. "
+            "Synthetic scopes are separate; no usernames, argv or Prometheus UID labels "
+            "are stored.",
+            "Disabling attribution stops new collection; "
+            "retained numeric UID records remain reportable.",
+        ],
+    }

@@ -11,6 +11,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Literal
 
+from idlestop.attribution import AttributionMinute
 from idlestop.cost import PriceQuote, amount, dollars
 from idlestop.detector import Detection
 from idlestop.diagnose import DiagnosisWindow
@@ -113,6 +114,15 @@ ALTER TABLE stop_actions ADD COLUMN metrics_eligible INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE stop_actions ADD COLUMN metric_counted INTEGER NOT NULL DEFAULT 0;
 """
 
+SCHEMA_6 = """
+CREATE TABLE attribution_minutes (
+    session TEXT NOT NULL, start REAL NOT NULL, end REAL NOT NULL,
+    gpu_uuid TEXT NOT NULL, evidence TEXT NOT NULL,
+    PRIMARY KEY(session,start,gpu_uuid), CHECK(end>start)
+);
+CREATE INDEX attribution_minutes_end ON attribution_minutes(end);
+"""
+
 
 @dataclass(frozen=True)
 class Controls:
@@ -151,7 +161,7 @@ class Storage:
             )
             row = self.connection.execute("SELECT MAX(version) FROM schema_version").fetchone()
             version = int(row[0] or 0)
-            if version > 5:
+            if version > 6:
                 raise ValueError("Database schema is newer than this idlestop version")
             if version == 0:
                 # https://docs.python.org/3/library/sqlite3.html#sqlite3.Connection.executescript
@@ -181,6 +191,11 @@ class Storage:
                     if statement.strip():
                         self.connection.execute(statement)
                 self.connection.execute("INSERT INTO schema_version VALUES (5)")
+            if version < 6:
+                for statement in SCHEMA_6.split(";"):
+                    if statement.strip():
+                        self.connection.execute(statement)
+                self.connection.execute("INSERT INTO schema_version VALUES (6)")
             self.connection.commit()
         except BaseException:
             self.connection.rollback()
@@ -535,6 +550,22 @@ class Storage:
             quote: dict[str, object] = json.loads(row["price_metadata"])
             yield row["session"], DiagnosisWindow.model_validate_json(row["evidence"]), quote
 
+    def record_attribution(self, session: str, records: list[AttributionMinute]) -> None:
+        with self.connection:
+            for record in records:
+                clean = AttributionMinute.model_validate(record.model_dump())
+                self.connection.execute(
+                    "INSERT OR IGNORE INTO attribution_minutes VALUES(?,?,?,?,?)",
+                    (session, clean.start, clean.end, clean.gpu_uuid, clean.model_dump_json()),
+                )
+
+    def attributions(self, since: float, until: float) -> Iterator[AttributionMinute]:
+        for row in self.connection.execute(
+            "SELECT evidence FROM attribution_minutes WHERE end>? AND start<? ORDER BY start",
+            (since, until),
+        ):
+            yield AttributionMinute.model_validate_json(row[0])
+
     def read_status(self) -> dict[str, object] | None:
         row = self.connection.execute("SELECT payload FROM daemon_status WHERE id=1").fetchone()
         if row is None:
@@ -686,6 +717,7 @@ class Storage:
             for table in ("samples", "gpu_sample_minutes", "events"):
                 self.connection.execute(f"DELETE FROM {table} WHERE ts<?", (before,))
             self.connection.execute("DELETE FROM diagnosis_windows WHERE end<?", (before,))
+            self.connection.execute("DELETE FROM attribution_minutes WHERE end<?", (before,))
             self.connection.execute(
                 "DELETE FROM notification_attempts WHERE idle_period_id IN "
                 "(SELECT id FROM idle_periods WHERE end<?)",

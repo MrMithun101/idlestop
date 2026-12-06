@@ -14,6 +14,7 @@ from types import FrameType
 from typing import IO, Any, Callable, Optional
 from uuid import uuid4
 
+from idlestop.attribution import Attributor
 from idlestop.clock import Clock, RealClock
 from idlestop.config import Config, load_config
 from idlestop.cost import PriceCatalog, local_provider
@@ -178,6 +179,8 @@ class Daemon:
         selected: Provider | None = None
         state = "ACTIVE"
         backend: GpuBackend | None = self.backend
+        attributor = Attributor(self.config, "synthetic" if self.mock else "host_effective_uid")
+        diagnosis_session = uuid4().hex
         handlers: dict[signal.Signals, int | Callable[[int, Optional[FrameType]], Any] | None] = {}
         try:
             database = Storage(self.home)
@@ -208,10 +211,12 @@ class Daemon:
                 )
             collector = HostCollector()
             process_cpu = (
-                ProcessCpuCollector() if self.config.diagnosis.enabled and not self.mock else None
+                ProcessCpuCollector(collect_uid=self.config.attribution.enabled)
+                if (self.config.diagnosis.enabled or self.config.attribution.enabled)
+                and not self.mock
+                else None
             )
             diagnoser = Diagnoser(self.config)
-            diagnosis_session = uuid4().hex
             if use_signals:
                 for signum in (signal.SIGINT, signal.SIGTERM):
                     handlers[signum] = signal.getsignal(signum)
@@ -373,7 +378,12 @@ class Daemon:
                 )
                 if window is not None and diagnoser.completed_quote is not None:
                     database.record_diagnosis(diagnosis_session, window, diagnoser.completed_quote)
-                today = build_report(database, "today", now=wall, include_findings=False)
+                attributed = attributor.update(diagnostic_batch, tick)
+                if attributed:
+                    database.record_attribution(diagnosis_session, attributed)
+                today = build_report(
+                    database, "today", now=wall, include_findings=False, include_attribution=False
+                )
                 status: dict[str, object] = {
                     "pid": os.getpid(),
                     "ts": wall,
@@ -449,6 +459,7 @@ class Daemon:
                             self._drain_notifications(database, dispatcher, state)
                         database.interrupt_notifications()
                         database.finish_idle(self.clock.time())
+                        database.record_attribution(diagnosis_session, attributor.finish())
                         database.mark_monitor_stopped()
                         database.record_message(
                             self.clock.time(),

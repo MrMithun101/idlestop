@@ -37,7 +37,7 @@ def test_migrate_old_versions_without_inventing_findings(tmp_path, version):
     connection.commit()
     connection.close()
     db = Storage(tmp_path)
-    assert db.connection.execute("SELECT MAX(version) FROM schema_version").fetchone()[0] == 5
+    assert db.connection.execute("SELECT MAX(version) FROM schema_version").fetchone()[0] == 6
     assert list(db.diagnoses(0, 1000)) == []
     db.close()
 

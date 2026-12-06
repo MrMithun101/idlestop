@@ -165,7 +165,9 @@ class MockBackend:
                             p.user,
                             p.mem_used_mb,
                             p.cpu_percent,
-                            p.start_time_ticks if p.cpu_percent is not None else None,
+                            p.start_time_ticks
+                            if p.cpu_percent is not None or p.uid is not None
+                            else None,
                             program_category(p.name),
                             p.uid,
                         )

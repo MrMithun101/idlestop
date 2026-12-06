@@ -459,6 +459,7 @@ def report_command(
     console.print("Biggest idle periods (clipped to report window):")
     console.print_json(data=result["biggest_idle_periods"])
     _print_findings(result)
+    _print_attribution(result)
     notes = result["notes"]
     for note in notes if isinstance(notes, list) else []:
         console.print(str(note), markup=False)
@@ -483,6 +484,28 @@ def _print_findings(result: dict[str, object]) -> None:
                 markup=False,
             )
     notes = result.get("diagnosis_notes", [])
+    for note in notes if isinstance(notes, list) else []:
+        console.print(str(note), markup=False)
+
+
+def _print_attribution(result: dict[str, object]) -> None:
+    console.print("Idle-holder attribution (GPU time shares; no per-user dollar charges):")
+    users = result.get("user_attribution", [])
+    if not users:
+        console.print("No retained attribution evidence; collection is opt-in.")
+    for user in users if isinstance(users, list) else []:
+        if isinstance(user, dict):
+            label = "Unknown owner" if user["uid"] is None else f"UID {user['uid']}"
+            console.print(
+                f"{label} ({user['scope']}): {user['gpu_hours']:.4f} GPU-hours "
+                f"across {len(user['gpus'])} GPU(s).",
+                markup=False,
+            )
+            if user["unknown_reasons"]:
+                console.print(
+                    "  Evidence limits: " + ", ".join(user["unknown_reasons"]), markup=False
+                )
+    notes = result.get("attribution_notes", [])
     for note in notes if isinstance(notes, list) else []:
         console.print(str(note), markup=False)
 

@@ -7,6 +7,7 @@ import math
 import time
 from typing import Literal
 
+from idlestop.attribution import summarize_attribution
 from idlestop.cost import (
     ZERO,
     amount,
@@ -43,6 +44,7 @@ def build_report(
     price_override: float | None = None,
     *,
     include_findings: bool = True,
+    include_attribution: bool = True,
 ) -> dict[str, object]:
     at = time.time() if now is None else now
     since, until = report_window(period, at)
@@ -196,6 +198,12 @@ def build_report(
         result.update(
             summarize_diagnoses(
                 [] if database is None else database.diagnoses(since, until), since, until, override
+            )
+        )
+    if include_attribution:
+        result.update(
+            summarize_attribution(
+                [] if database is None else database.attributions(since, until), since, until
             )
         )
     return result
