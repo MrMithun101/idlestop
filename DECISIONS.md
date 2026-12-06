@@ -275,3 +275,24 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 **Why:** Automated evidence can be completed without inventing real hardware or push-delivery success.
 **Trade-off:** Live GPU/phone delivery remains explicitly pending the user's manual test.
 **Interview one-liner:** "I separate what our mocks prove from what still needs a real GPU and phone."
+
+
+## D-028: Preserve historical price snapshots and explicit report windows
+
+**Date:** 2026-12-06  **Phase:** 2  **Status:** Confirmed by Mithun
+**Context:** Repricing old idle time using today's config silently changes historical totals; “week” can mean a calendar week or a trailing interval.
+**Options:** (a) snapshot prices per idle period, explicit what-if overrides, local-midnight today, trailing 168-hour week (b) reprice history with current settings and use Monday-start calendar weeks.
+**Decision:** Mithun selected (a). Report `--price` is a labeled what-if estimate and never rewrites stored history.
+**Why:** Old reports remain explainable when configuration or public prices change.
+**Trade-off:** Legacy periods with no recorded rate remain unpriced unless the user explicitly supplies a report override; report date boundaries use the CLI host's local timezone.
+**Interview one-liner:** "I preserve the price we actually used at the time and make retrospective repricing an explicit what-if."
+
+## D-029: Bundle sourced RunPod estimates without guessing other providers
+
+**Date:** 2026-12-06  **Phase:** 2  **Status:** Implemented under the specification's verified-price rule
+**Context:** GPU names alone do not identify a universal cloud machine price, and the spec says to omit any price we cannot verify.
+**Options:** (a) include specific, dated published estimates only (b) carry over illustrative prices or reuse one provider's rates for others.
+**Decision:** (a). Bundle eight explicit GPU model/variant rates from the Pods hourly section of [RunPod pricing](https://www.runpod.io/pricing), checked 2026-12-06. Keep source, day, and scope notes on every row. No RunPod rate is a default AWS/GCP/unknown-provider rate. Whole-machine CLI/config overrides take precedence and are never multiplied by GPU count. Table estimates sum individual GPU matches, equivalent to multiplying for homogeneous machines.
+**Why:** Unknown dollars are more honest than a precise-looking guess. The official [AWS pricing page](https://aws.amazon.com/ec2/pricing/on-demand/) and [GCP pricing page](https://cloud.google.com/products/compute/pricing) lookups did not establish an unambiguous whole-machine rate from GPU name alone; those table entries are omitted.
+**Trade-off:** Unrecognized variants, conflicting matches, or unsupported providers show hours and a prompt to set a price. Published estimates can differ by availability, cloud, region, storage, and actual reservation. Monetary math uses Decimal; rounding to cents happens for display, not during interval accumulation.
+**Interview one-liner:** "Every built-in price has a source and date, and unknown providers stay unknown instead of borrowing a misleading rate."

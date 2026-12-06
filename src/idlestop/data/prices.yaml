@@ -1,0 +1,44 @@
+# Approximate USD/hour per GPU, not a quote for an actual reservation.
+# Official source checked 2026-12-06; Pods hourly section, NOT Serverless/Clusters.
+# Cloud/region/availability and storage costs may differ. Set the whole-machine
+# price explicitly when known. No default/AWS/GCP values are inferred from RunPod.
+- match: '(?i)\bA100[- ]SXM4?[- ]80GB\b'
+  runpod: 2.19
+  source: https://www.runpod.io/pricing
+  as_of: '2026-12-06'
+  note: RunPod Pods listed A100 SXM 80 GB hourly estimate.
+- match: '(?i)\bA100\b(?=.*80\s?GB)(?=.*PCI[Ee])'
+  runpod: 2.09
+  source: https://www.runpod.io/pricing
+  as_of: '2026-12-06'
+  note: RunPod Pods listed A100 PCIe 80 GB hourly estimate.
+- match: '(?i)\bH100[- ]PCI[Ee]\b'
+  runpod: 2.89
+  source: https://www.runpod.io/pricing
+  as_of: '2026-12-06'
+  note: RunPod Pods listed H100 PCIe 80 GB hourly estimate; not NVL or SXM.
+- match: '(?i)\bH100[- ]SXM\b'
+  runpod: 4.39
+  source: https://www.runpod.io/pricing
+  as_of: '2026-12-06'
+  note: RunPod Pods listed H100 SXM 80 GB hourly estimate.
+- match: '(?i)\bL40S\b'
+  runpod: 1.09
+  source: https://www.runpod.io/pricing
+  as_of: '2026-12-06'
+  note: RunPod Pods listed L40S hourly estimate.
+- match: '(?i)\bA40\b'
+  runpod: 0.59
+  source: https://www.runpod.io/pricing
+  as_of: '2026-12-06'
+  note: RunPod Pods listed A40 hourly estimate.
+- match: '(?i)\bRTX[- ]A6000\b'
+  runpod: 0.69
+  source: https://www.runpod.io/pricing
+  as_of: '2026-12-06'
+  note: RunPod Pods listed RTX A6000 hourly estimate; not RTX 6000 Ada.
+- match: '(?i)\bRTX[- ]4090\b'
+  runpod: 0.89
+  source: https://www.runpod.io/pricing
+  as_of: '2026-12-06'
+  note: RunPod Pods listed RTX 4090 hourly estimate.
