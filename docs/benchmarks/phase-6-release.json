@@ -1,0 +1,92 @@
+{
+  "phase": 6,
+  "as_of": "2026-12-06",
+  "status": "release_prepared_testpypi_publisher_registration_blocked",
+  "source_commit": "12de1f5949384fbfed3fa72c78327cea43180269",
+  "version": "0.1.0",
+  "artifacts": {
+    "wheel": {
+      "filename": "idlestop-0.1.0-py3-none-any.whl",
+      "sha256": "f6e6bc151954958f3cea9e2f68fe97d22d7614c3a98d8353f079d6803620a8d9"
+    },
+    "sdist": {
+      "filename": "idlestop-0.1.0.tar.gz",
+      "sha256": "ec7b69fbbc96bd70fdafcb300044f0ac486a729fdfe694c80c1b556860528abb"
+    },
+    "local_and_ci_hashes_match": true
+  },
+  "local_checks": {
+    "python": "3.12.5",
+    "pytest": "473 passed in 47.04s",
+    "coverage_percent": 91.59,
+    "ruff": "passed; 94 Python files formatted",
+    "mypy": "passed; 42 source files",
+    "core_coverage_percent": {
+      "detector": 100,
+      "policy": 100,
+      "cost": 99
+    },
+    "actionlint": "1.7.12; checksum verified; passed",
+    "twine": "7.0.0; wheel and sdist strict checks passed",
+    "fresh_local_wheel_demo": "0.1.0; $15.00 waste / $14.67 would-have-saved",
+    "markdown_local_targets_checked": 206
+  },
+  "ci": {
+    "run_id": 47708000138,
+    "url": "https://github.com/MrMithun101/idlestop/actions/runs/47708000138",
+    "conclusion": "success",
+    "jobs_passed": 7,
+    "python_versions": [
+      "3.9",
+      "3.10",
+      "3.11",
+      "3.12"
+    ],
+    "installed_wheel_job_id": 146266862169,
+    "installed_files_match_reviewed_wheel": true,
+    "runtime_uid": 10001,
+    "external_runtime_network": "disabled",
+    "quickstarts": "literal README blocks with explicitly synthetic GPU/provider prerequisites",
+    "live_gpu_or_provider_verified": false
+  },
+  "release_attempt": {
+    "run_id": 47708322171,
+    "url": "https://github.com/MrMithun101/idlestop/actions/runs/47708322171",
+    "build": "success",
+    "publish": "failure",
+    "testpypi_install": "skipped",
+    "error": "invalid-publisher: no corresponding publisher matches valid token claims",
+    "expected_publisher": {
+      "registry": "test.pypi.org",
+      "project": "idlestop",
+      "repository_owner": "MrMithun101",
+      "repository": "idlestop",
+      "workflow_filename": "release.yml",
+      "environment": "testpypi",
+      "ref": "refs/heads/main"
+    },
+    "project_json_http_status_after_attempt": 404,
+    "package_uploaded": false,
+    "retry_after_account_correction": "gh run rerun 47708322171 --failed"
+  },
+  "demo": {
+    "run_id": 47707616044,
+    "conclusion": "success",
+    "vhs": "2.0.0",
+    "dimensions": [
+      1100,
+      560
+    ],
+    "sha256": "fb6d12a5a45278f59507d3ec70887927ba1b07defa8406ab50539586ba8c7e59",
+    "visual_review": "final frame inspected; expected estimated totals visible"
+  },
+  "good_first_issues": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "github_visibility": "PRIVATE",
+  "production_pypi_published": false,
+  "phase_7_started": false
+}
