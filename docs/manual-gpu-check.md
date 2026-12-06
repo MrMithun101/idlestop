@@ -1,6 +1,6 @@
 # Phase 1 real-GPU checklist
 
-This is the historical Phase 1/dev1 checklist. For current Phase 2 notification acceptance, use the [Phase 2 ntfy checklist](notifications.md). Enforcement remains unavailable.
+This is the historical Phase 1/dev1 checklist. For current dry-run notification acceptance, use the [ntfy checklist](notifications.md); for approved Phase 3 enforcement, use the separate [RunPod checklist](manual-runpod-check.md). The restrictions below describe the historical dev1 build, not current Phase 3 capabilities.
 
 Automated tests mock NVIDIA driver bindings. The coding agent has not validated a physical GPU. Run this checklist on your own Linux NVIDIA machine, RunPod pod, or suitable notebook shell. Every step is **dry run**; this version cannot run hooks, contact provider APIs, send notifications, or stop a machine.
 

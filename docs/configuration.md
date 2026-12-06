@@ -1,4 +1,4 @@
-# Configuration reference — Phase 2
+# Configuration reference — Phase 3
 
 Run `idlestop init` to write defaults to `$IDLESTOP_HOME/config.yaml`. It refuses to overwrite an existing config. All commands accept `--home PATH`, with command-level > global > environment > `~/.idlestop` precedence.
 
@@ -27,6 +27,7 @@ action:
   pre_stop_hook_timeout: 5m
   on_hook_failure: abort
   mode: stop
+  full_machine_gpu_uuids: []
 
 notify:
   slack_webhook_env: null
@@ -44,21 +45,22 @@ providers:
   gcp: {}
   generic:
     stop_command: null
+    terminate_command: null
 
 storage:
   retention_days: 30
 ```
 
-| Group | Phase 2 behavior |
+| Group | Phase 3 behavior |
 | --- | --- |
-| `enforce`, `action.mode` | Enforcement or termination refuses startup in Phase 2 |
+| `enforce`, `action.mode` | Dry by default; --enforce is per-run. Terminate needs config plus --i-understand-terminate-deletes-data on every start; the acknowledgement alone does not enable enforce |
 | `detection` | Fully used; idle window must be at least the sample interval |
-| `provider` | Local RunPod signal or explicit setting selects pricing; no provider/metadata APIs |
+| `provider` | Pins local action target; explicit AWS/GCP permits its metadata/auth/API traffic; auto metadata requires its opt-in flag; Vast waits for Phase 3b |
 | `price_per_hour` | Whole-machine USD/hour; start --price overrides for the run; historical periods snapshot it |
-| `savings_cap_hours` | Snapshotted cap for actual-stop savings; no actual stops occur in Phase 2 |
-| `action` | Validated future settings; no hook or stop execution |
-| `notify` | Only explicitly referenced environment variables enable notifications; cooldown and dry-run opt-out apply |
-| `providers` | Validated future settings; no metadata calls even when permission is enabled |
+| `savings_cap_hours` | Snapshotted accepted-request forecast cap; unknown restart uses it, and estimates are attributed to acceptance date |
+| `action` | Warning window, real safety hook and failure policy in enforce/test-stop; full-machine UUID declaration when independent count is unavailable |
+| `notify` | Explicit environment references; per-channel/per-kind cooldown, one attempt per kind per period. Dry-run opt-out does not disable enforce warnings |
+| `providers` | RunPod env-name reference, standard optional AWS/GCP auth, separate Generic stop/terminate commands; no arbitrary remote target setting |
 | `storage.retention_days` | Daily cleanup of SQLite summaries, periods, events, controls, and per-period notification attempts; bounded channel cooldown state persists |
 
 Notification `_env` fields and `api_key_env` hold environment-variable names, never values. The ntfy base URL is intended to be non-secret. Never put credentials, real webhook URLs, or secret-bearing commands in example configs or logs. Remote destinations require HTTPS, with explicit loopback HTTP allowed for local ntfy tests; see [notification setup](notifications.md).
@@ -71,4 +73,4 @@ Ten-second history stays in bounded memory; persistent samples are minute summar
 
 Keep state on a local filesystem with reliable locking and SQLite WAL support. The tool creates private state files, but existing user-directory permissions remain the user's responsibility. Full process command lines are used in memory for regex matching and are not stored in samples/events.
 
-Schema 2 migrates Phase 1 databases transactionally. Historical rates remain unknown rather than being inferred from current config. See [costs](costs.md) for snapshot, report-window, and JSON details. The JSONL audit file remains append-only and needs operational rotation in long deployments.
+Schema 3 migrates older databases transactionally, retaining Phase 2 attempts/cooldowns and unknown legacy rates. It adds per-kind notifications and pre-dispatch action records. Historical prices are not inferred from current config. See [costs](costs.md) for JSON schema 2 and [safety](safety.md)/[providers](providers.md) before enabling enforcement. The JSONL audit file remains append-only and needs operational rotation in long deployments.

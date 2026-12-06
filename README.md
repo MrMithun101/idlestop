@@ -3,7 +3,7 @@
 At a hypothetical $2/hour, eight forgotten GPU hours cost an estimated $16.
 idlestop watches rented GPUs, reports idle waste, and sends configured warnings before more money slips away.
 
-**Phase 2: dry-run detection, estimated costs, reports, and opt-in notifications.** This version cannot stop a machine or execute a hook. Enforcement/providers arrive in Phase 3. `0.1.0.dev2` is a development build and has not been published to PyPI.
+**Phase 3: dry-run detection, estimated costs, notifications, and explicit enforcement for RunPod, AWS EC2, GCP and Generic commands.** Dry run remains the default. `0.1.0.dev3` is a development build and has not been published to PyPI. Real provider/GPU/phone acceptance remains a user-run check; automated tests use mocks.
 
 Try the offline demo on Mac or Linux, without a GPU, from this checkout:
 
@@ -26,11 +26,29 @@ idlestop status
 idlestop report --today
 ```
 
-No root or systemd is needed. `start` backgrounds the daemon; `start --foreground` keeps it attached. **`idlestop stop` stops monitoring and leaves the machine running.** All enforce/terminate requests are rejected in this phase.
+No root or systemd is needed. `start` backgrounds the daemon; `start --foreground` keeps it attached. **`idlestop stop` stops monitoring, not the machine.** It cannot recall a provider request already dispatched.
 
-`init` offers a published price when the provider/model matches, accepts your actual whole-machine USD/hour price, and can test an explicitly selected Slack, Discord, or ntfy channel. It asks only for the environment-variable name, never the secret value. `init --yes` sends nothing unless notification flags explicitly select channels. An existing config is never overwritten, and no repeat test is sent on refusal.
+`init` offers a published price when the provider/model matches, accepts your actual whole-machine USD/hour price, configures a safety hook, and can test an explicitly selected Slack, Discord, or ntfy channel. It asks only for the environment-variable name, never the secret value. `init --yes` sends nothing unless notification flags explicitly select channels. An existing config is never overwritten, and no repeat test is sent on refusal.
 
 See [notification setup and the real-GPU ntfy checklist](docs/notifications.md). On RunPod, check workspace persistence and filesystem locking before choosing `IDLESTOP_HOME=/workspace/.idlestop`.
+
+## Explicit enforcement
+
+Review [safety](docs/safety.md), [provider/storage behavior](docs/providers.md), and the [disposable RunPod checklist](docs/manual-runpod-check.md) first:
+
+```sh
+idlestop doctor --check-provider
+idlestop test-stop
+idlestop start --enforce
+idlestop cancel
+idlestop pause 2h
+```
+
+`test-stop` calls the provider with `dry=True`, but **runs your real configured safety hook**. It shows/skips the configured countdown by default; `--wait-cancel-window` can also test the wait. It never executes a Generic stop/terminate command. Real enforcement requires complete assigned GPU visibility, idle qualification, a warning, the full ten-minute cancel window, a successful hook by default, and fresh telemetry/controls before each attempt. Activity, unknown data, cancel or pause resets qualification. At most three cloud attempts use 1/2-second backoff with state reconciliation; Generic commands are not blindly retried.
+
+Termination additionally needs `action.mode: terminate` and `--i-understand-terminate-deletes-data` on every start. That acknowledgement alone does not enable enforcement. Generic uses separate stop/terminate commands. `start --mock --enforce` is refused. Vast remains the separate planned Phase 3b.
+
+RunPod stop clears container disk and retains billable volume/network storage; keep checkpoints on verified persistent storage. AWS/GCP can retain billable disks/IPs, and storage semantics differ. A local `STOPPED` state means **request accepted**, not externally confirmed shutdown. Remote notifications are best-effort; sampling cannot eliminate all between-sample races.
 
 ## Estimated costs and reports
 
@@ -45,7 +63,7 @@ idlestop report --all --price 3.00
 
 Reports preserve each idle period's price snapshot. `report --price` is a labeled **what-if** calculation and does not rewrite history. “Today” begins at the CLI host's local midnight; “week” is the trailing 168 hours; “all” means retained observed history.
 
-Waste begins when the detector enters IDLE, after qualification. Would-have-saved begins after the recorded cancel window, assuming the future hook and stop succeed. Actual saved dollars are zero in Phase 2. Unknown totals remain unknown, with a separate priced subtotal and unpriced time. See [cost math and JSON fields](docs/costs.md).
+Waste counts observed IDLE/WARNING time after qualification, excluding hook/stop execution. Dry-run would-have-saved begins after the recorded cancel window, assuming hook and stop success. Accepted stop requests receive capped **estimated savings forecasts**, attributed to acceptance date; unknown restart uses the recorded twelve-hour default cap. A later observed restart can revise duration without changing historical prices. These are not verified billing savings. Unknown totals remain unknown, with separate priced subtotals and unpriced time. See [cost math and JSON schema 2](docs/costs.md).
 
 ## How idle is detected
 
@@ -71,11 +89,11 @@ idlestop resume --home /tmp/idlestop-demo
 idlestop stop --home /tmp/idlestop-demo
 ```
 
-`start --mock` uses real time and your selected home's config, including explicitly configured notifications. **`demo` always stays offline.** Pause/resume requests are acknowledged at the next sample, normally within ten seconds, up to sixty during telemetry-error backoff. Pauses persist; restart reapplies grace.
+`start --mock` uses real time and your selected home's config, including explicitly configured dry-run notifications. **`demo` always stays offline.** Controls are acknowledged at the next polling boundary: normally ten seconds, one second during a pending enforce flow, up to sixty during telemetry-error backoff when no hook cleanup is pending. Pauses persist; restart reapplies grace.
 
-SQLite WAL stores minute machine/per-GPU summaries, cost snapshots, controls, and notification attempts with daily database retention. A crash-abandoned period ends at its last observed heartbeat, so downtime does not become waste. JSONL events have readable reasons and IDs; the append-only file needs operational rotation for long deployments. Full command lines, credentials, and endpoint values are not stored in samples/events. Container process names/users can be unavailable; full physical-host GPU visibility remains unverified and must be established before future enforcement.
+SQLite WAL stores minute machine/per-GPU summaries, cost snapshots, controls, notification attempts and action intents with daily retention. A crash-abandoned period ends at its last observed heartbeat, so downtime does not become waste. JSONL events have readable reasons; the append-only file needs operational rotation for long deployments. Full sampled command lines, provider credentials and endpoint values are not stored. Hook output is bounded and known secrets are redacted; arbitrary unrecognized secrets in user output cannot be guaranteed scrubbed. Container process names/users can be unavailable; enforcement independently verifies assigned GPU count or your full-machine declaration.
 
-**No telemetry.** With no notification channels configured, runtime makes no HTTP calls. Configured notification endpoints are the only Phase 2 network destinations. Provider/metadata requests and hooks are not implemented. `doctor` stays offline unless `--test-notification` is explicitly requested.
+**No telemetry.** Default local-only auto detection with no channels makes no HTTP calls. Explicit provider selection or opted-in metadata permits its discovery/auth/API traffic. Local-only auto doctor needs `--check-provider` for credential checks; notification tests need `--test-notification`. SDK/auth libraries run in transient helpers so they do not inflate resident monitor memory. Helper and combined memory can exceed 60 MB transiently and are reported separately under the approved budget interpretation.
 
 ## Development and evidence
 
@@ -89,8 +107,10 @@ mypy --strict src/
 pytest --cov=idlestop --cov-report=term-missing
 ```
 
-CI checks Python 3.9–3.12, individual detector/policy/cost coverage gates, packaging, and non-root containers with runtime networking/capabilities disabled. Notification tests mock HTTP; no real GPU/provider/phone result is claimed from them.
+CI checks Python 3.9–3.12, individual detector/policy/cost coverage gates, packaging, and non-root containers with runtime networking/capabilities disabled. Provider tests use mocked HTTP/auth, botocore Stubber and fake actions. Memory smoke checks include notifications and isolated SDK/auth; they are not fresh thirty-minute CPU measurements.
 
+- [Phase 3 report](docs/reports/phase-3.md)
+- [Safety](docs/safety.md), [providers](docs/providers.md), [RunPod acceptance](docs/manual-runpod-check.md)
 - [Phase 2 report](docs/reports/phase-2.md)
 - [Notification setup and live ntfy checklist](docs/notifications.md)
 - [Costs and report JSON](docs/costs.md)
