@@ -1,0 +1,223 @@
+# Decisions
+
+Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chosen by Mithun. **Specified** means already required by the original build specification. **Proposed** means awaiting approval, not permission to implement. All Phase 1 work remains gated by plan approval.
+
+## D-001: MIT license
+
+**Date:** 2026-12-06  **Phase:** 0  **Status:** Confirmed
+**Context:** The specification requests explicit license confirmation.
+**Options:** (a) MIT (b) Apache-2.0 (c) defer.
+**Decision:** (a), confirmed by Mithun in chat.
+**Why:** Matches the license proposed in the specification.
+**Trade-off:** The MIT terms provide broad reuse rights with limited conditions.
+**Interview one-liner:** "I chose MIT so others can reuse and contribute to the tool under a short, familiar license."
+
+## D-002: Private personal GitHub repository
+
+**Date:** 2026-12-06  **Phase:** 0  **Status:** Confirmed
+**Context:** Mithun requested a new repository and frequent commits; visibility was unspecified.
+**Options:** (a) private personal repository (b) public personal repository.
+**Decision:** (a), `MrMithun101/idlestop`, confirmed by Mithun in chat.
+**Why:** Preserve control of visibility while the project is being built.
+**Trade-off:** Outside contributors cannot view the repository without access.
+**Interview one-liner:** "I kept development private while recording each reviewable milestone in Git."
+
+## D-003: Keep separate sampling, detection, policy, and effects
+
+**Date:** 2026-12-06  **Phase:** 0  **Status:** Proposed
+**Context:** Safety behavior should be testable without a GPU or provider account.
+**Options:** (a) keep the specified modules (b) combine the detector, policy, and daemon.
+**Decision:** Recommend (a); add planning/report documents and introduce code modules in their assigned phases.
+**Why:** Pure detection and state transitions can be replayed deterministically; the daemon owns real effects.
+**Trade-off:** More interfaces and files than a single loop. See [the boundaries and approval scope](docs/phase-0-plan.md#layout-and-module-boundaries).
+**Interview one-liner:** "I separated deciding from acting so the safety rules can be tested without shutting down a machine."
+
+## D-004: Preserve sample fields and make collection health explicit
+
+**Date:** 2026-12-06  **Phase:** 0  **Status:** Proposed
+**Context:** The supplied sample objects cannot describe a missing GPU or unreadable host counters.
+**Options:** (a) wrap samples with collection health and expected GPU identities (b) change individual fields to nullable values.
+**Decision:** Recommend (a), Linux standard-library `/proc` sampling, MiB for existing memory fields, and decimal MB/s for network rates (Q1/Q3).
+**Why:** Failed measurements must remain distinguishable from genuine zeros.
+**Trade-off:** Linux-specific host code needs fixtures; Mac development uses synthetic host samples.
+**Interview one-liner:** "A failed measurement is missing evidence, never proof that the GPU is idle."
+
+## D-005: Idle means both utilization signals are low on every GPU
+
+**Date:** 2026-12-06  **Phase:** 0  **Status:** Specified; inventory guard proposed
+**Context:** One busy GPU makes stopping the whole machine unsafe.
+**Options:** (a) require all GPUs idle (b) stop if any GPU is idle (c) act per GPU.
+**Decision:** The specification requires (a): GPU and memory-controller utilization both at or below their configurable thresholds, default 5%. Propose blocking enforcement if complete machine visibility cannot be established (Q14).
+**Why:** Stopping the machine affects every GPU; allocated memory alone does not establish work.
+**Trade-off:** Partly idle machines keep billing; report their waste rather than interrupt active work.
+**Interview one-liner:** "We stop a whole machine, so every GPU must be idle before we act."
+
+## D-006: Gap tolerance qualifies history but never overrides current activity
+
+**Date:** 2026-12-06  **Phase:** 0  **Status:** Specified thresholds; boundary behavior proposed
+**Context:** Brief spikes should not reset detection forever, but stopping during any activity is forbidden.
+**Options:** (a) tolerate brief activity only during qualification (b) reset history on every active sample.
+**Decision:** Recommend (a): 30-minute window, at least 95% idle samples, no active stretch over 60 seconds, and a current inactive complete sample before action. Any activity in WARNING cancels immediately (Q6).
+**Why:** Preserves both the requested tolerance and the stronger current-activity safety rule.
+**Trade-off:** Conservative cancellation may postpone savings. Observations cannot prove what happened between samples.
+**Interview one-liner:** "Brief spikes can fit the idle window, but any work during the warning cancels shutdown."
+
+## D-007: Network traffic and configured processes keep a machine alive
+
+**Date:** 2026-12-06  **Phase:** 0  **Status:** Specified thresholds; averaging details proposed
+**Context:** Downloads can leave GPU utilization at zero while useful work continues.
+**Options:** (a) 60-second time-weighted RX+TX average (b) latest throughput observation only.
+**Decision:** Recommend (a), using the specified 5 MB/s threshold and regex process keep-alives. Unknown required host/process information blocks actions.
+**Why:** A stable window protects downloads without treating one brief packet burst as sustained work.
+**Trade-off:** Recovery after unreadable counters requires valid history; interface accounting needs Linux-specific tests.
+**Interview one-liner:** "Zero GPU utilization can mean a model is downloading, so we check network traffic too."
+
+## D-008: Startup grace and pauses start a fresh qualification window
+
+**Date:** 2026-12-06  **Phase:** 0  **Status:** Specified grace; reset behavior proposed
+**Context:** The specification does not say whether suppressed time counts toward an actionable idle window.
+**Options:** (a) discard suppressed history (b) accumulate it and act when suppression ends.
+**Decision:** Recommend (a); retain the specified 20-minute startup grace and reapply it after daemon restarts (Q7).
+**Why:** Users get a full detection interval after boot or pause expiration.
+**Trade-off:** An idle boot takes about 50 minutes to warn and 60 minutes to request stopping with default settings.
+**Interview one-liner:** "Booting and pausing give the user breathing room before the idle countdown begins again."
+
+## D-009: Dry run is the default and Phase 1 cannot enforce
+
+**Date:** 2026-12-06  **Phase:** 0  **Status:** Specified; Phase 1 rejection behavior proposed
+**Context:** Users need to validate detection before trusting stop actions.
+**Options:** (a) observe first (b) enforce immediately after installation.
+**Decision:** The specification requires (a). Propose clear errors for enforce requests before Phase 3 and hard isolation between mock demos and real providers.
+**Why:** Installing or trying the demo must never stop infrastructure.
+**Trade-off:** Dry run reports potential savings but does not prevent charges.
+**Interview one-liner:** "Installation only observes; stopping requires a deliberate opt-in."
+
+## D-010: Stop rather than terminate
+
+**Date:** 2026-12-06  **Phase:** 0  **Status:** Specified
+**Context:** Destructive actions need a stronger signal of user intent.
+**Options:** (a) stop by default (b) terminate by default.
+**Decision:** (a); termination requires both configuration and the exact explicit CLI flag in the specification. Verify provider-specific semantics before implementing each adapter.
+**Why:** Stopping is the default requested product behavior; provider storage implications must be documented rather than assumed.
+**Trade-off:** Stopped machines may retain other billable resources; exact costs and data retention vary by provider and remain to be verified.
+**Interview one-liner:** "The default action is stop; deleting resources takes an additional explicit choice."
+
+## D-011: Warning and cancellation stay responsive throughout the stop flow
+
+**Date:** 2026-12-06  **Phase:** 0  **Status:** Specified window; reset and retry details proposed
+**Context:** Activity or user commands may arrive during the cancel window, hook, or stop retries.
+**Options:** (a) keep sampling and process controls throughout (b) block during hooks/retries.
+**Decision:** Recommend (a), retain the ten-minute cancel window, rebuild qualification after cancellation, and re-check activity before every stop attempt. Three total attempts with proposed 1- and 2-second delays; no automatic retry loop after exhaustion.
+**Why:** A previously idle machine may start work before a delayed action executes.
+**Trade-off:** Requires explicit asynchronous subprocess/control orchestration.
+**Interview one-liner:** "A stop decision expires as soon as work resumes, even while a safety hook is running."
+
+## D-012: Failed hooks abort by default; hook output needs a policy
+
+**Date:** 2026-12-06  **Phase:** 0  **Status:** Specified failure behavior; execution/logging proposed
+**Context:** Hooks can fail, hang, spawn children, or print secrets.
+**Options:** (a) shell-string hook with bounded redacted output (b) argument-list hook with exit-status-only logging.
+**Decision:** Recommend (a) to preserve the supplied interface, with process-group timeout/cancellation, known-secret redaction, and explicit documentation that arbitrary output cannot be perfectly scrubbed (Q12). Failure/timeout aborts unless the user explicitly configures otherwise.
+**Why:** Preserve checkpoint workflows while preventing a failed hook from silently proceeding by default.
+**Trade-off:** Arbitrary user code and unrecognized secrets in its output remain an open approval point; choose (b) if stricter output isolation is required.
+**Interview one-liner:** "A failed checkpoint hook stops the shutdown, and the tool keeps monitoring."
+
+## D-013: Reuse SQLite for daemon control
+
+**Date:** 2026-12-06  **Phase:** 0  **Status:** Proposed
+**Context:** Pause/resume/cancel must work across shells without root or systemd.
+**Options:** (a) transactional SQLite requests (b) atomic files with locks (c) Unix socket.
+**Decision:** Recommend (a), sequence-numbered requests with acknowledgements and a persisted pause deadline (Q2).
+**Why:** The project already depends on SQLite and needs durable control state.
+**Trade-off:** Response latency is bounded by the polling loop rather than socket delivery; storage errors must be surfaced clearly.
+**Interview one-liner:** "I reused the local database for reliable cross-shell controls without adding a background server."
+
+## D-014: Store minute summaries and explicit schema versions
+
+**Date:** 2026-12-06  **Phase:** 0  **Status:** Specified storage; extensions proposed
+**Context:** Long-running monitoring needs bounded disk use and later per-GPU reports.
+**Options:** (a) machine plus per-GPU minute summaries (b) machine summaries only (c) every raw sample.
+**Decision:** Recommend (a), retaining SQLite WAL, migrations, daily retention, and JSONL transition mirroring; add control/status tables and avoid persisted full command lines by default (Q10).
+**Why:** Per-GPU waste cannot be reconstructed from a single machine average.
+**Trade-off:** Extra schema and privacy choices; bounded aggregates lose short-lived detail needed for some retrospective diagnoses.
+**Interview one-liner:** "We keep small summaries for useful reports rather than an endless stream of raw process data."
+
+## D-015: Price and savings estimates follow explicit clocks and caps
+
+**Date:** 2026-12-06  **Phase:** 0  **Status:** Specified math; message reconciliation proposed
+**Context:** The sample notification says "stop now", but enforcement has a ten-minute warning; the sample dollar amount also counts pre-IDLE time.
+**Options:** (a) preserve §9 accounting and correct messages (b) count waste from the start of qualifying history.
+**Decision:** Recommend (a): waste in IDLE/WARNING only, hypothetical savings after the cancel window, estimated stopped savings capped at 12 hours, CLI price > config > verified table > unknown. Whole-machine overrides are never multiplied by GPU count (Q9).
+**Why:** Consistent arithmetic matters more than copying contradictory example wording.
+**Trade-off:** Dollar totals differ from the illustrative messages; provider completion/restart may be unobservable, so savings remain estimates.
+**Interview one-liner:** "Every dollar figure is an estimate with a stated price, time interval, and conservative cap."
+
+## D-016: Missing container process details degrade safely
+
+**Date:** 2026-12-06  **Phase:** 0  **Status:** Specified caveat; visibility handling proposed
+**Context:** A GPU PID may not exist in the container's process namespace.
+**Options:** (a) preserve unknown name/user fields (b) treat an unresolved PID as no process.
+**Decision:** (a), as specified; report visibility limits in doctor. Propose blocking actions when a configured process keep-alive cannot be checked, or full GPU coverage is unknown. Unsupported utilization is never zero.
+**Why:** Lack of visibility is not evidence of inactivity.
+**Trade-off:** Some containers and MIG setups cannot safely enforce. [NVIDIA's official device-query reference](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceQueries.html) documents unavailable utilization queries on MIG-enabled GPUs; reviewed 2026-12-06.
+**Interview one-liner:** "Containers can hide process identities; we show that limitation instead of guessing."
+
+## D-017: Notification secrets belong in environment variables
+
+**Date:** 2026-12-06  **Phase:** 0  **Status:** Proposed
+**Context:** The example YAML contains webhook-value keys, while the prose permits environment-variable names only.
+**Options:** (a) explicit `_env` keys (b) original names containing environment-variable references.
+**Decision:** Recommend (a) for Slack/Discord webhooks and the ntfy topic, with a non-secret optional ntfy base URL (Q4).
+**Why:** The schema should make secret handling unambiguous.
+**Trade-off:** Changes the example configuration before the first release; log redaction still needs defense against HTTP errors revealing URLs.
+**Interview one-liner:** "Configuration names the secret; it never contains the secret itself."
+
+## D-018: Provider detection must respect network consent
+
+**Date:** 2026-12-06  **Phase:** 0  **Status:** Proposed
+**Context:** Automatic metadata probing conflicts with the prohibition on unconfigured network calls.
+**Options:** (a) local auto-detection plus explicit metadata permission (b) treat auto mode as metadata consent.
+**Decision:** Recommend (a), `providers.allow_metadata_detection: false` by default; explicit provider configuration permits that provider's required traffic (Q5).
+**Why:** Local mock use and default observation should not contact cloud services unexpectedly.
+**Trade-off:** AWS/GCP may need explicit configuration. Exact endpoints, credential scopes, and RunPod/AWS/GCP/Generic/Vast stop methods remain pending official verification in their implementation phases; no adapter choice is accepted by this entry.
+**Interview one-liner:** "Automatic detection stays local until the user permits cloud metadata requests."
+
+## D-019: Prefer a small GCP REST adapter with optional standard authentication
+
+**Date:** 2026-12-06  **Phase:** 0  **Status:** Proposed
+**Context:** The specification asks whether REST is simpler than the Compute SDK.
+**Options:** (a) `httpx` plus optional `google-auth` (b) `google-cloud-compute`.
+**Decision:** Recommend (a), subject to Phase 3 verification (Q11).
+**Why:** The required action has a documented REST interface; standard authentication avoids implementing credential refresh ourselves.
+**Trade-off:** We must handle Operation results and errors explicitly. Official sources: [instances.stop](https://docs.cloud.google.com/compute/docs/reference/rest/v1/instances/stop) and [Application Default Credentials](https://docs.cloud.google.com/docs/authentication/application-default-credentials), reviewed 2026-12-06. A returned Operation does not establish that shutdown completed.
+**Interview one-liner:** "I proposed a narrow REST adapter while keeping credential handling in Google's authentication library."
+
+## D-020: Phase scenarios match the capabilities implemented so far
+
+**Date:** 2026-12-06  **Phase:** 0  **Status:** Proposed
+**Context:** Phase 1 requires every scenario to pass, but some expected stops and findings are assigned to later phases.
+**Options:** (a) assert dry-run eligibility first, then enforced stops and findings later (b) bring the fake enforcement flow into Phase 1.
+**Decision:** Recommend (a) (Q8); deterministic seeded scenarios may add repeats, per-GPU overrides, and timed controls. Test spiky signals at multiple sample offsets and disclose sampling limitations.
+**Why:** Phase 1 can validate detection without prematurely building enforcement or diagnosis.
+**Trade-off:** Passing Phase 1 is not evidence of provider safety or diagnostic accuracy.
+**Interview one-liner:** "Each phase proves the behavior it actually implements, with broader assertions added when the feature exists."
+
+## D-021: Notification failure behavior remains explicit
+
+**Date:** 2026-12-06  **Phase:** 0  **Status:** Proposed
+**Context:** Notifications must not crash the daemon; the specification does not explicitly require delivery before enforcing.
+**Options:** (a) local warning plus best-effort remote delivery (b) require remote warning delivery to proceed.
+**Decision:** Recommend (a), preserve the cancel window and log notification failures (Q13). A configured channel is optional.
+**Why:** Follows the requested nonfatal notification behavior without adding a mandatory service dependency.
+**Trade-off:** A user may miss a warning if delivery fails; Mithun must approve this behavior before enforcement is implemented.
+**Interview one-liner:** "Notification outages are logged and visible, and the warning countdown still exists locally."
+
+## D-022: Measure resource use in real elapsed time
+
+**Date:** 2026-12-06  **Phase:** 0  **Status:** Proposed
+**Context:** Accelerating six hours of samples does not prove steady daemon CPU or memory use.
+**Options:** (a) measure a 30-minute normal-cadence mock daemon run (b) report only a fast simulated run.
+**Decision:** Recommend (a), recording per-core CPU percentage, peak/steady RSS, environment, cadence, and GPU count against the strict specified budgets.
+**Why:** The measurement must represent the process users will actually leave running.
+**Trade-off:** At least thirty real minutes are needed in Phase 1; any Mac-only result must be labeled as such, with Linux/container confirmation separate.
+**Interview one-liner:** "I measure the actual background process rather than treating a fast test as a performance benchmark."
