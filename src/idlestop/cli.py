@@ -487,6 +487,41 @@ def _print_findings(result: dict[str, object]) -> None:
         console.print(str(note), markup=False)
 
 
+@app.command("exporter")
+def exporter_command(
+    ctx: typer.Context,
+    home: Optional[Path] = typer.Option(None, "--home"),
+    port: int = typer.Option(9877, "--port", min=1, max=65535),
+    host: str = typer.Option(
+        "127.0.0.1", "--host", help="Literal bind IP; remote binds have no authentication."
+    ),
+    stale_after: Optional[str] = typer.Option(
+        None, "--stale-after", help="Heartbeat age; default max(60s, three sample intervals)."
+    ),
+) -> None:
+    """Serve persisted Prometheus metrics in foreground; no live sampling or actions."""
+    from idlestop.exporter import serve_exporter
+
+    try:
+        expiry = None if stale_after is None else parse_duration(stale_after)
+        serve_exporter(
+            _home(ctx, home),
+            host,
+            port,
+            expiry,
+            lambda ip, bound_port: console.print(
+                f"Estimated-cost metrics | http://{'[' + ip + ']' if ':' in ip else ip}:"
+                f"{bound_port}/metrics | "
+                "read-only foreground exporter; no authentication.",
+                markup=False,
+            ),
+        )
+    except ValueError:
+        _fail("Use a literal bind IP and positive --stale-after duration; values omitted.")
+    except OSError:
+        _fail("Cannot bind exporter; check address availability, port and permissions.", 1)
+
+
 def _control(ctx: typer.Context, home: Optional[Path], command: str, duration: float = 0) -> None:
     directory = _home(ctx, home)
     if running_pid(directory) is None:

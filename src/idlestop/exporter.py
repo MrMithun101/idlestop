@@ -2,11 +2,19 @@
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import math
+import signal
+import socket
 import sqlite3
 import time
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+from socketserver import TCPServer, ThreadingMixIn
+from threading import BoundedSemaphore, Event
+from types import FrameType
+from typing import Any, Callable, Optional, cast
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -204,3 +212,123 @@ def render_metrics(
         return "\n".join(lines) + "\n"
     except (ValueError, TypeError, KeyError, OverflowError):
         raise SnapshotUnavailable("invalid_snapshot") from None
+
+
+class ExporterServer(ThreadingMixIn, HTTPServer):
+    """Four read-only requests maximum; no reverse DNS or unbounded request threads."""
+
+    daemon_threads = True
+    request_queue_size = 8
+    allow_reuse_address = True
+
+    def __init__(
+        self,
+        home: Path,
+        host: str = "127.0.0.1",
+        port: int = 9877,
+        stale_after: float | None = None,
+    ) -> None:
+        address = ipaddress.ip_address(host)  # Literal IP only: binding does no DNS lookup.
+        if stale_after is not None and (not math.isfinite(stale_after) or stale_after <= 0):
+            raise ValueError("positive stale age required")
+        self.address_family = socket.AF_INET6 if address.version == 6 else socket.AF_INET
+        self.home = home
+        self.stale_after = stale_after
+        self.slots = BoundedSemaphore(4)
+        super().__init__((str(address), port), _Handler)
+        self.timeout = 0.2
+
+    def server_bind(self) -> None:
+        # HTTPServer.server_bind calls getfqdn; use TCPServer to avoid reverse DNS.
+        TCPServer.server_bind(self)
+        self.server_name = str(self.server_address[0])
+        self.server_port = int(self.server_address[1])
+
+    def get_request(self) -> tuple[socket.socket, Any]:
+        request, address = super().get_request()
+        request.settimeout(2)
+        return request, address
+
+    def process_request(self, request: Any, client_address: Any) -> None:
+        if not self.slots.acquire(blocking=False):
+            request.close()
+            return
+        try:
+            super().process_request(request, client_address)
+        except BaseException:
+            self.slots.release()
+            raise
+
+    def process_request_thread(self, request: Any, client_address: Any) -> None:
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self.slots.release()
+
+    def handle_error(self, request: Any, client_address: Any) -> None:
+        pass  # No raw requests, exception strings, credentials, or query paths in logs.
+
+
+class _Handler(BaseHTTPRequestHandler):
+    def log_message(self, format: str, *args: Any) -> None:
+        pass
+
+    def send_error(self, code: int, message: str | None = None, explain: str | None = None) -> None:
+        self._respond(code, b"request_rejected\n", "text/plain; charset=utf-8")
+
+    def _respond(self, code: int, body: bytes, content_type: str) -> None:
+        try:
+            self.send_response(code)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Connection", "close")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.close_connection = True
+            if self.command != "HEAD":
+                self.wfile.write(body)
+        except (OSError, TimeoutError):
+            pass
+
+    def do_GET(self) -> None:
+        if self.path != "/metrics":
+            self._respond(404, b"not_found\n", "text/plain; charset=utf-8")
+            return
+        server = cast(ExporterServer, self.server)
+        try:
+            status, totals = read_snapshot(server.home)
+            body = render_metrics(status, totals, time.time(), server.stale_after).encode("utf-8")
+        except SnapshotUnavailable:
+            self._respond(503, b"snapshot_unavailable\n", "text/plain; charset=utf-8")
+            return
+        self._respond(200, body, CONTENT_TYPE)
+
+    def do_HEAD(self) -> None:
+        self.do_GET()
+
+
+def serve_exporter(
+    home: Path,
+    host: str,
+    port: int,
+    stale_after: float | None,
+    started: Callable[[str, int], None],
+) -> None:
+    stop = Event()
+    server = ExporterServer(home, host, port, stale_after)
+    handlers: dict[signal.Signals, int | Callable[[int, Optional[FrameType]], Any] | None] = {}
+
+    def halt(signum: int, frame: FrameType | None) -> None:
+        stop.set()
+
+    try:
+        for signum in (signal.SIGTERM, signal.SIGINT):
+            handlers[signum] = signal.getsignal(signum)
+            signal.signal(signum, halt)
+        started(server.server_name, server.server_port)
+        while not stop.is_set():
+            server.handle_request()
+    finally:
+        server.server_close()
+        for signum, handler in handlers.items():
+            signal.signal(signum, handler)
