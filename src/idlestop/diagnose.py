@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
-from typing import Literal, Optional
+from typing import Literal, Optional, Union
 
 from pydantic import Field
 
@@ -20,6 +20,9 @@ from idlestop.gpu.base import SampleBatch
 
 Program = Literal["python", "jupyter", "training launcher"]
 Kind = Literal["memory_holding", "data_loading", "short_bursts", "partial_gpu"]
+# Pydantic evaluates field types on Python 3.9; a runtime alias avoids adding
+# an annotation-backport dependency solely for PEP 604 union syntax.
+RuleValue = Union[float, int, bool]
 
 
 class ProcessEvidence(StrictModel):
@@ -61,7 +64,7 @@ class DiagnosisWindow(StrictModel):
     assigned_inventory_verified: bool = False
     gpus: list[GpuEvidence] = Field(max_length=64)
     findings: list[Finding] = Field(default_factory=list)
-    rules: dict[str, float | int | bool]
+    rules: dict[str, RuleValue]
     # Quote stays in separate Storage columns; this model contains no arbitrary
     # process names, command arguments, users or provider/auth exception strings.
 
