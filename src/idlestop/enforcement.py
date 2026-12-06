@@ -181,8 +181,17 @@ class Enforcement:
                 "accepted", "Stop request accepted; shutdown and billing savings unconfirmed."
             )
 
-    def tick(self, d: Detection, uuids: list[str], quote: PriceQuote, cancelled: bool) -> None:
+    def tick(
+        self,
+        d: Detection,
+        uuids: list[str],
+        quote: PriceQuote,
+        cancelled: bool,
+        sampled_at: float | None = None,
+    ) -> None:
         wall, now = self.clock.time(), self.clock.monotonic()
+        observed = now if sampled_at is None else sampled_at
+        fresh_for = min(self.config.detection.sample_interval, 1.0) * 1.5
         self.reset_required = False
         completion = self.worker.poll()
         if completion is not None and completion[0] == "initial":
@@ -200,10 +209,13 @@ class Enforcement:
         visible, inventory_reason = inventory_check(
             uuids, self.check.gpu_count, self.config.action.full_machine_gpu_uuids
         )
-        allowed = self.check.success and visible and self.can_dispatch()
+        fresh = 0 <= now - observed <= fresh_for
+        allowed = self.check.success and visible and self.can_dispatch() and fresh
         self.blocked_reason = (
             "" if allowed else (inventory_reason if self.check.success else self.check.detail)
         )
+        if not fresh:
+            self.blocked_reason = "stale_observation"
         guarded = (
             d
             if allowed
@@ -215,6 +227,8 @@ class Enforcement:
                 reason=f"Enforcement blocked: {self.blocked_reason}",
             )
         )
+        if self.state == State.STOP_FAILED:
+            guarded = d  # Stay failed while actually idle; no new automatic attempt.
         self._emit(self.policy.observe(guarded, wall, now, cancelled), quote)
         if not allowed:
             self.reset_required = True
@@ -362,6 +376,28 @@ class Enforcement:
             self._notify(
                 "stopping", "Dispatching after warning and safety checks; shutdown unconfirmed."
             )
+            final = self.db.controls(self.clock.time(), self.clock.monotonic())
+            if (
+                final.cancelled
+                or self.clock.time() < final.pause_until
+                or not self.can_dispatch()
+                or not 0 <= self.clock.monotonic() - observed <= fresh_for
+            ):
+                self.db.finish_stop_action(
+                    self.action_id, self.clock.time(), False, "cancelled_or_stale_before_dispatch"
+                )
+                self.action_id = None
+                self._emit(
+                    self.policy.observe(
+                        replace(d, current_idle=False),
+                        self.clock.time(),
+                        self.clock.monotonic(),
+                        True,
+                    ),
+                    quote,
+                )
+                close_provider(self.provider)
+                return
             self.worker.submit("stop", self.provider.stop)
 
     def close(self) -> None:

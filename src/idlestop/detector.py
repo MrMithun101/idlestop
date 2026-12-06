@@ -135,5 +135,5 @@ class Detector:
         qualified = qualified and fraction >= self.config.idle_fraction
         self.was_qualified = qualified
         if qualified:
-            reason = "Idle window met; dry run would begin the warning/cancel flow"
+            reason = "Idle window met; eligible for the warning/cancel flow"
         return Detection(idle, qualified, True, reason, elapsed if idle else 0, fraction, avg, net)

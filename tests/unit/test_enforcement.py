@@ -164,3 +164,44 @@ def test_late_acceptance_after_cancel_is_retained_not_recalled(
     assert len(db.stop_estimates(0, clock.time() + 1)) == 1
     engine.close()
     db.close()
+
+
+@pytest.mark.parametrize("cause", ["slow_audit", "new_control"])
+def test_audit_boundary_rechecks_freshness_and_new_controls(
+    tmp_path, fake_provider, inline_worker, monkeypatch, cause
+):
+    engine, clock, provider, db = setup(tmp_path, fake_provider, inline_worker)
+    for step in (0, 600, 601, 602):
+        tick(engine, clock, step)
+    record = db.record_message
+
+    def delayed(ts, state, reason):
+        record(ts, state, reason)
+        if reason.startswith("Dispatching"):
+            if cause == "slow_audit":
+                clock.sleep(2)
+            else:
+                db.request("cancel", clock.time())
+
+    monkeypatch.setattr(db, "record_message", delayed)
+    tick(engine, clock, 603)
+    assert engine.state.value == "ACTIVE" and not provider.stops
+    assert not db.stop_estimates(0, clock.time() + 1)
+    engine.close()
+    db.close()
+
+
+def test_inventory_change_during_preflight_blocks_dispatch_and_stays_failed(
+    tmp_path, fake_provider, inline_worker
+):
+    engine, clock, provider, db = setup(tmp_path, fake_provider, inline_worker)
+    tick(engine, clock, 0)
+    tick(engine, clock, 600)
+    provider.count = 2
+    tick(engine, clock, 601)
+    tick(engine, clock, 602)
+    assert engine.state.value == "STOP_FAILED" and not provider.stops
+    tick(engine, clock, 603)
+    assert engine.state.value == "STOP_FAILED" and not provider.stops
+    engine.close()
+    db.close()

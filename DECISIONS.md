@@ -431,3 +431,13 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 **Why:** Today's report can show the capped estimate associated with today's stop request without presenting future hours as observed idle history.
 **Trade-off:** A later restart can revise that estimate, while historical prices stay fixed. These are accepted-request forecasts, not verified billing savings. Schema 3 also persists per-kind notification attempts/cooldowns and action audit records before dispatch.
 **Interview one-liner:** "A stop's forecast belongs to the day it was accepted, and we revise duration when a restart is observed without rewriting its price."
+
+## D-043: Keep enforcement responsive across hook, preflight and audit boundaries
+
+**Date:** 2026-12-06  **Phase:** 3  **Status:** Implemented from approved Q6/Q7/Q12–Q14
+**Context:** A hook, SDK request or disk flush can outlive the observation that originally qualified the stop.
+**Options:** (a) separate effects from sampling and expire stale decisions (b) block the detector until each effect finishes.
+**Decision:** (a). Sample at most one second apart during warning/hook/stop preparation (or the shorter configured cadence). A hook result and a provider preflight each require a later fresh sample before dispatch. Recheck controls before and after the durable action/audit writes; expire a sample older than 1.5 times that pending-flow cadence. Any activity/unknown/cancel/pause discards qualification and cancels pending work. Keep one provider operation in flight, reconcile before retries, and never automatically retry an arbitrary Generic command. Explicit `start --mock --enforce` is refused; replay enforcement tests inject fake providers and synthetic GPU UUIDs.
+**Why:** Prior idleness cannot authorize a later action while work has resumed.
+**Trade-off:** A cloud request already dispatched cannot be recalled. Late acceptance after cancellation is retained and clearly logged. Sampling cannot eliminate between-sample races; slow storage/telemetry instead blocks dispatch. Cleanup records uncertain delivery rather than inventing success. Physical-host coverage still depends on assigned count or the user's full-machine declaration.
+**Interview one-liner:** "A stop decision has an expiry, and even the audit write cannot silently stretch that permission past a fresh observation."

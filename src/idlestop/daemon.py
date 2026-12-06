@@ -1,4 +1,4 @@
-"""Rootless dry-run monitor with local costs and explicitly configured notifications."""
+"""Rootless monitor with opt-in enforcement and responsive local controls."""
 
 from __future__ import annotations
 
@@ -17,12 +17,15 @@ from idlestop.clock import Clock, RealClock
 from idlestop.config import Config, load_config
 from idlestop.cost import PriceCatalog, local_provider
 from idlestop.detector import Detector
+from idlestop.enforcement import Enforcement, Worker, close_provider
 from idlestop.gpu.base import GpuBackend, SampleBatch
 from idlestop.gpu.mock import MockBackend, load_scenario
 from idlestop.gpu.select import real_backend
 from idlestop.host import HostCollector
 from idlestop.notify.base import Dispatcher, configured, idle_message
-from idlestop.policy import DryRunPolicy
+from idlestop.policy import DryRunPolicy, State
+from idlestop.providers.base import NoProvider, Provider
+from idlestop.providers.select import inventory_check, select_provider
 from idlestop.reporting import build_report
 from idlestop.storage import Storage
 
@@ -124,6 +127,28 @@ def validate_dry_run(config: Config, enforce: bool = False) -> None:
         )
 
 
+def validate_start(
+    config: Config, enforce: bool = False, terminate_ack: bool = False, mock: str | None = None
+) -> bool:
+    enabled = enforce or config.enforce
+    if config.action.mode == "terminate" and not terminate_ack:
+        raise ValueError(
+            "mode: terminate requires --i-understand-terminate-deletes-data on every start"
+        )
+    if terminate_ack and config.action.mode != "terminate":
+        raise ValueError(
+            "Termination acknowledgement requires action.mode: terminate; "
+            "it does not enable enforce"
+        )
+    if enabled and mock is not None:
+        raise ValueError(
+            "Enforcement with --mock is refused; mock telemetry cannot authorize a real action"
+        )
+    if enabled and config.provider in {"none", "vast"}:
+        raise ValueError("Enforcement requires runpod/aws/gcp/generic; Vast waits for Phase 3b")
+    return enabled
+
+
 class Daemon:
     def __init__(
         self,
@@ -133,21 +158,29 @@ class Daemon:
         mock: str | None = None,
         backend: GpuBackend | None = None,
         price: float | None = None,
+        enforce: bool = False,
+        terminate_ack: bool = False,
+        provider: Provider | None = None,
+        worker: Worker | None = None,
     ) -> None:
-        validate_dry_run(config)
+        enabled = validate_start(config, enforce, terminate_ack, mock if provider is None else None)
         self.home = home
-        self.config = config
+        self.config = config.model_copy(update={"enforce": enabled})
         self.clock = clock or RealClock()
         self.mock = mock
         self.backend = backend
         self.stopping = False
         self.price = price
+        self.provider = provider
+        self.worker = worker
 
     def run(self, max_samples: int | None = None, use_signals: bool = True) -> None:
         lock = ProcessLock(self.home)
         lock.acquire()
         database: Storage | None = None
         dispatcher: Dispatcher | None = None
+        engine: Enforcement | None = None
+        selected: Provider | None = None
         state = "ACTIVE"
         backend: GpuBackend | None = self.backend
         handlers: dict[signal.Signals, int | Callable[[int, Optional[FrameType]], Any] | None] = {}
@@ -157,9 +190,18 @@ class Daemon:
             detector = Detector(self.config.detection, started)
             policy = DryRunPolicy()
             catalog = PriceCatalog.bundled()
-            provider = local_provider(self.config.provider)
+            selected = self.provider or (
+                NoProvider() if self.mock else select_provider(self.config)
+            )
+            provider = local_provider(self.config.provider) if self.mock else selected.name
+            if self.config.enforce and selected.name == "none":
+                raise ValueError(
+                    "No local provider available; configure a provider before enforcement"
+                )
             notifiers = (
-                configured(self.config.notify) if self.config.notify.notify_in_dry_run else []
+                configured(self.config.notify)
+                if self.config.enforce or self.config.notify.notify_in_dry_run
+                else []
             )
             if notifiers:
                 dispatcher = Dispatcher()
@@ -176,8 +218,21 @@ class Daemon:
                     signal.signal(signum, self._handle_signal)
             database.finish_idle(self.clock.time())  # Close at the last persisted observation.
             database.interrupt_notifications()  # Do not retry uncertain pre-crash delivery.
+            database.recover_stop_actions(self.clock.time(), selected.name, selected.describe())
+            if self.config.enforce:
+                engine = Enforcement(
+                    self.config,
+                    selected,
+                    database,
+                    self.clock,
+                    dispatcher,
+                    notifiers,
+                    self.worker,
+                    can_dispatch=lambda: not self.stopping,
+                )
+            mode = "ENFORCING" if self.config.enforce else "DRY RUN"
             database.record_message(
-                self.clock.time(), "ACTIVE", "Daemon started in DRY RUN; startup grace reapplied"
+                self.clock.time(), "ACTIVE", f"Daemon started in {mode}; startup grace reapplied"
             )
             next_cleanup = 0.0
             samples = 0
@@ -193,7 +248,7 @@ class Daemon:
                         if controls.clock_jump
                         else "Control request acknowledged; idle qualification reset"
                     )
-                    database.record_message(wall, policy.state.value, reason)
+                    database.record_message(wall, state, reason)
                 if isinstance(backend, MockBackend):
                     batch = backend.batch()
                 else:
@@ -230,22 +285,48 @@ class Daemon:
                     [g.name for g in batch.gpus], provider, self.price, self.config.price_per_hour
                 )
                 database.advance_idle(
-                    wall, tick, result.known, self.config.detection.sample_interval
+                    wall,
+                    tick,
+                    result.known
+                    and (
+                        engine is None
+                        or (
+                            engine.check.success
+                            and inventory_check(
+                                [g.uuid for g in batch.gpus],
+                                engine.check.gpu_count,
+                                self.config.action.full_machine_gpu_uuids,
+                            )[0]
+                        )
+                    ),
+                    self.config.detection.sample_interval,
                 )
                 checkpoint = database.observed_idle_until()
-                event = policy.update(result, wall)
-                state = policy.state.value
-                if event is not None:
-                    database.record_transition(
-                        event,
+                if engine is not None:
+                    engine.tick(
+                        result,
+                        [g.uuid for g in batch.gpus],
                         price,
-                        cancel_window=self.config.action.cancel_window,
-                        savings_cap_hours=self.config.savings_cap_hours,
-                        end_at=checkpoint,
+                        controls.cancelled,
+                        sampled_at=tick,
                     )
+                    state = engine.state.value
+                    if engine.reset_required:
+                        detector.reset()
+                else:
+                    event = policy.update(result, wall)
+                    state = policy.state.value
+                    if event is not None:
+                        database.record_transition(
+                            event,
+                            price,
+                            cancel_window=self.config.action.cancel_window,
+                            savings_cap_hours=self.config.savings_cap_hours,
+                            end_at=checkpoint,
+                        )
                 if dispatcher is not None:
                     self._drain_notifications(database, dispatcher, state)
-                    idle = database.current_idle() if state == "IDLE" else None
+                    idle = database.current_idle() if engine is None and state == "IDLE" else None
                     if idle is not None:
                         for notifier in notifiers:
                             attempt = database.claim_notification(
@@ -267,19 +348,19 @@ class Daemon:
                 if batch.errors and failures == 0:
                     database.record_message(
                         wall,
-                        policy.state.value,
+                        state,
                         "GPU telemetry unavailable; unknown is active; retrying with backoff",
                     )
                 if not batch.errors and failures:
-                    database.record_message(wall, policy.state.value, "GPU telemetry recovered")
+                    database.record_message(wall, state, "GPU telemetry recovered")
                 failures = min(failures + 1, 6) if batch.errors else 0
-                database.add_sample(batch, result, policy.state.value)
+                database.add_sample(batch, result, state)
                 today = build_report(database, "today", now=wall)
                 status: dict[str, object] = {
                     "pid": os.getpid(),
                     "ts": wall,
-                    "mode": "DRY RUN",
-                    "state": policy.state.value,
+                    "mode": mode,
+                    "state": state,
                     "backend": type(backend).__name__,
                     "provider": provider,
                     "provider_setting": self.config.provider,
@@ -289,7 +370,9 @@ class Daemon:
                     "today_priced_waste_subtotal_dollars": today["priced_waste_subtotal_dollars"],
                     "today_unpriced_idle_seconds": today["unpriced_idle_seconds"],
                     "pause_until": controls.pause_until,
-                    "reason": result.reason,
+                    "reason": f"Enforcement blocked: {engine.blocked_reason}"
+                    if engine and engine.blocked_reason
+                    else result.reason,
                     "idle_minutes": result.idle_seconds / 60,
                     "network_mbps": result.net_mbps,
                     "known": result.known,
@@ -308,7 +391,15 @@ class Daemon:
                         0, self.config.detection.idle_window - result.idle_seconds
                     ),
                     "process_visibility": batch.process_visibility,
-                    "full_host_visibility": "mock" if self.mock else "unverified",
+                    "full_host_visibility": engine.blocked_reason or "assigned inventory verified"
+                    if engine
+                    else ("mock" if self.mock else "unverified"),
+                    "provider_description": selected.describe(),
+                    "enforcement_blocked_reason": engine.blocked_reason if engine else None,
+                    "seconds_until_stop": max(0, engine.policy.deadline - tick)
+                    if engine and engine.policy.deadline is not None
+                    else None,
+                    "stop_attempts": engine.policy.attempts if engine else 0,
                 }
                 database.write_status(status)
                 if tick >= next_cleanup:
@@ -316,6 +407,12 @@ class Daemon:
                     next_cleanup = tick + 86400
                 samples += 1
                 delay = self.config.detection.sample_interval
+                if engine is not None and engine.state in {
+                    State.WARNING,
+                    State.PRE_STOP_HOOK,
+                    State.STOPPING,
+                }:
+                    delay = min(delay, 1.0)
                 if failures:
                     delay = max(delay, min(60.0, 2.0**failures))
                 # Short slices keep signals responsive without a busy loop.
@@ -326,18 +423,24 @@ class Daemon:
             try:
                 if database is not None:
                     try:
+                        if engine is not None:
+                            engine.close()
                         if dispatcher is not None:
                             dispatcher.close()
                             self._drain_notifications(database, dispatcher, state)
                         database.interrupt_notifications()
                         database.finish_idle(self.clock.time())
                         database.record_message(
-                            self.clock.time(), state, "Daemon stopped; machine unchanged"
+                            self.clock.time(),
+                            state,
+                            "Daemon stopped; machine unchanged by monitor shutdown",
                         )
                     finally:
                         database.close()
             finally:
                 try:
+                    if selected is not None:
+                        close_provider(selected)
                     if backend is not None:
                         backend.close()
                 finally:
@@ -358,13 +461,23 @@ class Daemon:
         self.stopping = True
 
 
-def spawn(home: Path, mock: str | None, price: float | None = None) -> subprocess.Popen[bytes]:
+def spawn(
+    home: Path,
+    mock: str | None,
+    price: float | None = None,
+    enforce: bool = False,
+    terminate_ack: bool = False,
+) -> subprocess.Popen[bytes]:
     home.mkdir(parents=True, exist_ok=True, mode=0o700)
     args = [sys.executable, "-m", "idlestop", "start", "--foreground", "--home", str(home)]
     if mock:
         args += ["--mock", mock]
     if price is not None:
         args += ["--price", str(price)]
+    if enforce:
+        args += ["--enforce"]
+    if terminate_ack:
+        args += ["--i-understand-terminate-deletes-data"]
     with (home / "daemon.log").open("ab") as stream:
         return subprocess.Popen(
             args,

@@ -101,7 +101,7 @@ class MockBackend:
         self.scenario = scenario
         self.clock = clock
         self.start = clock.monotonic()
-        self.expected = frozenset(f"MOCK-GPU-{i}" for i in range(scenario.gpus))
+        self.expected = frozenset(f"GPU-MOCK-{i}" for i in range(scenario.gpus))
 
     def _segment(self) -> Segment:
         elapsed = max(0.0, self.clock.monotonic() - self.start)
@@ -147,7 +147,7 @@ class MockBackend:
                 GpuSample(
                     ts,
                     index,
-                    f"MOCK-GPU-{index}",
+                    f"GPU-MOCK-{index}",
                     self.scenario.gpu_name,
                     gpu,
                     mem,
