@@ -61,3 +61,9 @@ jobs:
         run: docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges idlestop-test python scripts/check_provider_memory.py
       - name: Diagnosis RSS smoke check (accelerated offline daemon and reports)
         run: docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges idlestop-test python scripts/check_diagnosis_memory.py
+      - name: Attribution and exporter RSS smoke check (loopback only)
+        run: docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges idlestop-test python scripts/check_observability_memory.py
+      - name: Build real Prometheus acceptance image
+        run: docker build -f tests/integration/Prometheus.Dockerfile -t idlestop-prometheus-test .
+      - name: Real local Prometheus scrape (rootless, loopback only)
+        run: docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges idlestop-prometheus-test

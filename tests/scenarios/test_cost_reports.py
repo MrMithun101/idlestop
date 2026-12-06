@@ -6,6 +6,7 @@ import pytest
 
 from idlestop.clock import FakeClock
 from idlestop.config import Config
+from idlestop.cost import amount, usd
 from idlestop.daemon import Daemon
 from idlestop.gpu.mock import load_scenario
 from idlestop.reporting import build_report
@@ -54,6 +55,10 @@ def test_all_scenarios_have_exact_report_totals(tmp_path, name, seconds, wasted,
     assert report["estimated_waste_dollars"] == wasted
     assert report["estimated_would_have_saved_dollars"] == potential
     assert report["estimated_saved_dollars"] == "0.00"
+    totals = database.metric_totals()
+    assert amount(totals["idle_seconds"]) == seconds
+    assert usd(amount(totals["priced_waste_dollars"])) == wasted
+    assert amount(totals["unpriced_idle_seconds"]) == 0 and totals["stops"] == 0
     expected_findings = {
         "forgotten_jupyter": {"memory_holding"},
         "spiky_dataloader_bound": {"data_loading"},
