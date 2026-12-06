@@ -16,7 +16,10 @@ RUN case "$PACKAGE_SOURCE" in \
       *) echo 'Unsupported release source' >&2; exit 2 ;; \
     esac \
     && python -c 'import hashlib,json,pathlib; m=json.load(open("release-manifest.json")); w=pathlib.Path("/download")/m["wheel"]; assert hashlib.sha256(w.read_bytes()).hexdigest()==m["wheel_sha256"], "Index wheel differs from reviewed artifact"' \
-    && python -m pip install --no-deps --no-index /download/*.whl \
+    && if [ "$PACKAGE_SOURCE" = testpypi ]; then \
+         python -m pip install --no-cache-dir --index-url https://test.pypi.org/simple/ \
+           --no-deps --only-binary=:all: 'idlestop==0.1.0'; \
+       else python -m pip install --no-deps --no-index /download/*.whl; fi \
     && python -m pip check \
     && groupadd --gid 10001 idlestop \
     && useradd --uid 10001 --gid 10001 --create-home idlestop \

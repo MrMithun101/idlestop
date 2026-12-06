@@ -6,12 +6,17 @@ not establish real NVML, credentials, storage persistence or cloud shutdown.
 
 from __future__ import annotations
 
+import base64
+import csv
+import hashlib
 import importlib.metadata
+import io
 import json
 import os
 import re
 import subprocess
 import tempfile
+import zipfile
 from pathlib import Path
 
 
@@ -43,6 +48,18 @@ def main() -> None:
     readme = (root / "README.md").read_text()
     assert os.getuid() != 0, "Release runtime must be unprivileged"
     assert importlib.metadata.version("idlestop") == manifest["version"]
+    distribution = importlib.metadata.distribution("idlestop")
+    with zipfile.ZipFile(root / manifest["wheel"]) as wheel:
+        record = next(name for name in wheel.namelist() if name.endswith("/RECORD"))
+        for name, digest, _size in csv.reader(io.StringIO(wheel.read(record).decode())):
+            if digest:
+                algorithm, expected = digest.split("=", 1)
+                assert algorithm == "sha256"
+                content = Path(distribution.locate_file(name)).read_bytes()
+                actual = (
+                    base64.urlsafe_b64encode(hashlib.sha256(content).digest()).decode().rstrip("=")
+                )
+                assert actual == expected, f"Installed file differs from reviewed wheel: {name}"
     from idlestop import __version__
 
     assert __version__ == manifest["version"]
@@ -121,6 +138,7 @@ def main() -> None:
                 "uid": os.getuid(),
                 "installed_package": str(package),
                 "wheel_sha256": manifest["wheel_sha256"],
+                "installed_files_match_reviewed_wheel": True,
                 "source_commit": manifest["source_commit"],
                 "checks": results,
                 "live_gpu_or_provider_verified": False,
