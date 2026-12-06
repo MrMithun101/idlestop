@@ -5,7 +5,9 @@ import json
 import subprocess
 import sys
 
-from idlestop.providers.aws_helper import AwsHelperProvider, main
+import pytest
+
+from idlestop.providers.aws_helper import AwsHelperProvider
 from idlestop.providers.base import CheckResult, StopResult
 
 
@@ -25,7 +27,7 @@ def test_helper_handshake_never_releases_action_during_noop(tmp_path, monkeypatc
     )
     popen = subprocess.Popen
     monkeypatch.setattr(
-        "idlestop.providers.aws_helper.subprocess.Popen",
+        "idlestop.providers.process.subprocess.Popen",
         lambda args, **kwargs: popen([sys.executable, str(script)], **kwargs),
     )
     provider = AwsHelperProvider(
@@ -39,25 +41,39 @@ def test_helper_handshake_never_releases_action_during_noop(tmp_path, monkeypatc
     assert provider.process is None and not provider.stop().success
 
 
-def test_child_requires_explicit_second_message(monkeypatch, capsys):
+@pytest.mark.parametrize("cloud", ["aws", "gcp"])
+def test_child_requires_explicit_second_message(monkeypatch, capsys, cloud):
+    if cloud == "aws":
+        from idlestop.providers.aws_helper import main
+    else:
+        from idlestop.providers.gcp_helper import main
     actions = []
 
     class Synthetic:
         def __init__(self, *args):
-            pass
+            self.request_id = "initial"
 
         def check_credentials(self):
+            assert self.request_id == "11111111-1111-4111-8111-111111111111"
             return CheckResult(True, "synthetic", 1)
 
         def stop(self):
             actions.append("released")
             return StopResult(True, "synthetic")
 
-    monkeypatch.setattr("idlestop.providers.aws.AwsProvider", Synthetic)
     monkeypatch.setattr(
-        "idlestop.providers.aws_helper.select.select", lambda *args: ([sys.stdin], [], [])
+        f"idlestop.providers.{cloud}.{'AwsProvider' if cloud == 'aws' else 'GcpProvider'}",
+        Synthetic,
     )
-    initial = json.dumps({"identity": {}, "mode": "stop"}) + "\n"
+    monkeypatch.setattr(
+        "idlestop.providers.process.select.select", lambda *args: ([sys.stdin], [], [])
+    )
+    initial = (
+        json.dumps(
+            {"identity": {}, "mode": "stop", "request_id": "11111111-1111-4111-8111-111111111111"}
+        )
+        + "\n"
+    )
     monkeypatch.setattr(sys, "stdin", io.StringIO(initial))
     main()
     assert not actions and '"success": true' in capsys.readouterr().out
@@ -68,7 +84,7 @@ def test_child_requires_explicit_second_message(monkeypatch, capsys):
 
 def test_helper_spawn_failure_is_categorical(monkeypatch):
     monkeypatch.setattr(
-        "idlestop.providers.aws_helper.subprocess.Popen",
+        "idlestop.providers.process.subprocess.Popen",
         lambda *a, **k: (_ for _ in ()).throw(OSError("synthetic secret")),
     )
     provider = AwsHelperProvider({"instance_id": "synthetic", "region": "synthetic"})

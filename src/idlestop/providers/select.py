@@ -33,9 +33,9 @@ def select_provider(config: Config) -> Provider:
         if choice in ("auto", "gcp"):
             identity = gcp_identity()
             if identity:
-                from idlestop.providers.gcp import GcpProvider
+                from idlestop.providers.gcp_helper import GcpHelperProvider
 
-                return GcpProvider(identity, config.action.mode)
+                return GcpHelperProvider(identity, config.action.mode)
             if choice == "gcp":
                 raise ProviderError("gcp_local_metadata_identity_unavailable")
     command = (

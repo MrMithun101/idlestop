@@ -1,0 +1,17 @@
+{
+  "kind": "Before GCP helper isolation: full CLI plus inline GCP auth exceeded resident limit",
+  "idlestop_version": "0.1.0.dev2",
+  "platform": "darwin",
+  "python": "3.12.5 (v3.12.5:ff3bc82f7c9, Aug  7 2024, 05:32:06) [Clang 13.0.0 (clang-1300.0.29.30)]",
+  "cli_command_count": 11,
+  "resident_cli_tls_peak_rss_bytes": 49905664,
+  "aws_helper_sdk_peak_rss_bytes": 78184448,
+  "aws_combined_peak_upper_bound_bytes": 128090112,
+  "gcp_cli_auth_peak_rss_bytes": 63291392,
+  "resident_limit_bytes": 60000000,
+  "resident_budget_pass": true,
+  "gcp_budget_pass": false,
+  "combined_method": "sum of separately measured parent/helper high-water marks; upper bound, not a sampled simultaneous peak",
+  "network": "blocked; all SDK/HTTP responses synthetic",
+  "source_note": "Measured during Phase 3 after 003dd85, with the then-uncommitted memory script; not final-source evidence."
+}

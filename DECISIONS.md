@@ -402,6 +402,8 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 **Trade-off:** Helper and combined peak memory can exceed 60 MB transiently and will be reported separately; isolating a process does not erase that memory cost. Helpers are bounded and cleaned up. Credential-chain plugins are user-configured code and may themselves consume resources/network.
 **Interview one-liner:** "I measured the SDK's memory cost, got approval for the trade-off, and isolated it without hiding the combined footprint."
 
+**Phase 3 verification update:** The fuller offline check also measured the inline GCP auth path at 63,291,392 bytes, above the resident limit. The same approved helper preference is therefore applied to GCP auth/REST. Both wrappers share the bounded two-message process protocol, with the GCP request UUID preserved across retries and replaced for a new idle episode. The report discloses parent, AWS helper, GCP helper, and combined upper bounds separately; helper isolation is not a claim that aggregate memory is below 60 MB.
+
 ## D-040: Generic actions use separate stop and termination commands
 
 **Date:** 2026-12-06  **Phase:** 3  **Status:** Confirmed by Mithun
