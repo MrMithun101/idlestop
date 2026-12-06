@@ -401,3 +401,23 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 **Why:** Preserve sampling responsiveness and the resident monitor's memory budget without replacing the required SDK.
 **Trade-off:** Helper and combined peak memory can exceed 60 MB transiently and will be reported separately; isolating a process does not erase that memory cost. Helpers are bounded and cleaned up. Credential-chain plugins are user-configured code and may themselves consume resources/network.
 **Interview one-liner:** "I measured the SDK's memory cost, got approval for the trade-off, and isolated it without hiding the combined footprint."
+
+## D-040: Generic actions use separate stop and termination commands
+
+**Date:** 2026-12-06  **Phase:** 3  **Status:** Confirmed by Mithun
+**Context:** A shell command's semantics cannot be inferred. The official [Lambda instance guide](https://docs.lambda.ai/public-cloud/on-demand/creating-managing-instances/), checked 2026-12-06, says instances cannot be suspended and OS shutdown leaves billing running.
+**Options:** (a) separate `stop_command` and `terminate_command` (b) reuse one command for both modes.
+**Decision:** Mithun selected (a). Only the command for the explicitly selected mode can run; terminate additionally requires the specified start acknowledgement. Noop checks configuration but never runs either command. Generic commands have bounded execution, cancellation and no automatic retries because arbitrary user code need not be idempotent. Default auto detection remains local-only, with Generic chosen only when its action command is explicitly configured.
+**Why:** Never silently turn a stop configuration into deletion or claim guest shutdown ends provider billing.
+**Trade-off:** The operator owns command correctness and permissions; a successful exit is not shutdown confirmation. Lambda requires a deliberately configured termination workflow and backups, not a fabricated stop API. Generic commands run as the current user, not via implicit sudo.
+**Interview one-liner:** "A user script is an escape hatch, so stop and deletion have separate configurations and a noop never executes either."
+
+## D-041: Give each notification kind its own cooldown
+
+**Date:** 2026-12-06  **Phase:** 3  **Status:** Confirmed by Mithun
+**Context:** Sharing one channel cooldown would suppress a cancellation or stopping message immediately after its warning.
+**Options:** (a) per-channel, per-kind cooldown and one attempt per kind per idle period (b) one shared channel cooldown, allowing those later remote messages to be suppressed.
+**Decision:** Mithun selected (a). Persist dry-run/warning/cancelled/stopping/accepted/error kinds separately; always log transitions locally. Keep attempts best-effort and do not blindly retry uncertain notification delivery.
+**Why:** Distinct state changes must remain communicable without repeated idle spam.
+**Trade-off:** A short flow can send several different messages on a channel. Repeated episodes still respect that kind's cooldown; local warning/countdown does not depend on successful remote delivery, as already approved in D-021.
+**Interview one-liner:** "A warning must not silence the message telling you the stop was cancelled."

@@ -74,6 +74,16 @@ class ActionConfig(StrictModel):
     pre_stop_hook_timeout: Duration = 300.0
     on_hook_failure: Literal["abort", "continue"] = "abort"
     mode: Literal["stop", "terminate"] = "stop"
+    full_machine_gpu_uuids: list[str] = Field(default_factory=list)
+
+    @field_validator("full_machine_gpu_uuids")
+    @classmethod
+    def machine_inventory(cls, value: list[str]) -> list[str]:
+        if len(value) != len(set(value)) or any(
+            not re.fullmatch(r"GPU-[A-Za-z0-9-]{1,128}", item) for item in value
+        ):
+            raise ValueError("declare unique full physical GPU UUIDs; MIG is unsupported")
+        return value
 
 
 class NotifyConfig(StrictModel):
@@ -127,6 +137,7 @@ class RunpodConfig(StrictModel):
 
 class GenericConfig(StrictModel):
     stop_command: Optional[str] = None
+    terminate_command: Optional[str] = None
 
 
 class ProviderConfig(StrictModel):
