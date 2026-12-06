@@ -391,3 +391,13 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 **Why:** Keep the adapter small while delegating credential discovery/refresh to [google-auth ADC](https://google-auth.readthedocs.io/en/latest/reference/google.auth.html) and its documented [transport interface](https://google-auth.readthedocs.io/en/latest/reference/google.auth.transport.html). Auth traffic uses HTTPX with no ambient proxy/redirect handling.
 **Trade-off:** The optional auth dependency is constrained for Python 3.9. Stop with Local SSD is blocked because [preservation/discard policy](https://docs.cloud.google.com/compute/docs/instances/stop-start-instance) needs an additional data decision; no silent `discardLocalSsd=true`. Spot/preemptible status is warned. Persistent resources can remain billable. All contracts were checked on 2026-12-06; CI uses mocked HTTP/auth only.
 **Interview one-liner:** "A GCP noop checks identity and IAM, while a real stop records an Operation as accepted rather than pretending the VM is already off."
+
+## D-039: Isolate the optional AWS SDK from the resident monitor
+
+**Date:** 2026-12-06  **Phase:** 3  **Status:** Confirmed by Mithun
+**Context:** A measured full-CLI process peaked at 39,911,424 bytes; constructing the optional boto3 EC2 client raised it to 90,079,232 bytes on this Mac, above the 60 MB daemon RSS budget.
+**Options:** (a) a transient SDK helper, with separate helper/combined-memory disclosure (b) allow a larger resident AWS daemon.
+**Decision:** Mithun selected (a). Load boto3 only in a short-lived child. The helper first returns a read-only check, then waits for a second action message; the monitor refreshes telemetry/controls before releasing the action. EOF, timeout, or cleanup cannot authorize a request. Credentials are inherited, not placed in argv or protocol output. Native adapter tests use botocore Stubber.
+**Why:** Preserve sampling responsiveness and the resident monitor's memory budget without replacing the required SDK.
+**Trade-off:** Helper and combined peak memory can exceed 60 MB transiently and will be reported separately; isolating a process does not erase that memory cost. Helpers are bounded and cleaned up. Credential-chain plugins are user-configured code and may themselves consume resources/network.
+**Interview one-liner:** "I measured the SDK's memory cost, got approval for the trade-off, and isolated it without hiding the combined footprint."
