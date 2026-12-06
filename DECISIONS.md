@@ -1,6 +1,6 @@
 # Decisions
 
-Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chosen by Mithun. **Specified** means already required by the original build specification. **Proposed** means awaiting approval, not permission to implement. All Phase 1 work remains gated by plan approval.
+Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chosen by Mithun. **Specified** means already required by the original build specification. **Proposed** means awaiting approval, not permission to implement. Mithun approved the recommended plan and authorized Phase 1 on 2026-12-06; proposed details below are now approved for their assigned phases. Approval does not authorize moving past Phase 1 without its report and a new confirmation.
 
 ## D-001: MIT license
 
@@ -24,7 +24,7 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 
 ## D-003: Keep separate sampling, detection, policy, and effects
 
-**Date:** 2026-12-06  **Phase:** 0  **Status:** Proposed
+**Date:** 2026-12-06  **Phase:** 0  **Status:** Approved on 2026-12-06
 **Context:** Safety behavior should be testable without a GPU or provider account.
 **Options:** (a) keep the specified modules (b) combine the detector, policy, and daemon.
 **Decision:** Recommend (a); add planning/report documents and introduce code modules in their assigned phases.
@@ -34,7 +34,7 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 
 ## D-004: Preserve sample fields and make collection health explicit
 
-**Date:** 2026-12-06  **Phase:** 0  **Status:** Proposed
+**Date:** 2026-12-06  **Phase:** 0  **Status:** Approved on 2026-12-06
 **Context:** The supplied sample objects cannot describe a missing GPU or unreadable host counters.
 **Options:** (a) wrap samples with collection health and expected GPU identities (b) change individual fields to nullable values.
 **Decision:** Recommend (a), Linux standard-library `/proc` sampling, MiB for existing memory fields, and decimal MB/s for network rates (Q1/Q3).
@@ -44,7 +44,7 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 
 ## D-005: Idle means both utilization signals are low on every GPU
 
-**Date:** 2026-12-06  **Phase:** 0  **Status:** Specified; inventory guard proposed
+**Date:** 2026-12-06  **Phase:** 0  **Status:** Specified; inventory guard approved
 **Context:** One busy GPU makes stopping the whole machine unsafe.
 **Options:** (a) require all GPUs idle (b) stop if any GPU is idle (c) act per GPU.
 **Decision:** The specification requires (a): GPU and memory-controller utilization both at or below their configurable thresholds, default 5%. Propose blocking enforcement if complete machine visibility cannot be established (Q14).
@@ -54,7 +54,7 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 
 ## D-006: Gap tolerance qualifies history but never overrides current activity
 
-**Date:** 2026-12-06  **Phase:** 0  **Status:** Specified thresholds; boundary behavior proposed
+**Date:** 2026-12-06  **Phase:** 0  **Status:** Specified thresholds; boundary behavior approved
 **Context:** Brief spikes should not reset detection forever, but stopping during any activity is forbidden.
 **Options:** (a) tolerate brief activity only during qualification (b) reset history on every active sample.
 **Decision:** Recommend (a): 30-minute window, at least 95% idle samples, no active stretch over 60 seconds, and a current inactive complete sample before action. Any activity in WARNING cancels immediately (Q6).
@@ -64,7 +64,7 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 
 ## D-007: Network traffic and configured processes keep a machine alive
 
-**Date:** 2026-12-06  **Phase:** 0  **Status:** Specified thresholds; averaging details proposed
+**Date:** 2026-12-06  **Phase:** 0  **Status:** Specified thresholds; averaging details approved
 **Context:** Downloads can leave GPU utilization at zero while useful work continues.
 **Options:** (a) 60-second time-weighted RX+TX average (b) latest throughput observation only.
 **Decision:** Recommend (a), using the specified 5 MB/s threshold and regex process keep-alives. Unknown required host/process information blocks actions.
@@ -74,7 +74,7 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 
 ## D-008: Startup grace and pauses start a fresh qualification window
 
-**Date:** 2026-12-06  **Phase:** 0  **Status:** Specified grace; reset behavior proposed
+**Date:** 2026-12-06  **Phase:** 0  **Status:** Specified grace; reset behavior approved
 **Context:** The specification does not say whether suppressed time counts toward an actionable idle window.
 **Options:** (a) discard suppressed history (b) accumulate it and act when suppression ends.
 **Decision:** Recommend (a); retain the specified 20-minute startup grace and reapply it after daemon restarts (Q7).
@@ -84,7 +84,7 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 
 ## D-009: Dry run is the default and Phase 1 cannot enforce
 
-**Date:** 2026-12-06  **Phase:** 0  **Status:** Specified; Phase 1 rejection behavior proposed
+**Date:** 2026-12-06  **Phase:** 0  **Status:** Specified; Phase 1 rejection behavior approved
 **Context:** Users need to validate detection before trusting stop actions.
 **Options:** (a) observe first (b) enforce immediately after installation.
 **Decision:** The specification requires (a). Propose clear errors for enforce requests before Phase 3 and hard isolation between mock demos and real providers.
@@ -104,7 +104,7 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 
 ## D-011: Warning and cancellation stay responsive throughout the stop flow
 
-**Date:** 2026-12-06  **Phase:** 0  **Status:** Specified window; reset and retry details proposed
+**Date:** 2026-12-06  **Phase:** 0  **Status:** Specified window; reset and retry details approved
 **Context:** Activity or user commands may arrive during the cancel window, hook, or stop retries.
 **Options:** (a) keep sampling and process controls throughout (b) block during hooks/retries.
 **Decision:** Recommend (a), retain the ten-minute cancel window, rebuild qualification after cancellation, and re-check activity before every stop attempt. Three total attempts with proposed 1- and 2-second delays; no automatic retry loop after exhaustion.
@@ -114,7 +114,7 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 
 ## D-012: Failed hooks abort by default; hook output needs a policy
 
-**Date:** 2026-12-06  **Phase:** 0  **Status:** Specified failure behavior; execution/logging proposed
+**Date:** 2026-12-06  **Phase:** 0  **Status:** Specified failure behavior; execution/logging approved
 **Context:** Hooks can fail, hang, spawn children, or print secrets.
 **Options:** (a) shell-string hook with bounded redacted output (b) argument-list hook with exit-status-only logging.
 **Decision:** Recommend (a) to preserve the supplied interface, with process-group timeout/cancellation, known-secret redaction, and explicit documentation that arbitrary output cannot be perfectly scrubbed (Q12). Failure/timeout aborts unless the user explicitly configures otherwise.
@@ -124,7 +124,7 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 
 ## D-013: Reuse SQLite for daemon control
 
-**Date:** 2026-12-06  **Phase:** 0  **Status:** Proposed
+**Date:** 2026-12-06  **Phase:** 0  **Status:** Approved on 2026-12-06
 **Context:** Pause/resume/cancel must work across shells without root or systemd.
 **Options:** (a) transactional SQLite requests (b) atomic files with locks (c) Unix socket.
 **Decision:** Recommend (a), sequence-numbered requests with acknowledgements and a persisted pause deadline (Q2).
@@ -134,7 +134,7 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 
 ## D-014: Store minute summaries and explicit schema versions
 
-**Date:** 2026-12-06  **Phase:** 0  **Status:** Specified storage; extensions proposed
+**Date:** 2026-12-06  **Phase:** 0  **Status:** Specified storage; extensions approved
 **Context:** Long-running monitoring needs bounded disk use and later per-GPU reports.
 **Options:** (a) machine plus per-GPU minute summaries (b) machine summaries only (c) every raw sample.
 **Decision:** Recommend (a), retaining SQLite WAL, migrations, daily retention, and JSONL transition mirroring; add control/status tables and avoid persisted full command lines by default (Q10).
@@ -144,7 +144,7 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 
 ## D-015: Price and savings estimates follow explicit clocks and caps
 
-**Date:** 2026-12-06  **Phase:** 0  **Status:** Specified math; message reconciliation proposed
+**Date:** 2026-12-06  **Phase:** 0  **Status:** Specified math; message reconciliation approved
 **Context:** The sample notification says "stop now", but enforcement has a ten-minute warning; the sample dollar amount also counts pre-IDLE time.
 **Options:** (a) preserve §9 accounting and correct messages (b) count waste from the start of qualifying history.
 **Decision:** Recommend (a): waste in IDLE/WARNING only, hypothetical savings after the cancel window, estimated stopped savings capped at 12 hours, CLI price > config > verified table > unknown. Whole-machine overrides are never multiplied by GPU count (Q9).
@@ -154,7 +154,7 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 
 ## D-016: Missing container process details degrade safely
 
-**Date:** 2026-12-06  **Phase:** 0  **Status:** Specified caveat; visibility handling proposed
+**Date:** 2026-12-06  **Phase:** 0  **Status:** Specified caveat; visibility handling approved
 **Context:** A GPU PID may not exist in the container's process namespace.
 **Options:** (a) preserve unknown name/user fields (b) treat an unresolved PID as no process.
 **Decision:** (a), as specified; report visibility limits in doctor. Propose blocking actions when a configured process keep-alive cannot be checked, or full GPU coverage is unknown. Unsupported utilization is never zero.
@@ -164,7 +164,7 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 
 ## D-017: Notification secrets belong in environment variables
 
-**Date:** 2026-12-06  **Phase:** 0  **Status:** Proposed
+**Date:** 2026-12-06  **Phase:** 0  **Status:** Approved on 2026-12-06
 **Context:** The example YAML contains webhook-value keys, while the prose permits environment-variable names only.
 **Options:** (a) explicit `_env` keys (b) original names containing environment-variable references.
 **Decision:** Recommend (a) for Slack/Discord webhooks and the ntfy topic, with a non-secret optional ntfy base URL (Q4).
@@ -174,7 +174,7 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 
 ## D-018: Provider detection must respect network consent
 
-**Date:** 2026-12-06  **Phase:** 0  **Status:** Proposed
+**Date:** 2026-12-06  **Phase:** 0  **Status:** Approved on 2026-12-06
 **Context:** Automatic metadata probing conflicts with the prohibition on unconfigured network calls.
 **Options:** (a) local auto-detection plus explicit metadata permission (b) treat auto mode as metadata consent.
 **Decision:** Recommend (a), `providers.allow_metadata_detection: false` by default; explicit provider configuration permits that provider's required traffic (Q5).
@@ -184,7 +184,7 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 
 ## D-019: Prefer a small GCP REST adapter with optional standard authentication
 
-**Date:** 2026-12-06  **Phase:** 0  **Status:** Proposed
+**Date:** 2026-12-06  **Phase:** 0  **Status:** Approved on 2026-12-06
 **Context:** The specification asks whether REST is simpler than the Compute SDK.
 **Options:** (a) `httpx` plus optional `google-auth` (b) `google-cloud-compute`.
 **Decision:** Recommend (a), subject to Phase 3 verification (Q11).
@@ -194,7 +194,7 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 
 ## D-020: Phase scenarios match the capabilities implemented so far
 
-**Date:** 2026-12-06  **Phase:** 0  **Status:** Proposed
+**Date:** 2026-12-06  **Phase:** 0  **Status:** Approved on 2026-12-06
 **Context:** Phase 1 requires every scenario to pass, but some expected stops and findings are assigned to later phases.
 **Options:** (a) assert dry-run eligibility first, then enforced stops and findings later (b) bring the fake enforcement flow into Phase 1.
 **Decision:** Recommend (a) (Q8); deterministic seeded scenarios may add repeats, per-GPU overrides, and timed controls. Test spiky signals at multiple sample offsets and disclose sampling limitations.
@@ -204,7 +204,7 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 
 ## D-021: Notification failure behavior remains explicit
 
-**Date:** 2026-12-06  **Phase:** 0  **Status:** Proposed
+**Date:** 2026-12-06  **Phase:** 0  **Status:** Approved on 2026-12-06
 **Context:** Notifications must not crash the daemon; the specification does not explicitly require delivery before enforcing.
 **Options:** (a) local warning plus best-effort remote delivery (b) require remote warning delivery to proceed.
 **Decision:** Recommend (a), preserve the cancel window and log notification failures (Q13). A configured channel is optional.
@@ -214,7 +214,7 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 
 ## D-022: Measure resource use in real elapsed time
 
-**Date:** 2026-12-06  **Phase:** 0  **Status:** Proposed
+**Date:** 2026-12-06  **Phase:** 0  **Status:** Approved on 2026-12-06
 **Context:** Accelerating six hours of samples does not prove steady daemon CPU or memory use.
 **Options:** (a) measure a 30-minute normal-cadence mock daemon run (b) report only a fast simulated run.
 **Decision:** Recommend (a), recording per-core CPU percentage, peak/steady RSS, environment, cadence, and GPU count against the strict specified budgets.

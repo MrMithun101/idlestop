@@ -1,6 +1,6 @@
 # Phase 0 — proposed implementation plan
 
-Date: 2026-12-06. Status: **awaiting Mithun's approval; no implementation authorized yet.**
+Date: 2026-12-06. Status: **approved by Mithun on 2026-12-06; Phase 1 authorized.**
 
 The [original specification](build-spec.md) is the source of truth. This document proposes resolutions where requirements need clarification. Proposed changes take effect only after approval. The [decision log](../DECISIONS.md) distinguishes confirmed requirements from proposals.
 
@@ -68,7 +68,7 @@ Q6 is a safety clarification: retained idle history never authorizes stopping wh
 - Use monotonic time for duration comparisons; use Unix timestamps for storage/pause deadlines. A restart reapplies startup grace and preserves an unexpired pause. A detected wall-clock jump makes the pause handling conservative and visible in logs.
 - In Phase 1, reject enforce/terminate requests with an unimplemented-feature error. Demos never instantiate a real provider, including in later phases.
 
-These details are the recommendation in D-004 through D-014, not an approved reinterpretation of the specification.
+Mithun approved these details and the recommended Q1–Q14 package on 2026-12-06.
 
 ## Scenario format and sampling caveat
 
@@ -113,9 +113,8 @@ Official sources checked for this proposal on 2026-12-06:
 
 RunPod, AWS, Vast, Lambda, notification APIs, live GPU prices, stop/terminate storage semantics, and exact permission scopes will be verified from current official docs before their implementation phase. No endpoint, provider price, or unverified research anecdote from the original specification is being presented as independently established here. Provider code comments and decision entries will link exact sources when implemented. A failed documentation lookup is not verification.
 
-## Approval needed
+## Approval record
 
-1. Approve the layout and boundaries above, the recommended **A** choices Q1–Q14, and the explicit detector/scenario/config/persistence/benchmark details; or identify exceptions to revise.
-2. Confirm starting Phase 1 after that approval. No application source, packaging, tests, CI, provider calls, or install commands will be implemented before it.
+Mithun approved the recommended plan and authorized Phase 1 in chat on 2026-12-06. The approval covers the boundaries, A choices Q1–Q14, and detector/scenario/config/persistence/benchmark details. Stop with a Phase 1 report before proceeding to Phase 2.
 
 License and GitHub visibility are already confirmed and do not need another decision. Real-GPU and provider access are not needed for this planning phase; later phase reports will clearly separate automated evidence from manual checks still awaiting your environment.
