@@ -59,3 +59,5 @@ jobs:
         run: docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges idlestop-test python scripts/check_notification_memory.py
       - name: Isolated provider RSS smoke check (synthetic SDK and blocked network)
         run: docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges idlestop-test python scripts/check_provider_memory.py
+      - name: Diagnosis RSS smoke check (accelerated offline daemon and reports)
+        run: docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges idlestop-test python scripts/check_diagnosis_memory.py

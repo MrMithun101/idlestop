@@ -54,9 +54,16 @@ def test_all_scenarios_have_exact_report_totals(tmp_path, name, seconds, wasted,
     assert report["estimated_waste_dollars"] == wasted
     assert report["estimated_would_have_saved_dollars"] == potential
     assert report["estimated_saved_dollars"] == "0.00"
+    expected_findings = {
+        "forgotten_jupyter": {"memory_holding"},
+        "spiky_dataloader_bound": {"data_loading"},
+        "multi_gpu_partial": {"partial_gpu"},
+    }
+    assert {f["kind"] for f in report["findings"]} == expected_findings.get(name, set())
     if name == "multi_gpu_partial":
         gpu = database.connection.execute(
             "SELECT MIN(idle_fraction) FROM gpu_sample_minutes WHERE gpu_index=1"
         ).fetchone()[0]
         assert gpu == 1  # kept for later partial-GPU diagnosis; not machine waste
+        assert report["findings"][0]["estimated_allocated_idle_dollars"] == "5.92"
     database.close()
