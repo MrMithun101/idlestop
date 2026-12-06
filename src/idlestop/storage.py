@@ -1,0 +1,264 @@
+"""Versioned SQLite state, minute summaries, durable controls, and JSONL outbox."""
+
+from __future__ import annotations
+
+import json
+import os
+import sqlite3
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Literal
+
+from idlestop.detector import Detection
+from idlestop.gpu.base import SampleBatch
+from idlestop.policy import Transition
+
+SCHEMA = """
+CREATE TABLE samples (
+    ts REAL PRIMARY KEY, gpu_count INTEGER NOT NULL, avg_util REAL NOT NULL,
+    max_util REAL NOT NULL, mem_used_mb REAL NOT NULL, net_mbps REAL,
+    state TEXT NOT NULL, sample_count INTEGER NOT NULL
+);
+CREATE TABLE gpu_sample_minutes (
+    ts REAL NOT NULL, uuid TEXT NOT NULL, gpu_index INTEGER NOT NULL,
+    avg_util REAL NOT NULL, max_util REAL NOT NULL, mem_used_mb REAL NOT NULL,
+    idle_fraction REAL NOT NULL, sample_count INTEGER NOT NULL,
+    PRIMARY KEY (ts, uuid)
+);
+CREATE TABLE idle_periods (
+    id INTEGER PRIMARY KEY, start REAL NOT NULL, end REAL,
+    duration REAL, estimated_dollars REAL, outcome TEXT NOT NULL
+);
+CREATE TABLE events (
+    id INTEGER PRIMARY KEY, ts REAL NOT NULL, payload TEXT NOT NULL,
+    mirrored INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE daemon_status (id INTEGER PRIMARY KEY CHECK (id = 1), payload TEXT NOT NULL);
+CREATE TABLE control_requests (
+    id INTEGER PRIMARY KEY, created REAL NOT NULL, command TEXT NOT NULL,
+    duration REAL NOT NULL, acknowledged REAL
+);
+CREATE TABLE control_state (
+    id INTEGER PRIMARY KEY CHECK (id = 1), pause_until REAL NOT NULL DEFAULT 0,
+    last_wall REAL, last_mono REAL
+);
+INSERT INTO control_state(id) VALUES (1);
+CREATE INDEX events_ts ON events(ts);
+"""
+
+
+@dataclass(frozen=True)
+class Controls:
+    pause_until: float
+    cancelled: bool
+    acknowledged: tuple[int, ...]
+    clock_jump: bool = False
+
+
+class Storage:
+    def __init__(self, home: Path) -> None:
+        home.mkdir(parents=True, exist_ok=True, mode=0o700)
+        self.home = home
+        self.connection = sqlite3.connect(home / "idlestop.db", timeout=3)
+        self.connection.row_factory = sqlite3.Row
+        self.connection.execute("PRAGMA journal_mode=WAL")
+        self.connection.execute("PRAGMA busy_timeout=3000")
+        self.connection.execute(
+            "CREATE TABLE IF NOT EXISTS schema_version(version INTEGER PRIMARY KEY)"
+        )
+        row = self.connection.execute("SELECT MAX(version) FROM schema_version").fetchone()
+        version = int(row[0] or 0)
+        if version > 1:
+            self.connection.close()
+            raise ValueError("Database schema is newer than this idlestop version")
+        if version == 0:
+            self.connection.executescript(
+                "BEGIN IMMEDIATE;\n" + SCHEMA + "\nINSERT INTO schema_version VALUES (1);\nCOMMIT;"
+            )
+        self.connection.commit()
+        self.minute: int | None = None
+        self.pending: list[tuple[SampleBatch, Detection, str]] = []
+        (home / "idlestop.db").chmod(0o600)
+
+    def close(self) -> None:
+        try:
+            self.flush_samples()
+            self.mirror_events()
+        finally:
+            self.connection.close()
+
+    def record_transition(self, transition: Transition) -> int:
+        with self.connection:
+            cursor = self.connection.execute(
+                "INSERT INTO events(ts,payload) VALUES (?,?)",
+                (transition.ts, json.dumps(asdict(transition), allow_nan=False)),
+            )
+            event_id = int(cursor.lastrowid or 0)
+            if transition.to_state == "IDLE" and transition.from_state != "IDLE":
+                self.connection.execute(
+                    "INSERT INTO idle_periods(start,outcome) VALUES (?, 'dry-run')",
+                    (transition.ts,),
+                )
+            elif transition.from_state == "IDLE" and transition.to_state != "IDLE":
+                self.connection.execute(
+                    "UPDATE idle_periods SET end=?, duration=?-start, outcome='resumed' "
+                    "WHERE end IS NULL",
+                    (transition.ts, transition.ts),
+                )
+        self.mirror_events()
+        return event_id
+
+    def record_message(self, ts: float, state: str, reason: str) -> None:
+        self.record_transition(Transition(ts, state, state, reason, 0, 0, None))
+
+    def mirror_events(self) -> None:
+        rows = self.connection.execute(
+            "SELECT id,payload FROM events WHERE mirrored=0 ORDER BY id"
+        ).fetchall()
+        if not rows:
+            return
+        path = self.home / "events.jsonl"
+        with path.open("a") as stream:
+            path.chmod(0o600)
+            for row in rows:
+                payload = json.loads(row["payload"])
+                payload["event_id"] = row["id"]
+                stream.write(json.dumps(payload, allow_nan=False) + "\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        with self.connection:
+            self.connection.executemany(
+                "UPDATE events SET mirrored=1 WHERE id=?", [(row["id"],) for row in rows]
+            )
+
+    def finish_idle(self, ts: float) -> None:
+        with self.connection:
+            self.connection.execute(
+                "UPDATE idle_periods SET end=?,duration=?-start WHERE end IS NULL", (ts, ts)
+            )
+
+    def write_status(self, payload: dict[str, object]) -> None:
+        with self.connection:
+            self.connection.execute(
+                "INSERT OR REPLACE INTO daemon_status VALUES (1,?)",
+                (json.dumps(payload, allow_nan=False),),
+            )
+
+    def read_status(self) -> dict[str, object] | None:
+        row = self.connection.execute("SELECT payload FROM daemon_status WHERE id=1").fetchone()
+        if row is None:
+            return None
+        result: dict[str, object] = json.loads(row[0])
+        return result
+
+    def request(
+        self, command: Literal["pause", "resume", "cancel"], ts: float, duration: float = 0
+    ) -> int:
+        if command not in ("pause", "resume", "cancel") or duration < 0:
+            raise ValueError("invalid daemon control request")
+        with self.connection:
+            cursor = self.connection.execute(
+                "INSERT INTO control_requests(created,command,duration) VALUES (?,?,?)",
+                (ts, command, duration),
+            )
+        return int(cursor.lastrowid or 0)
+
+    def controls(self, wall: float, monotonic: float) -> Controls:
+        # BEGIN IMMEDIATE serializes multiple CLI writers with the daemon reader.
+        self.connection.execute("BEGIN IMMEDIATE")
+        try:
+            row = self.connection.execute("SELECT * FROM control_state WHERE id=1").fetchone()
+            pause_until = float(row["pause_until"])
+            jump = False
+            if row["last_wall"] is not None and monotonic >= float(row["last_mono"]):
+                delta_wall = wall - float(row["last_wall"])
+                delta_mono = monotonic - float(row["last_mono"])
+                jump = abs(delta_wall - delta_mono) > 5
+                if jump and pause_until > float(row["last_wall"]):
+                    # Never expire a pause early when the wall clock jumps forward.
+                    remaining = max(0.0, pause_until - float(row["last_wall"]) - delta_mono)
+                    pause_until = wall + remaining
+            requests = self.connection.execute(
+                "SELECT * FROM control_requests WHERE acknowledged IS NULL ORDER BY id"
+            ).fetchall()
+            cancelled = jump
+            ids = []
+            for request in requests:
+                command = request["command"]
+                if command == "pause":
+                    pause_until = max(wall, float(request["created"])) + float(request["duration"])
+                elif command == "resume":
+                    pause_until = 0
+                cancelled = True
+                ids.append(int(request["id"]))
+                self.connection.execute(
+                    "UPDATE control_requests SET acknowledged=? WHERE id=?", (wall, request["id"])
+                )
+            self.connection.execute(
+                "UPDATE control_state SET pause_until=?,last_wall=?,last_mono=? WHERE id=1",
+                (pause_until, wall, monotonic),
+            )
+            self.connection.commit()
+        except BaseException:
+            self.connection.rollback()
+            raise
+        return Controls(pause_until, cancelled, tuple(ids), jump)
+
+    def add_sample(self, batch: SampleBatch, detection: Detection, state: str) -> None:
+        minute = int(batch.ts // 60) * 60
+        if self.minute is not None and self.minute != minute:
+            self.flush_samples()
+        self.minute = minute
+        self.pending.append((batch, detection, state))
+
+    def flush_samples(self) -> None:
+        if not self.pending or self.minute is None:
+            return
+        valid = [item for item in self.pending if item[1].known]
+        if valid:
+            all_gpus = [g for batch, _, _ in valid for g in batch.gpus]
+            nets = [d.net_mbps for _, d, _ in valid if d.net_mbps is not None]
+            with self.connection:
+                self.connection.execute(
+                    "INSERT OR REPLACE INTO samples VALUES (?,?,?,?,?,?,?,?)",
+                    (
+                        self.minute,
+                        max(len(b.gpus) for b, _, _ in valid),
+                        sum(g.util_gpu for g in all_gpus) / len(all_gpus),
+                        max(g.util_gpu for g in all_gpus),
+                        sum(sum(g.mem_used_mb for g in b.gpus) for b, _, _ in valid) / len(valid),
+                        sum(nets) / len(nets) if nets else None,
+                        self.pending[-1][2],
+                        len(valid),
+                    ),
+                )
+                for uuid in {g.uuid for g in all_gpus}:
+                    group = [g for g in all_gpus if g.uuid == uuid]
+                    # Per-GPU classification follows the configured detector thresholds,
+                    # supplied as a classification flag in batch metadata by the daemon.
+                    flags = [
+                        b.metadata.get(f"idle:{uuid}") == "true"
+                        for b, _, _ in valid
+                        if any(g.uuid == uuid for g in b.gpus)
+                    ]
+                    self.connection.execute(
+                        "INSERT OR REPLACE INTO gpu_sample_minutes VALUES (?,?,?,?,?,?,?,?)",
+                        (
+                            self.minute,
+                            uuid,
+                            group[0].index,
+                            sum(g.util_gpu for g in group) / len(group),
+                            max(g.util_gpu for g in group),
+                            sum(g.mem_used_mb for g in group) / len(group),
+                            sum(flags) / len(flags),
+                            len(group),
+                        ),
+                    )
+        self.pending.clear()
+
+    def cleanup(self, before: float) -> None:
+        with self.connection:
+            for table in ("samples", "gpu_sample_minutes", "events"):
+                self.connection.execute(f"DELETE FROM {table} WHERE ts<?", (before,))
+            self.connection.execute("DELETE FROM idle_periods WHERE end<?", (before,))
+            self.connection.execute("DELETE FROM control_requests WHERE acknowledged<?", (before,))
