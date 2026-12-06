@@ -1,4 +1,4 @@
-"""Ordinary rootless background process. Phase 1 cannot stop a machine."""
+"""Rootless dry-run monitor with local costs and explicitly configured notifications."""
 
 from __future__ import annotations
 
@@ -15,12 +15,15 @@ from typing import IO, Any, Callable, Optional
 
 from idlestop.clock import Clock, RealClock
 from idlestop.config import Config, load_config
+from idlestop.cost import PriceCatalog, local_provider
 from idlestop.detector import Detector
 from idlestop.gpu.base import GpuBackend, SampleBatch
 from idlestop.gpu.mock import MockBackend, load_scenario
 from idlestop.gpu.select import real_backend
 from idlestop.host import HostCollector
+from idlestop.notify.base import Dispatcher, configured, idle_message
 from idlestop.policy import DryRunPolicy
+from idlestop.reporting import build_report
 from idlestop.storage import Storage
 
 
@@ -117,7 +120,7 @@ def stop_daemon(home: Path) -> bool:
 def validate_dry_run(config: Config, enforce: bool = False) -> None:
     if enforce or config.enforce or config.action.mode == "terminate":
         raise ValueError(
-            "Enforce/terminate is unavailable in Phase 1. Set enforce: false and mode: stop."
+            "Enforce/terminate is unavailable in Phase 2. Set enforce: false and mode: stop."
         )
 
 
@@ -129,6 +132,7 @@ class Daemon:
         clock: Clock | None = None,
         mock: str | None = None,
         backend: GpuBackend | None = None,
+        price: float | None = None,
     ) -> None:
         validate_dry_run(config)
         self.home = home
@@ -137,11 +141,14 @@ class Daemon:
         self.mock = mock
         self.backend = backend
         self.stopping = False
+        self.price = price
 
     def run(self, max_samples: int | None = None, use_signals: bool = True) -> None:
         lock = ProcessLock(self.home)
         lock.acquire()
         database: Storage | None = None
+        dispatcher: Dispatcher | None = None
+        state = "ACTIVE"
         backend: GpuBackend | None = self.backend
         handlers: dict[signal.Signals, int | Callable[[int, Optional[FrameType]], Any] | None] = {}
         try:
@@ -149,6 +156,13 @@ class Daemon:
             started = self.clock.monotonic()
             detector = Detector(self.config.detection, started)
             policy = DryRunPolicy()
+            catalog = PriceCatalog.bundled()
+            provider = local_provider(self.config.provider)
+            notifiers = (
+                configured(self.config.notify) if self.config.notify.notify_in_dry_run else []
+            )
+            if notifiers:
+                dispatcher = Dispatcher()
             if backend is None:
                 backend = (
                     MockBackend(load_scenario(self.mock), self.clock)
@@ -160,7 +174,8 @@ class Daemon:
                 for signum in (signal.SIGINT, signal.SIGTERM):
                     handlers[signum] = signal.getsignal(signum)
                     signal.signal(signum, self._handle_signal)
-            database.finish_idle(self.clock.time())  # Close any period abandoned by a prior crash.
+            database.finish_idle(self.clock.time())  # Close at the last persisted observation.
+            database.interrupt_notifications()  # Do not retry uncertain pre-crash delivery.
             database.record_message(
                 self.clock.time(), "ACTIVE", "Daemon started in DRY RUN; startup grace reapplied"
             )
@@ -211,9 +226,44 @@ class Daemon:
                     },
                 )
                 result = detector.update(batch, tick, paused=wall < controls.pause_until)
+                price = catalog.resolve(
+                    [g.name for g in batch.gpus], provider, self.price, self.config.price_per_hour
+                )
+                database.advance_idle(
+                    wall, tick, result.known, self.config.detection.sample_interval
+                )
+                checkpoint = database.observed_idle_until()
                 event = policy.update(result, wall)
+                state = policy.state.value
                 if event is not None:
-                    database.record_transition(event)
+                    database.record_transition(
+                        event,
+                        price,
+                        cancel_window=self.config.action.cancel_window,
+                        savings_cap_hours=self.config.savings_cap_hours,
+                        end_at=checkpoint,
+                    )
+                if dispatcher is not None:
+                    self._drain_notifications(database, dispatcher, state)
+                    idle = database.current_idle() if state == "IDLE" else None
+                    if idle is not None:
+                        for notifier in notifiers:
+                            attempt = database.claim_notification(
+                                int(str(idle["id"])),
+                                notifier.name,
+                                wall,
+                                self.config.notify.cooldown,
+                            )
+                            if attempt is not None:
+                                qualified = max(0.0, wall - float(str(idle["start"])))
+                                message = idle_message(
+                                    price,
+                                    result.idle_seconds / 60,
+                                    qualified,
+                                    self.config.action.cancel_window,
+                                )
+                                dispatcher.submit(attempt, notifier, message)
+                    self._drain_notifications(database, dispatcher, state)
                 if batch.errors and failures == 0:
                     database.record_message(
                         wall,
@@ -224,14 +274,20 @@ class Daemon:
                     database.record_message(wall, policy.state.value, "GPU telemetry recovered")
                 failures = min(failures + 1, 6) if batch.errors else 0
                 database.add_sample(batch, result, policy.state.value)
+                today = build_report(database, "today", now=wall)
                 status: dict[str, object] = {
                     "pid": os.getpid(),
                     "ts": wall,
                     "mode": "DRY RUN",
                     "state": policy.state.value,
                     "backend": type(backend).__name__,
-                    "provider": self.config.provider,
-                    "price_per_hour": self.config.price_per_hour,
+                    "provider": provider,
+                    "provider_setting": self.config.provider,
+                    "price_per_hour": None if price.hourly is None else str(price.hourly),
+                    "price_quote": price.to_dict(),
+                    "today_estimated_waste_dollars": today["estimated_waste_dollars"],
+                    "today_priced_waste_subtotal_dollars": today["priced_waste_subtotal_dollars"],
+                    "today_unpriced_idle_seconds": today["unpriced_idle_seconds"],
                     "pause_until": controls.pause_until,
                     "reason": result.reason,
                     "idle_minutes": result.idle_seconds / 60,
@@ -269,11 +325,17 @@ class Daemon:
         finally:
             try:
                 if database is not None:
-                    database.finish_idle(self.clock.time())
-                    database.record_message(
-                        self.clock.time(), "ACTIVE", "Daemon stopped; machine unchanged"
-                    )
-                    database.close()
+                    try:
+                        if dispatcher is not None:
+                            dispatcher.close()
+                            self._drain_notifications(database, dispatcher, state)
+                        database.interrupt_notifications()
+                        database.finish_idle(self.clock.time())
+                        database.record_message(
+                            self.clock.time(), state, "Daemon stopped; machine unchanged"
+                        )
+                    finally:
+                        database.close()
             finally:
                 try:
                     if backend is not None:
@@ -283,15 +345,26 @@ class Daemon:
                         signal.signal(signum, handler)
                     lock.release()
 
+    def _drain_notifications(self, database: Storage, dispatcher: Dispatcher, state: str) -> None:
+        for delivery in dispatcher.drain():
+            database.finish_notification(delivery.attempt_id, delivery.success, delivery.detail)
+            database.record_message(
+                self.clock.time(),
+                state,
+                f"Notification {delivery.channel}: {delivery.detail}; monitoring continues",
+            )
+
     def _handle_signal(self, signum: int, frame: object) -> None:
         self.stopping = True
 
 
-def spawn(home: Path, mock: str | None) -> subprocess.Popen[bytes]:
+def spawn(home: Path, mock: str | None, price: float | None = None) -> subprocess.Popen[bytes]:
     home.mkdir(parents=True, exist_ok=True, mode=0o700)
     args = [sys.executable, "-m", "idlestop", "start", "--foreground", "--home", str(home)]
     if mock:
         args += ["--mock", mock]
+    if price is not None:
+        args += ["--price", str(price)]
     with (home / "daemon.log").open("ab") as stream:
         return subprocess.Popen(
             args,

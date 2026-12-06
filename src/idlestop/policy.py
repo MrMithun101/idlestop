@@ -1,4 +1,4 @@
-"""Phase 1 has only ACTIVE and IDLE. There are no stop-capable effects."""
+"""Dry run has only ACTIVE and IDLE. There are no stop-capable effects."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ class Transition:
 class DryRunPolicy:
     def __init__(self, enforce: bool = False) -> None:
         if enforce:
-            raise ValueError("Enforcement is unavailable in Phase 1; use dry run")
+            raise ValueError("Enforcement is unavailable in Phase 2; use dry run")
         self.state = State.ACTIVE
 
     def update(self, detection: Detection, ts: float) -> Transition | None:

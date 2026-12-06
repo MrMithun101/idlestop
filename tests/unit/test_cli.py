@@ -28,7 +28,7 @@ def test_init_is_dry_and_never_overwrites(tmp_path):
 
 def test_init_price_and_runpod_hint(tmp_path, monkeypatch):
     monkeypatch.setenv("RUNPOD_POD_ID", "test-pod")
-    result = runner.invoke(app, ["init", "--home", str(tmp_path)], input="2.50\n")
+    result = runner.invoke(app, ["init", "--home", str(tmp_path)], input="2.50\nnone\n")
     assert result.exit_code == 0 and "/workspace/.idlestop" in result.output
     assert load_config(tmp_path).price_per_hour == 2.5
     assert load_config(tmp_path).provider == "runpod"
@@ -39,7 +39,7 @@ def test_init_price_and_runpod_hint(tmp_path, monkeypatch):
 @pytest.mark.parametrize("arguments", [["--enforce"], ["--i-understand-terminate-deletes-data"]])
 def test_start_refuses_enforcement(tmp_path, arguments):
     result = runner.invoke(app, ["start", "--home", str(tmp_path), *arguments])
-    assert result.exit_code == 2 and "unavailable in Phase 1" in result.output
+    assert result.exit_code == 2 and "unavailable in Phase 2" in result.output
     assert not (tmp_path / "idlestop.pid").exists()
 
 
