@@ -1,0 +1,134 @@
+"""Exercise installed entry points and literal README commands, never a source checkout.
+
+The GPU/provider blocks use explicitly labeled synthetic prerequisites; this does
+not establish real NVML, credentials, storage persistence or cloud shutdown.
+"""
+
+from __future__ import annotations
+
+import importlib.metadata
+import json
+import os
+import re
+import subprocess
+import tempfile
+from pathlib import Path
+
+
+def run(command: str, env: dict[str, str], *, timeout: int = 45) -> str:
+    result = subprocess.run(
+        ["/bin/sh", "-c", command],
+        input="\nnone\n\n",  # init: unknown/table price, no channel, no hook
+        text=True,
+        capture_output=True,
+        env=env,
+        timeout=timeout,
+    )
+    if result.returncode:
+        raise RuntimeError(f"Command failed: {command}\n{result.stdout}\n{result.stderr}")
+    return result.stdout
+
+
+def block(readme: str, kind: str, name: str) -> list[str]:
+    match = re.search(rf"<!-- {kind}:{name} -->\s*```sh\n(.*?)```", readme, re.DOTALL)
+    assert match is not None, f"README block missing: {kind}:{name}"
+    commands = match.group(1).strip().splitlines()
+    assert 0 < len(commands) <= 5
+    return commands
+
+
+def main() -> None:
+    root = Path(__file__).resolve().parent
+    manifest = json.loads((root / "release-manifest.json").read_text())
+    readme = (root / "README.md").read_text()
+    assert os.getuid() != 0, "Release runtime must be unprivileged"
+    assert importlib.metadata.version("idlestop") == manifest["version"]
+    from idlestop import __version__
+
+    assert __version__ == manifest["version"]
+    package = Path(importlib.metadata.distribution("idlestop").locate_file("idlestop"))
+    assert "site-packages" in str(package), "Editable/source install is not acceptance"
+    base = {**os.environ, "NO_COLOR": "1", "PIP_NO_INDEX": "1"}
+    base.pop("PYTHONPATH", None)
+    results: dict[str, object] = {}
+    with tempfile.TemporaryDirectory(prefix="idlestop-release-") as temporary:
+        base["HOME"] = temporary
+        base["IDLESTOP_HOME"] = str(Path(temporary) / "offline")
+        offline = "\n".join(
+            run(command, base) for command in block(readme, "quickstart", "offline")
+        )
+        assert "$15.00" in offline and "$14.67" in offline
+        assert not Path(base["IDLESTOP_HOME"]).exists(), "Demo wrote runtime state"
+        results["offline"] = "literal README commands; $15.00 / $14.67 estimates"
+        sentinel = Path(temporary) / "forbidden-provider-action"
+        for name in ("runpod", "aws", "linux"):
+            home = Path("/workspace/.idlestop") if name == "runpod" else Path(temporary) / name
+            env = {
+                **base,
+                "IDLESTOP_HOME": str(home),
+                "PYTHONPATH": str(root / "fixtures"),
+                "IDLESTOP_RELEASE_FIXTURES": "synthetic-only",
+                "IDLESTOP_RELEASE_ACTION_SENTINEL": str(sentinel),
+            }
+            if name == "runpod":
+                env["RUNPOD_POD_ID"] = "release-synthetic"
+            else:
+                env.pop("RUNPOD_POD_ID", None)
+            try:
+                # Run in one shell so export is preserved verbatim.
+                output = run("\nset -e\n" + "\n".join(block(readme, "quickstart", name)), env)
+                assert "DRY RUN" in output and "Configuration valid" in output
+                status = json.loads(run("idlestop status --json", env))
+                assert status["mode"] == "DRY RUN"
+                assert (
+                    status["provider"] == {"runpod": "runpod", "aws": "aws", "linux": "none"}[name]
+                )
+                results[name] = "literal README block; SYNTHETIC GPU/provider prerequisites"
+            finally:
+                if (home / "idlestop.pid").exists():
+                    run("idlestop stop", env)
+            assert not (home / "idlestop.pid").exists()
+        # The actual startup wrapper must preserve argv and reject enforcement.
+        wrapper_home = Path(temporary) / "wrapper"
+        env.update(IDLESTOP_HOME=str(wrapper_home), RUNPOD_POD_ID="release-synthetic")
+        try:
+            assert "application argv preserved" in run(
+                f"/bin/sh {root / 'runpod-start.sh'} python -c "
+                '\'import sys; assert sys.argv[1] == "argument with spaces"; '
+                'print("application argv preserved")\' "argument with spaces"',
+                env,
+            )
+        finally:
+            if (wrapper_home / "idlestop.pid").exists():
+                run("idlestop stop", env)
+        config_path = wrapper_home / "config.yaml"
+        config_path.write_text(config_path.read_text().replace("enforce: false", "enforce: true"))
+        refused = subprocess.run(
+            ["/bin/sh", str(root / "runpod-start.sh"), "true"],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        assert refused.returncode != 0 and "dry-run" in refused.stderr
+        assert not (wrapper_home / "idlestop.pid").exists()
+        assert not sentinel.exists(), "A quickstart attempted a provider action"
+        results["startup_wrapper"] = "argv preserved; enforcing config refused; monitor cleaned up"
+    print(
+        json.dumps(
+            {
+                "version": __version__,
+                "uid": os.getuid(),
+                "installed_package": str(package),
+                "wheel_sha256": manifest["wheel_sha256"],
+                "source_commit": manifest["source_commit"],
+                "checks": results,
+                "live_gpu_or_provider_verified": False,
+            },
+            indent=2,
+        )
+    )
+
+
+if __name__ == "__main__":
+    main()

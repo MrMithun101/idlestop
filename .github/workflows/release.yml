@@ -62,6 +62,10 @@ jobs:
           coverage report --include='src/idlestop/cost.py' --fail-under=85
       - run: python -m build
       - run: python -m twine check --strict dist/*
+      - run: python scripts/prepare_release_check.py dist /tmp/idlestop-release-context
+      - run: docker build -f tests/integration/Release.Dockerfile -t idlestop-release-check /tmp/idlestop-release-context
+      - name: Verify installed wheel and quickstarts before upload
+        run: docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges idlestop-release-check
       - uses: actions/upload-artifact@v7
         with:
           name: release-distributions
@@ -91,3 +95,31 @@ jobs:
           repository-url: ${{ inputs.target == 'testpypi' && 'https://test.pypi.org/legacy/' || 'https://upload.pypi.org/legacy/' }}
           attestations: true
           skip-existing: false
+
+  testpypi-install:
+    if: inputs.target == 'testpypi'
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install packaging
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-distributions
+          path: dist/
+      - run: python scripts/prepare_release_check.py dist /tmp/idlestop-testpypi-context
+      - name: Fetch only idlestop from TestPyPI and verify the reviewed wheel hash
+        run: docker build --build-arg PACKAGE_SOURCE=testpypi -f tests/integration/Release.Dockerfile -t idlestop-testpypi-check /tmp/idlestop-testpypi-context
+      - name: Fresh rootless TestPyPI install acceptance (offline runtime)
+        run: docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges idlestop-testpypi-check | tee testpypi-acceptance.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: testpypi-acceptance
+          path: |
+            testpypi-acceptance.json
+            /tmp/idlestop-testpypi-context/release-manifest.json
+          if-no-files-found: error

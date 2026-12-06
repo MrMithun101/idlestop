@@ -22,7 +22,9 @@ jobs:
           cd /tmp/idlestop-vhs
           grep ' vhs_2.0.0_Linux_x86_64.tar.gz$' checksums.txt | sha256sum --check --strict
           tar -xzf vhs_2.0.0_Linux_x86_64.tar.gz
-          find /tmp/idlestop-vhs -name vhs -type f -exec install -m 755 '{}' /usr/local/bin/vhs ';'
+          mkdir /tmp/idlestop-vhs/bin
+          find /tmp/idlestop-vhs -name vhs -type f -exec install -m 755 '{}' /tmp/idlestop-vhs/bin/vhs ';'
+          echo '/tmp/idlestop-vhs/bin' >> "$GITHUB_PATH"
       - name: Record actual offline CLI
         run: |
           vhs --version

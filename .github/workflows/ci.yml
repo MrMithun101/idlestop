@@ -8,6 +8,22 @@ permissions:
   contents: read
 
 jobs:
+  release-install:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install build packaging 'twine>=6,<7'
+      - run: python -m build
+      - run: python -m twine check --strict dist/*
+      - run: python scripts/prepare_release_check.py dist /tmp/idlestop-release-context
+      - run: docker build -f tests/integration/Release.Dockerfile -t idlestop-release-check /tmp/idlestop-release-context
+      - name: Installed wheel and literal quickstarts (synthetic GPU/provider prerequisites)
+        run: docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges idlestop-release-check
+
   quality:
     runs-on: ubuntu-24.04
     steps:
