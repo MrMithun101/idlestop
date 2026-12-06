@@ -1,4 +1,4 @@
-"""Phase 1 commands: local observation and controls only."""
+"""Dry-run monitoring, cost reports, and explicitly configured notifications."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from collections import deque
 from pathlib import Path
 from typing import NoReturn, Optional
 
+import click
 import typer
 import yaml
 from pydantic import ValidationError
@@ -20,18 +21,29 @@ from rich.table import Table
 from idlestop import __version__
 from idlestop.clock import FakeClock
 from idlestop.config import Config, load_config, parse_duration, resolve_home, save_config
+from idlestop.cost import (
+    PriceCatalog,
+    PriceQuote,
+    amount,
+    dollars,
+    local_provider,
+    usd,
+    would_have_saved_seconds,
+)
 from idlestop.daemon import Daemon, running_pid, spawn, stop_daemon, validate_dry_run
 from idlestop.detector import Detector
 from idlestop.gpu.base import BackendUnavailable
 from idlestop.gpu.mock import MockBackend, load_scenario
 from idlestop.gpu.select import real_backend
+from idlestop.notify.base import configured
 from idlestop.policy import DryRunPolicy
+from idlestop.reporting import build_report
 from idlestop.storage import Storage
 
 app = typer.Typer(
     no_args_is_help=True,
     pretty_exceptions_enable=False,
-    help="Watch idle GPUs in DRY RUN. No telemetry; no machine stop in Phase 1.",
+    help="Estimate idle GPU waste in DRY RUN. No telemetry; no machine stop in Phase 2.",
 )
 console = Console()
 
@@ -72,24 +84,78 @@ def main(
         raise typer.Exit()
 
 
+def _validated_price(value: Optional[float]) -> Optional[float]:
+    if value is not None:
+        try:
+            amount(value)
+        except ValueError:
+            _fail("Price must be finite and non-negative USD/hour.")
+    return value
+
+
+def _test_notifications(config: Config, price: PriceQuote) -> bool:
+    notifiers = configured(config.notify)
+    if not notifiers:
+        console.print("No notification channels configured; no request sent.")
+        return True
+    lead = "Price unknown" if price.hourly is None else f"${usd(price.hourly)}/h estimated"
+    message = f"{lead} | idlestop test notification (dry run). No machine action."
+    success = True
+    for notifier in notifiers:
+        delivery = notifier.send(message)
+        success = success and delivery.success
+        console.print(f"Notification {delivery.channel}: {delivery.detail}.", markup=False)
+    console.print("HTTP acceptance does not prove phone delivery; check your selected app.")
+    return success
+
+
 @app.command("init")
 def initialize(
     ctx: typer.Context,
     home: Optional[Path] = typer.Option(None, "--home"),
-    yes: bool = typer.Option(False, "--yes", help="Write safe defaults without prompts."),
+    yes: bool = typer.Option(
+        False, "--yes", help="Use defaults; test only explicitly configured channels."
+    ),
+    price: Optional[float] = typer.Option(None, "--price", help="USD/hour for the whole machine."),
+    provider: Optional[str] = typer.Option(None, "--provider"),
+    ntfy_topic_env: Optional[str] = typer.Option(None, "--ntfy-topic-env"),
+    slack_webhook_env: Optional[str] = typer.Option(None, "--slack-webhook-env"),
+    discord_webhook_env: Optional[str] = typer.Option(None, "--discord-webhook-env"),
+    ntfy_base_url: str = typer.Option("https://ntfy.sh", "--ntfy-base-url"),
 ) -> None:
-    """Create a dry-run config. Notification/provider setup arrives in later phases."""
+    """Create dry-run config and send a test to each explicitly selected channel."""
     directory = _home(ctx, home)
+    if (directory / "config.yaml").exists():
+        _fail("config.yaml already exists; edit it explicitly. Nothing overwritten or sent.")
     config = Config()
-    # Official environment variable, verified 2026-12-06:
-    # https://docs.runpod.io/pods/templates/environment-variables
+    # https://docs.runpod.io/pods/templates/environment-variables (verified 2026-12-06)
     if os.environ.get("RUNPOD_POD_ID"):
         config.provider = "runpod"
-        console.print("RunPod environment detected. Recommend IDLESTOP_HOME=/workspace/.idlestop.")
+        console.print(
+            "RunPod detected. Check storage, then consider IDLESTOP_HOME=/workspace/.idlestop."
+        )
+    data = config.model_dump()
+    data["provider"] = provider or config.provider
+    data["price_per_hour"] = _validated_price(price)
+    data["notify"] = {
+        "ntfy_topic_env": ntfy_topic_env,
+        "slack_webhook_env": slack_webhook_env,
+        "discord_webhook_env": discord_webhook_env,
+        "ntfy_base_url": ntfy_base_url,
+    }
+    try:
+        config = Config.model_validate(data)
+    except ValidationError:
+        _fail(
+            "Invalid provider/notification settings; use environment-variable names "
+            "and a non-secret base URL."
+        )
+    names: list[str] = []
     backend = None
     try:
         backend = real_backend()
         reading = backend.sample(time.time())
+        names = [gpu.name for gpu in reading.samples] if not reading.errors else []
         console.print(f"Visible GPUs: {len(reading.samples)} via {type(backend).__name__}.")
         if reading.errors:
             console.print("GPU telemetry incomplete; doctor can check the setup.")
@@ -98,26 +164,66 @@ def initialize(
     finally:
         if backend is not None:
             backend.close()
-    if not yes:
-        price = typer.prompt(
-            "Whole-machine USD/hour (blank = unknown)", default="", show_default=False
+    catalog = PriceCatalog.bundled()
+    quote = catalog.resolve(
+        names, local_provider(config.provider), config_price=config.price_per_hour
+    )
+    if quote.hourly is not None:
+        console.print(
+            f"Estimated whole-machine rate: ${usd(quote.hourly)}/hour ({quote.source}).",
+            markup=False,
         )
-        if price:
-            try:
-                config = Config.model_validate({**config.model_dump(), "price_per_hour": price})
-            except ValidationError:
-                _fail("Price must be a finite non-negative USD/hour value.")
+    if not yes:
+        if price is None:
+            value = typer.prompt(
+                "Whole-machine USD/hour (blank = keep estimate or unknown)",
+                default="",
+                show_default=False,
+            )
+            if value:
+                try:
+                    config = Config.model_validate({**config.model_dump(), "price_per_hour": value})
+                except ValidationError:
+                    _fail("Price must be a finite non-negative USD/hour value.")
+        if not configured(config.notify):
+            channel = typer.prompt(
+                "Notification channel",
+                default="none",
+                type=click.Choice(["none", "ntfy", "slack", "discord"]),
+            )
+            if channel != "none":
+                reference = typer.prompt("Environment-variable name (never paste its secret value)")
+                field = {
+                    "ntfy": "ntfy_topic_env",
+                    "slack": "slack_webhook_env",
+                    "discord": "discord_webhook_env",
+                }[channel]
+                try:
+                    config = Config.model_validate(
+                        {
+                            **config.model_dump(),
+                            "notify": {**config.notify.model_dump(), field: reference},
+                        }
+                    )
+                except ValidationError:
+                    _fail("Use an environment-variable name, never its secret value.")
     try:
         save_config(directory, config)
     except FileExistsError:
-        _fail("config.yaml already exists; edit it explicitly. Nothing overwritten.")
+        _fail("config.yaml already exists; nothing overwritten or sent.")
     except OSError:
         _fail("Cannot write config.yaml; check directory permissions.")
     console.print(f"DRY RUN config created at {directory / 'config.yaml'}", markup=False)
-    console.print(
-        "Price is estimated; provider APIs, notifications, and cost reports "
-        "are not enabled in Phase 1."
+    quote = catalog.resolve(
+        names, local_provider(config.provider), config_price=config.price_per_hour
     )
+    if not _test_notifications(config, quote):
+        _fail(
+            "Config saved; notification test failed. Fix its environment and run "
+            "doctor --test-notification.",
+            1,
+        )
+    console.print("Provider APIs and enforcement remain unavailable in Phase 2.")
 
 
 @app.command()
@@ -130,10 +236,14 @@ def start(
         None, "--mock", help="Replay a scenario at real-time cadence."
     ),
     terminate_ack: bool = typer.Option(False, "--i-understand-terminate-deletes-data"),
+    price: Optional[float] = typer.Option(
+        None, "--price", help="Whole-machine USD/hour for this run."
+    ),
 ) -> None:
     """Start the monitor; --mock works without a GPU, including on a Mac."""
     directory = _home(ctx, home)
     config = _config(directory)
+    _validated_price(price)
     try:
         validate_dry_run(config, enforce or terminate_ack)
         if mock:
@@ -145,7 +255,7 @@ def start(
     console.print("DRY RUN — no machine will be stopped.")
     if foreground:
         try:
-            Daemon(directory, config, mock=mock).run()
+            Daemon(directory, config, mock=mock, price=price).run()
         except (OSError, RuntimeError, ValueError, sqlite3.Error) as error:
             _fail(
                 f"Daemon could not run ({type(error).__name__}); check doctor and permissions.",
@@ -153,7 +263,7 @@ def start(
             )
         return
     try:
-        process = spawn(directory, mock)
+        process = spawn(directory, mock, price)
         deadline = time.monotonic() + 10
         while time.monotonic() < deadline:
             if process.poll() is not None:
@@ -226,7 +336,7 @@ def status(
         console.print_json(data=payload)
         return
     console.print(f"DRY RUN | {payload['state']} | pid {pid} | {payload['backend']}")
-    console.print(f"Provider setting: {payload['provider']} (no provider API calls in Phase 1)")
+    console.print(f"Provider setting: {payload['provider']} (no provider API calls in Phase 2)")
     console.print(str(payload["reason"]), markup=False)
     console.print(
         f"Idle qualification: {payload['idle_minutes']} min; "
@@ -242,8 +352,76 @@ def status(
         if price is not None
         else "Price unknown; set price_per_hour in config.yaml."
     )
-    console.print("Today's estimated waste: available in Phase 2.")
+    waste = payload.get("today_estimated_waste_dollars")
+    if waste is None:
+        console.print("Today's waste is unpriced for some idle time; use report for details.")
+    else:
+        console.print(f"Today's estimated qualified-idle waste: ${waste}.")
+    if payload.get("price_quote") is not None:
+        console.print_json(data=payload["price_quote"])
     console.print_json(data=payload["gpus"])
+
+
+@app.command("report")
+def report_command(
+    ctx: typer.Context,
+    home: Optional[Path] = typer.Option(None, "--home"),
+    today: bool = typer.Option(False, "--today"),
+    week: bool = typer.Option(False, "--week"),
+    all_history: bool = typer.Option(False, "--all"),
+    json_output: bool = typer.Option(False, "--json"),
+    price: Optional[float] = typer.Option(
+        None, "--price", help="Explicit what-if whole-machine USD/hour."
+    ),
+) -> None:
+    """Observed idle hours, estimated costs, and biggest retained idle periods."""
+    if sum((today, week, all_history)) > 1:
+        _fail("Choose only one of --today, --week, or --all.")
+    _validated_price(price)
+    directory = _home(ctx, home)
+    database = None
+    try:
+        if (directory / "idlestop.db").exists():
+            database = Storage(directory)
+        result = build_report(
+            database, "all" if all_history else "week" if week else "today", price_override=price
+        )
+    except (sqlite3.Error, OSError, ValueError):
+        _fail("Cannot read report data; check schema, timestamps, and local permissions.", 1)
+    finally:
+        if database is not None:
+            database.close()
+    if json_output:
+        console.print_json(data=result)
+        return
+    wasted = result["estimated_waste_dollars"]
+    console.print(
+        f"${wasted} estimated waste"
+        if wasted is not None
+        else "Dollar total unknown: some idle time has no price."
+    )
+    console.print(f"Qualified idle: {result['idle_hours']:.4f} hours ({result['period']}).")
+    console.print(
+        f"Estimated saved: ${result['estimated_saved_dollars']} (no enforcement in Phase 2)."
+    )
+    potential = result["estimated_would_have_saved_dollars"]
+    console.print(
+        f"Estimated would-have-saved: ${potential}"
+        if potential is not None
+        else "Would-have-saved dollars unknown; unpriced idle time is present."
+    )
+    if wasted is None:
+        console.print(
+            f"Priced subtotal only: ${result['priced_waste_subtotal_dollars']} estimated; "
+            f"unpriced seconds: {result['unpriced_idle_seconds']}."
+        )
+    if result["is_what_if"]:
+        console.print("WHAT-IF price override; historical snapshots unchanged.")
+    console.print("Biggest idle periods (clipped to report window):")
+    console.print_json(data=result["biggest_idle_periods"])
+    notes = result["notes"]
+    for note in notes if isinstance(notes, list) else []:
+        console.print(str(note), markup=False)
 
 
 def _control(ctx: typer.Context, home: Optional[Path], command: str, duration: float = 0) -> None:
@@ -325,13 +503,24 @@ def demo(
     scenario: str = "training_then_forgotten",
     home: Optional[Path] = typer.Option(None, "--home"),
     seconds: float = typer.Option(30.0, "--seconds", min=0, max=55),
+    price: Optional[float] = typer.Option(None, "--price", help="Whole-machine scenario USD/hour."),
+    provider: str = typer.Option(
+        "none", "--provider", help="Use runpod for sourced scenario-model estimates."
+    ),
 ) -> None:
-    """Fast-forward a scenario. No disk state, network, hooks, or provider calls."""
+    """Fast-forward offline; show costs only with an explicit price/provider selection."""
     try:
         definition = load_scenario(scenario)
     except ValueError as error:
         _fail(str(error))
-    config = Config()
+    _validated_price(price)
+    try:
+        config = Config.model_validate({"provider": provider})
+    except ValidationError:
+        _fail("Unknown provider setting for the demo.")
+    quote = PriceCatalog.bundled().resolve(
+        [definition.gpu_name] * definition.gpus, provider, cli_price=price
+    )
     config.detection.keepalive_processes = definition.keepalive_processes
     clock = FakeClock()
     backend = MockBackend(definition, clock)
@@ -343,8 +532,14 @@ def demo(
     frames = max(1, min(300, int(seconds * 10)))
     frame_step = max(1, int(definition.duration / config.detection.sample_interval / frames))
     tick = 0
-    console.print(f"DRY RUN demo: {definition.name}. No real machine actions.")
-    console.print("Dollar estimates arrive in Phase 2; no price is assumed.")
+    idle_intervals: list[tuple[float, float]] = []
+    idle_start: Optional[float] = None
+    lead = "Price unknown" if quote.hourly is None else f"${usd(quote.hourly)}/h estimated"
+    console.print(f"{lead} | DRY RUN demo: {definition.name}. No real machine actions.")
+    if quote.hourly is None:
+        console.print(
+            "Set --price or explicitly select --provider runpod for published scenario estimates."
+        )
     with Live(console=console, refresh_per_second=10, transient=True) as live:
         while clock.monotonic() < definition.duration:
             while events and events[0].at <= clock.monotonic():
@@ -357,14 +552,34 @@ def demo(
             transition = policy.update(result, clock.time())
             if transition:
                 transitions.append((clock.monotonic(), transition))
+                if transition.to_state == "IDLE":
+                    idle_start = clock.monotonic()
+                elif idle_start is not None:
+                    idle_intervals.append((idle_start, clock.monotonic()))
+                    idle_start = None
             if tick % frame_step == 0:
                 table = Table(title=f"{definition.name} · DRY RUN")
-                for column in ("Simulated hours", "GPU average", "State", "Reason"):
+                for column in (
+                    "Simulated hours",
+                    "GPU average",
+                    "State",
+                    "Estimated waste",
+                    "Reason",
+                ):
                     table.add_column(column)
+                durations = sum(end - start for start, end in idle_intervals)
+                if idle_start is not None:
+                    durations += clock.monotonic() - idle_start
+                waste = (
+                    "price unknown"
+                    if quote.hourly is None
+                    else f"${usd(dollars(durations, quote.hourly))}"
+                )
                 table.add_row(
                     f"{clock.monotonic() / 3600:.2f}",
                     f"{result.avg_util:.0f}%",
                     policy.state.value,
+                    waste,
                     result.reason,
                 )
                 live.update(table)
@@ -378,6 +593,22 @@ def demo(
             f"{transition.to_state}. {transition.reason}",
             markup=False,
         )
+    if idle_start is not None:
+        idle_intervals.append((idle_start, clock.monotonic() - config.detection.sample_interval))
+    qualified = sum(end - start for start, end in idle_intervals)
+    potential = sum(
+        would_have_saved_seconds(start, end, config.action.cancel_window, 0, end)
+        for start, end in idle_intervals
+    )
+    console.print(
+        f"Qualified idle: {qualified / 3600:.4f} hours; "
+        f"would-have-saved time: {potential / 3600:.4f} hours."
+    )
+    if quote.hourly is not None:
+        console.print(
+            f"Estimated qualified-idle waste: ${usd(dollars(qualified, quote.hourly))}; "
+            f"estimated would-have-saved: ${usd(dollars(potential, quote.hourly))}."
+        )
     console.print("Demo complete. No machine was stopped.")
     backend.close()
 
@@ -387,8 +618,9 @@ def doctor(
     ctx: typer.Context,
     home: Optional[Path] = typer.Option(None, "--home"),
     mock: Optional[str] = typer.Option(None, "--mock"),
+    test_notification: bool = typer.Option(False, "--test-notification"),
 ) -> None:
-    """Check local setup. No notification tests or provider network calls in Phase 1."""
+    """Check local setup; test configured notifications only with an explicit flag."""
     directory = _home(ctx, home)
     config = _config(directory)
     console.print("[green]✓[/green] Configuration valid")
@@ -397,12 +629,14 @@ def doctor(
         validate_dry_run(config)
         console.print("[green]✓[/green] DRY RUN; no enforce-capable adapter installed")
     except ValueError:
-        console.print("[red]✗[/red] Enforce/terminate requested; unavailable in Phase 1")
+        console.print("[red]✗[/red] Enforce/terminate requested; unavailable in Phase 2")
         failed = True
     backend = None
+    names: list[str] = []
     try:
         backend = MockBackend(load_scenario(mock), FakeClock()) if mock else real_backend()
         reading = backend.sample(time.time())
+        names = [g.name for g in reading.samples] if not reading.errors else []
         if reading.errors or not reading.samples:
             failed = True
             console.print("[red]✗[/red] GPU telemetry incomplete; unknown = active")
@@ -427,9 +661,15 @@ def doctor(
         "full host coverage is unverified."
     )
     console.print(
-        f"Provider setting: {config.provider}; detection/credentials/notifications "
-        "are deferred. No network calls."
+        f"Provider setting: {config.provider}; provider detection/credentials are deferred."
     )
+    if test_notification:
+        quote = PriceCatalog.bundled().resolve(
+            names, local_provider(config.provider), config_price=config.price_per_hour
+        )
+        failed = not _test_notifications(config, quote) or failed
+    else:
+        console.print("No network calls. Add --test-notification to test configured channels.")
     console.print(
         "Daemon running." if running_pid(directory) else "Daemon not running (start it to monitor)."
     )
