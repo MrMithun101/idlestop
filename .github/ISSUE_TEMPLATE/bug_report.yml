@@ -1,0 +1,35 @@
+name: Bug report
+description: Reproduce incorrect behavior using redacted evidence.
+title: '[Bug] '
+body:
+  - type: markdown
+    attributes:
+      value: Never include keys, webhook URLs, ntfy topics, full command lines, databases or unredacted hook output. Tests and demos must not call real providers.
+  - type: input
+    id: version
+    attributes:
+      label: idlestop version
+      placeholder: Output of idlestop --version
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Python, container or VM, GPU model/count, NVML or SMI backend. Omit instance IDs and account identifiers.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: Smallest safe steps; prefer an offline demo/scenario. State dry-run or enforce mode, without secret values.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual behavior
+      description: Include relevant redacted error text and whether work was affected. A request accepted state does not prove shutdown.
+    validations:
+      required: true

@@ -1,0 +1,24 @@
+name: Feature request
+description: Propose a bounded improvement with observable acceptance criteria.
+title: '[Feature] '
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem and concrete example
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior and alternatives
+      description: Explain the trade-off and how it preserves the safety rules.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance checks
+      description: Prefer mocked or offline verification; new provider behavior needs exact official documentation links.
+    validations:
+      required: true
