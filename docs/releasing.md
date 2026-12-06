@@ -51,7 +51,19 @@ Use the actual returned run ID in the last command. Successful upload is not fre
 
 TestPyPI does not contain a reliable copy of every dependency. Install declared runtime dependencies **separately from production PyPI**, then install the idlestop wheel from TestPyPI with `--no-deps --only-binary=:all:`. Do not combine indexes with `--extra-index-url`. The release acceptance script checks the downloaded artifact against the locally reviewed wheel before executing it, then exercises installed commands in an unprivileged container.
 
-The runnable acceptance commands and recorded results are added here when the release smoke image is ready. Physical GPU/provider checks remain separate; synthetic telemetry never establishes actual cloud shutdown.
+With a clean `dist/`, build a minimal context containing only the reviewed wheel, its dependency list, the README and explicit acceptance fixtures:
+
+```sh
+python scripts/prepare_release_check.py dist /tmp/idlestop-release-context
+docker build --build-arg PACKAGE_SOURCE=testpypi -f tests/integration/Release.Dockerfile -t idlestop-testpypi-check /tmp/idlestop-release-context
+docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges idlestop-testpypi-check
+```
+
+Choose a new context directory or remove only your previous generated context before repeating. Use `PACKAGE_SOURCE=local` before uploading to verify the built wheel with the same runtime checks. The explicit release workflow automatically performs both checks, with TestPyPI acceptance after publishing, and uploads the acceptance JSON plus SHA-256 manifest.
+
+The container runs as UID 10001 from an ordinary wheel install, without the source checkout or editable import paths. The actual offline README demo must report $15.00 / $14.67 at its hypothetical $2/hour rate and create no runtime home. RunPod/AWS/Linux blocks run verbatim against **explicit synthetic GPU/provider prerequisites**, with normal config, real background daemon, SQLite, status/report and stop. The RunPod startup wrapper must preserve application arguments and refuse an enforcing config. External runtime networking and every provider action are forbidden. AWS's pip command finds its separately installed dependency without accessing an index.
+
+Physical GPU/provider checks remain separate: synthetic prerequisites do not establish actual NVML compatibility, metadata/credentials, mount persistence, template services, phone delivery or cloud shutdown. Repeat the [GPU checklist](manual-gpu-check.md), [ntfy checklist](notifications.md) and [RunPod checklist](manual-runpod-check.md) in the intended environment.
 
 ## Production PyPI (later, explicit action)
 

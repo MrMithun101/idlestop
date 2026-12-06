@@ -1,4 +1,4 @@
-# Rebuild with tests/integration/Demo.Dockerfile; synthetic data, no runtime network.
+# Rebuild with VHS 2.0.0 and ffmpeg, or the manual demo.yml workflow.
 # https://github.com/charmbracelet/vhs/tree/v2.0.0
 Require idlestop
 Output docs/demo.gif
