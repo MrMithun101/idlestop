@@ -29,7 +29,7 @@ def main() -> None:
     wheel = wheels[0]
     with zipfile.ZipFile(wheel) as archive:
         metadata_path = next(name for name in archive.namelist() if name.endswith("/METADATA"))
-        metadata = email.message_from_bytes(archive.read(metadata_path))
+        metadata = email.message_from_string(archive.read(metadata_path).decode("utf-8"))
         assert metadata["Name"] == "idlestop"
     root = Path(__file__).resolve().parent.parent
     assert metadata.get_payload().strip() == (root / "README.md").read_text().strip()
