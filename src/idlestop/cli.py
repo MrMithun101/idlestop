@@ -795,6 +795,8 @@ def test_stop(
                 ("✓ " if ok else "✗ ") + message, style="green" if ok else "red", markup=False
             ),
         )
+    except typer.Exit:
+        raise
     except (OSError, RuntimeError, ValueError, sqlite3.Error) as error:
         _fail(
             f"NOOP check could not complete ({type(error).__name__}); review setup and hook logs.",

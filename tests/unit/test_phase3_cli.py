@@ -158,3 +158,16 @@ def test_test_stop_no_gpu_fails_without_provider_calls(tmp_path, monkeypatch, re
     )
     result = runner.invoke(app, ["test-stop", "--home", str(tmp_path)])
     assert result.exit_code == 1 and not respx_mock.calls
+
+
+def test_test_stop_without_provider_preserves_clear_error(tmp_path, monkeypatch, respx_mock):
+    from idlestop.providers.base import NoProvider
+
+    monkeypatch.setattr(
+        "idlestop.cli.real_backend",
+        lambda: MockBackend(load_scenario("active_training"), FakeClock()),
+    )
+    monkeypatch.setattr("idlestop.cli.select_provider", lambda config: NoProvider())
+    result = runner.invoke(app, ["test-stop", "--home", str(tmp_path)])
+    assert result.exit_code == 1 and "No local provider selected" in result.output
+    assert not respx_mock.calls
