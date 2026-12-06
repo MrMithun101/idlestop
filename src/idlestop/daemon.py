@@ -12,16 +12,18 @@ from dataclasses import replace
 from pathlib import Path
 from types import FrameType
 from typing import IO, Any, Callable, Optional
+from uuid import uuid4
 
 from idlestop.clock import Clock, RealClock
 from idlestop.config import Config, load_config
 from idlestop.cost import PriceCatalog, local_provider
 from idlestop.detector import Detector
+from idlestop.diagnose import Diagnoser
 from idlestop.enforcement import Enforcement, Worker, close_provider
 from idlestop.gpu.base import GpuBackend, SampleBatch
 from idlestop.gpu.mock import MockBackend, load_scenario
 from idlestop.gpu.select import real_backend
-from idlestop.host import HostCollector
+from idlestop.host import HostCollector, ProcessCpuCollector
 from idlestop.notify.base import Dispatcher, configured, idle_message
 from idlestop.policy import DryRunPolicy, State
 from idlestop.providers.base import NoProvider, Provider
@@ -205,6 +207,11 @@ class Daemon:
                     else real_backend()
                 )
             collector = HostCollector()
+            process_cpu = (
+                ProcessCpuCollector() if self.config.diagnosis.enabled and not self.mock else None
+            )
+            diagnoser = Diagnoser(self.config)
+            diagnosis_session = uuid4().hex
             if use_signals:
                 for signum in (signal.SIGINT, signal.SIGTERM):
                     handlers[signum] = signal.getsignal(signum)
@@ -348,6 +355,14 @@ class Daemon:
                     database.record_message(wall, state, "GPU telemetry recovered")
                 failures = min(failures + 1, 6) if batch.errors else 0
                 database.add_sample(batch, result, state)
+                # Observation-only: detector/policy consume the original batch.
+                # Diagnosis cannot provide eligibility or request an action.
+                diagnostic_batch = batch
+                if process_cpu is not None:
+                    diagnostic_batch = replace(batch, gpus=process_cpu.collect(batch.gpus, tick))
+                window = diagnoser.update(diagnostic_batch, tick, price)
+                if window is not None and diagnoser.completed_quote is not None:
+                    database.record_diagnosis(diagnosis_session, window, diagnoser.completed_quote)
                 today = build_report(database, "today", now=wall)
                 status: dict[str, object] = {
                     "pid": os.getpid(),
