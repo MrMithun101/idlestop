@@ -68,8 +68,10 @@ class RunpodProvider:
             if data.get("id") != self.pod_id:
                 raise ProviderError("target_identity_mismatch")
             gpu = data.get("gpu")
-            count = gpu.get("count") if isinstance(gpu, dict) else None
-            if type(count) is not int or count < 1:
+            if not isinstance(gpu, dict):
+                raise ProviderError("assigned_gpu_inventory_unknown")
+            count = gpu.get("count")
+            if count is not None and (type(count) is not int or count < 1):
                 raise ProviderError("assigned_gpu_inventory_unknown")
             status = data.get("status")
             self.exited = status == "EXITED" and self.attempted and self.mode == "stop"

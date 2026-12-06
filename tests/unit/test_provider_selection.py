@@ -114,3 +114,12 @@ def test_declared_inventory_config_rejects_duplicates_and_mig():
     for uuids in (["GPU-0", "GPU-0"], ["MIG-0"], ["not-a-uuid"]):
         with pytest.raises(ValidationError):
             Config(action={"full_machine_gpu_uuids": uuids})
+
+
+def test_metadata_response_size_is_bounded(respx_mock):
+    respx_mock.put("http://169.254.169.254/latest/api/token").respond(200, content=b"x" * 5000)
+    assert aws_identity() is None
+    respx_mock.get("http://metadata.google.internal/computeMetadata/v1/project/project-id").respond(
+        200, content=b"x" * 2000, headers={"Metadata-Flavor": "Google"}
+    )
+    assert gcp_identity() is None

@@ -133,7 +133,7 @@ class GcpProvider:
             ):
                 raise ProviderError("local_ssd_stop_requires_separate_data_policy")
             accelerators = data.get("guestAccelerators")
-            if (
+            if accelerators is not None and (
                 not isinstance(accelerators, list)
                 or not accelerators
                 or any(
@@ -144,7 +144,11 @@ class GcpProvider:
                 )
             ):
                 raise ProviderError("assigned_gpu_inventory_unknown")
-            count = sum(gpu["acceleratorCount"] for gpu in accelerators)
+            count = (
+                None
+                if accelerators is None
+                else sum(gpu["acceleratorCount"] for gpu in accelerators)
+            )
             permission = (
                 "compute.instances.stop" if self.mode == "stop" else "compute.instances.delete"
             )
@@ -166,9 +170,7 @@ class GcpProvider:
                     "Spot/preemptible VM: interruption and restart availability can differ."
                 )
             self.checked = True
-            return CheckResult(
-                True, "identity_inventory_and_iam_permission_verified", count, tuple(warnings)
-            )
+            return CheckResult(True, "identity_and_iam_permission_verified", count, tuple(warnings))
         except ImportError:
             return CheckResult(False, "install_idlestop_gcp_extra")
         except ProviderError as error:

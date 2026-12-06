@@ -73,6 +73,16 @@ def test_permission_failure_and_spot_warning(provider, respx_mock):
     assert any("Spot" in text for text in provider.check_credentials().warnings)
 
 
+def test_missing_accelerator_count_needs_explicit_inventory_gate(provider, respx_mock):
+    checks(
+        provider,
+        respx_mock,
+        {key: value for key, value in VM.items() if key != "guestAccelerators"},
+    )
+    result = provider.check_credentials()
+    assert result.success and result.gpu_count is None
+
+
 def test_terminate_and_operation_error(provider, respx_mock):
     provider.mode = "terminate"
     checks(provider, respx_mock, permissions=["compute.instances.delete"])

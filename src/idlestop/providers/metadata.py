@@ -8,8 +8,27 @@ https://docs.cloud.google.com/compute/docs/metadata/querying-metadata
 
 from __future__ import annotations
 
+import json
+from typing import TYPE_CHECKING
+
 from idlestop.network import private_network
 from idlestop.providers.base import identifier
+
+if TYPE_CHECKING:
+    import httpx
+
+
+def _read(
+    client: httpx.Client, method: str, url: str, headers: dict[str, str], limit: int
+) -> tuple[bytes, dict[str, str]]:
+    with client.stream(method, url, headers=headers) as response:
+        response.raise_for_status()
+        body = bytearray()
+        for chunk in response.iter_bytes():
+            if len(body) + len(chunk) > limit:
+                raise ValueError("metadata response too large")
+            body.extend(chunk)
+        return bytes(body), dict(response.headers)
 
 
 def aws_identity() -> dict[str, str] | None:
@@ -20,22 +39,24 @@ def aws_identity() -> dict[str, str] | None:
             private_network(),
             httpx.Client(timeout=0.1, trust_env=False, follow_redirects=False) as client,
         ):
-            response = client.put(
+            token_body, _ = _read(
+                client,
+                "PUT",
                 "http://169.254.169.254/latest/api/token",
-                headers={"X-aws-ec2-metadata-token-ttl-seconds": "60"},
+                {"X-aws-ec2-metadata-token-ttl-seconds": "60"},
+                4096,
             )
-            response.raise_for_status()
-            token = response.text
-            if not token or len(token) > 4096:
+            token = token_body.decode()
+            if not token:
                 return None
-            response = client.get(
+            document, _ = _read(
+                client,
+                "GET",
                 "http://169.254.169.254/latest/dynamic/instance-identity/document",
-                headers={"X-aws-ec2-metadata-token": token},
+                {"X-aws-ec2-metadata-token": token},
+                16384,
             )
-            response.raise_for_status()
-            if len(response.content) > 16384:
-                return None
-            data = response.json()
+            data = json.loads(document)
             return {
                 "instance_id": identifier(data["instanceId"], r"i-[0-9a-f]{8,17}"),
                 "region": identifier(data["region"], r"[a-z]{2}(?:-[a-z]+)+-\d+"),
@@ -60,17 +81,16 @@ def gcp_identity() -> dict[str, str] | None:
                 "instance": "instance/name",
                 "numeric_id": "instance/id",
             }.items():
-                response = client.get(
+                body, headers = _read(
+                    client,
+                    "GET",
                     "http://metadata.google.internal/computeMetadata/v1/" + path,
-                    headers={"Metadata-Flavor": "Google"},
+                    {"Metadata-Flavor": "Google"},
+                    1024,
                 )
-                response.raise_for_status()
-                if (
-                    response.headers.get("Metadata-Flavor") != "Google"
-                    or len(response.content) > 1024
-                ):
+                if headers.get("metadata-flavor") != "Google":
                     return None
-                values[key] = identifier(response.text.strip().rsplit("/", 1)[-1])
+                values[key] = identifier(body.decode().strip().rsplit("/", 1)[-1])
             return values
     except (httpx.HTTPError, ValueError, KeyError, TypeError, RuntimeError):
         return None

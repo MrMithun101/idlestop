@@ -163,6 +163,7 @@ class Enforcement:
             self.prepared_at = None
             self._notify(
                 "warning",
+                f"GPU idle {event.idle_minutes:.1f} min. "
                 f"Stopping in {self.config.action.cancel_window / 60:g} min. "
                 "Run idlestop cancel or idlestop pause 2h to cancel. "
                 "Any activity or unknown telemetry cancels the pending flow.",

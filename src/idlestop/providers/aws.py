@@ -113,15 +113,27 @@ class AwsProvider:
                             or spots[0].get("LaunchGroup")
                         ):
                             raise ProviderError("spot_request_not_stoppable")
-                types = client.describe_instance_types(
-                    InstanceTypes=[self.identity["instance_type"]]
-                )["InstanceTypes"]
-                if len(types) != 1 or types[0]["InstanceType"] != self.identity["instance_type"]:
-                    raise ProviderError("assigned_gpu_inventory_unknown")
-                gpus = types[0].get("GpuInfo", {}).get("Gpus", [])
-                count = sum(gpu["Count"] for gpu in gpus)
-                if type(count) is not int or count < 1:
-                    raise ProviderError("assigned_gpu_inventory_unknown")
+                count: int | None = None
+                try:
+                    types = client.describe_instance_types(
+                        InstanceTypes=[self.identity["instance_type"]]
+                    )["InstanceTypes"]
+                except Exception:
+                    warnings.append(
+                        "Assigned GPU count unavailable; full-machine UUID declaration required."
+                    )
+                else:
+                    if (
+                        len(types) != 1
+                        or types[0]["InstanceType"] != self.identity["instance_type"]
+                    ):
+                        raise ProviderError("assigned_gpu_inventory_unknown")
+                    gpus = types[0].get("GpuInfo", {}).get("Gpus", [])
+                    if not gpus or any(
+                        type(gpu.get("Count")) is not int or gpu["Count"] < 1 for gpu in gpus
+                    ):
+                        raise ProviderError("assigned_gpu_inventory_unknown")
+                    count = sum(gpu["Count"] for gpu in gpus)
                 if not self.reconciled:
                     method = (
                         client.stop_instances if self.mode == "stop" else client.terminate_instances
@@ -137,7 +149,7 @@ class AwsProvider:
                 self.checked = True
                 return CheckResult(
                     True,
-                    "identity_inventory_and_dry_run_permission_verified",
+                    "identity_and_dry_run_permission_verified",
                     count,
                     tuple(warnings),
                 )

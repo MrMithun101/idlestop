@@ -77,6 +77,12 @@ def test_ambiguous_send_reconciles_before_another_stop(provider, respx_mock):
     assert route.call_count == 1
 
 
+def test_missing_count_is_not_invented_and_requires_external_inventory_gate(provider, respx_mock):
+    respx_mock.get(URL).respond(200, json={**POD, "gpu": {"id": "synthetic-gpu"}})
+    check = provider.check_credentials()
+    assert check.success and check.gpu_count is None
+
+
 @pytest.mark.parametrize("status,retryable", [(401, False), (403, False), (429, True), (503, True)])
 def test_http_errors_are_categorical(provider, respx_mock, status, retryable):
     respx_mock.get(URL).respond(200, json=POD)

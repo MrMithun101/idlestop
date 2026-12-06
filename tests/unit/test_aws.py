@@ -171,3 +171,25 @@ def test_nonpersistent_spot_is_blocked(sdk):
         {"SpotInstanceRequestIds": ["sir-synthetic"]},
     )
     assert provider.check_credentials().detail == "spot_request_not_stoppable"
+
+
+def test_inventory_permission_failure_requires_declared_uuid_gate(sdk):
+    provider, stub = sdk
+    stub.add_response(
+        "describe_instances",
+        {"Reservations": [{"Instances": [INSTANCE]}]},
+        {"InstanceIds": [IDENTITY["instance_id"]]},
+    )
+    stub.add_client_error(
+        "describe_instance_types",
+        "UnauthorizedOperation",
+        expected_params={"InstanceTypes": [IDENTITY["instance_type"]]},
+    )
+    stub.add_client_error(
+        "stop_instances",
+        "DryRunOperation",
+        expected_params={"InstanceIds": [IDENTITY["instance_id"]], "DryRun": True},
+    )
+    result = provider.check_credentials()
+    assert result.success and result.gpu_count is None
+    assert any("declaration required" in warning for warning in result.warnings)
