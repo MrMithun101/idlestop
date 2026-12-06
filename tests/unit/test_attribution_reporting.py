@@ -66,6 +66,8 @@ def test_unmeasured_memory_is_not_zero_and_text_uses_uid_only(tmp_path):
         result.exit_code == 0 and "UID 1000" in result.output and "Unknown owner" in result.output
     )
     assert "per-user dollar charges" in " ".join(result.output.split())
+    assert "Memory evidence incomplete" in result.output
+    assert "512 MiB" in result.output and "MiB-hours" in result.output
 
 
 def test_schema_5_upgrade_preserves_counter_epoch_without_inventing_attribution(tmp_path):

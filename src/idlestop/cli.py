@@ -496,11 +496,24 @@ def _print_attribution(result: dict[str, object]) -> None:
     for user in users if isinstance(users, list) else []:
         if isinstance(user, dict):
             label = "Unknown owner" if user["uid"] is None else f"UID {user['uid']}"
+            scope = "synthetic" if user["scope"] == "synthetic" else "verified host UID"
             console.print(
-                f"{label} ({user['scope']}): {user['gpu_hours']:.4f} GPU-hours "
+                f"{label} ({scope}): {user['gpu_hours']:.4f} GPU-hours "
                 f"across {len(user['gpus'])} GPU(s).",
                 markup=False,
             )
+            memory = user["memory_mib_seconds"]
+            if memory is None:
+                console.print(
+                    "  Memory evidence incomplete; known subtotal: "
+                    f"{user['known_memory_mib_seconds'] / 3600:.2f} MiB-hours.",
+                    markup=False,
+                )
+            else:
+                console.print(f"  Observed process-memory time: {memory / 3600:.2f} MiB-hours.")
+            maximum = user["max_reported_process_memory_mb"]
+            if maximum is not None:
+                console.print(f"  Largest reported process allocation: {maximum} MiB.")
             if user["unknown_reasons"]:
                 console.print(
                     "  Evidence limits: " + ", ".join(user["unknown_reasons"]), markup=False
