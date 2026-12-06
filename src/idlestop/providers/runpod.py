@@ -36,6 +36,11 @@ class RunpodProvider:
     def detect(self) -> bool:
         return bool(self.pod_id)
 
+    def new_intent(self) -> None:
+        self.attempted = False
+        self.checked = False
+        self.exited = False
+
     def describe(self) -> str:
         try:
             return f"RunPod pod {identifier(self.pod_id)}"

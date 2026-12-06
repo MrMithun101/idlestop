@@ -99,6 +99,9 @@ def test_request_id_stays_stable_and_reconciles_timeout(provider, respx_mock):
     checks(provider, respx_mock, {**VM, "status": "STOPPING"})
     assert provider.check_credentials().success
     assert provider.stop().success and route.call_count == 1
+    old_id = provider.request_id
+    provider.new_intent()
+    assert provider.request_id != old_id and not provider.attempted
 
 
 def test_google_auth_uses_httpx_transport_and_refreshes(provider, respx_mock, monkeypatch):

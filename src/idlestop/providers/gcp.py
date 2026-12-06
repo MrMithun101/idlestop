@@ -74,6 +74,12 @@ class GcpProvider:
     def detect(self) -> bool:
         return bool(self.identity)
 
+    def new_intent(self) -> None:
+        self.request_id = str(uuid.uuid4())
+        self.attempted = False
+        self.checked = False
+        self.reconciled = False
+
     def describe(self) -> str:
         return (
             f"GCP VM {self.identity['project']}/{self.identity['zone']}/{self.identity['instance']}"

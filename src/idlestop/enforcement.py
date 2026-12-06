@@ -152,6 +152,9 @@ class Enforcement:
             end_at=self.db.observed_idle_until(),
         )
         if event.to_state == "WARNING":
+            new_intent = getattr(self.provider, "new_intent", None)
+            if new_intent is not None:
+                new_intent()
             idle = self.db.current_idle()
             assert idle is not None
             self.period_id = int(str(idle["id"]))
@@ -211,11 +214,18 @@ class Enforcement:
         )
         fresh = 0 <= now - observed <= fresh_for
         allowed = self.check.success and visible and self.can_dispatch() and fresh
+        cleanup_pending = self.state == State.ACTIVE and (
+            self.worker.kind is not None or self.hook is not None
+        )
+        if cleanup_pending:
+            allowed = False  # Old preflight/hook cleanup must finish before a new episode.
         self.blocked_reason = (
             "" if allowed else (inventory_reason if self.check.success else self.check.detail)
         )
         if not fresh:
             self.blocked_reason = "stale_observation"
+        elif cleanup_pending:
+            self.blocked_reason = "previous_effect_cleanup_pending"
         guarded = (
             d
             if allowed

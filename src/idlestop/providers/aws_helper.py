@@ -32,6 +32,10 @@ class AwsHelperProvider:
     def detect(self) -> bool:
         return bool(self.identity)
 
+    def new_intent(self) -> None:
+        self.close()
+        self.attempted = False
+
     def describe(self) -> str:
         return f"AWS EC2 {self.identity['instance_id']} in {self.identity['region']}"
 
