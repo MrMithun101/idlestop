@@ -1,0 +1,38 @@
+name: Record offline demo
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  record:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install .
+      - name: Install official VHS 2.0.0 and verify release checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir /tmp/idlestop-vhs
+          gh release download v2.0.0 --repo charmbracelet/vhs --pattern vhs_2.0.0_Linux_x86_64.tar.gz --pattern checksums.txt --dir /tmp/idlestop-vhs
+          cd /tmp/idlestop-vhs
+          grep ' vhs_2.0.0_Linux_x86_64.tar.gz$' checksums.txt | sha256sum --check --strict
+          tar -xzf vhs_2.0.0_Linux_x86_64.tar.gz
+          find /tmp/idlestop-vhs -name vhs -type f -exec install -m 755 '{}' /usr/local/bin/vhs ';'
+      - name: Record actual offline CLI
+        run: |
+          vhs --version
+          ffmpeg -version | head -1
+          vhs docs/demo.tape
+          ffmpeg -y -sseof -1 -i docs/demo.gif -frames:v 1 docs/demo-preview.png
+      - uses: actions/upload-artifact@v7
+        with:
+          name: offline-demo
+          path: |
+            docs/demo.gif
+            docs/demo-preview.png
+          if-no-files-found: error
