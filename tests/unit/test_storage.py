@@ -130,7 +130,7 @@ def test_concurrent_first_connections_serialize_schema_version_check(tmp_path, m
         return version
 
     with ThreadPoolExecutor(max_workers=2) as executor:
-        assert list(executor.map(lambda _: initialize(), range(2))) == [3, 3]
+        assert list(executor.map(lambda _: initialize(), range(2))) == [4, 4]
 
 
 def test_restart_in_same_minute_merges_partial_aggregates(tmp_path, batch):

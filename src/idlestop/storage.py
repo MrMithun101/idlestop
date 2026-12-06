@@ -6,12 +6,14 @@ import json
 import os
 import sqlite3
 import time
+from collections.abc import Iterator
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Literal
 
 from idlestop.cost import PriceQuote, amount, dollars
 from idlestop.detector import Detection
+from idlestop.diagnose import DiagnosisWindow
 from idlestop.gpu.base import SampleBatch
 from idlestop.policy import Transition
 
@@ -88,6 +90,15 @@ CREATE TABLE stop_actions (
 CREATE INDEX stop_actions_accepted ON stop_actions(accepted_at);
 """
 
+SCHEMA_4 = """
+CREATE TABLE diagnosis_windows (
+    session TEXT NOT NULL, start REAL NOT NULL, end REAL NOT NULL,
+    evidence TEXT NOT NULL, price_metadata TEXT NOT NULL,
+    PRIMARY KEY (session,start), CHECK (end > start)
+);
+CREATE INDEX diagnosis_windows_end ON diagnosis_windows(end);
+"""
+
 
 @dataclass(frozen=True)
 class Controls:
@@ -126,7 +137,7 @@ class Storage:
             )
             row = self.connection.execute("SELECT MAX(version) FROM schema_version").fetchone()
             version = int(row[0] or 0)
-            if version > 3:
+            if version > 4:
                 raise ValueError("Database schema is newer than this idlestop version")
             if version == 0:
                 # https://docs.python.org/3/library/sqlite3.html#sqlite3.Connection.executescript
@@ -146,6 +157,11 @@ class Storage:
                     if statement.strip():
                         self.connection.execute(statement)
                 self.connection.execute("INSERT INTO schema_version VALUES (3)")
+            if version < 4:
+                for statement in SCHEMA_4.split(";"):
+                    if statement.strip():
+                        self.connection.execute(statement)
+                self.connection.execute("INSERT INTO schema_version VALUES (4)")
             self.connection.commit()
         except BaseException:
             self.connection.rollback()
@@ -429,6 +445,27 @@ class Storage:
                 (json.dumps(payload, allow_nan=False),),
             )
 
+    def record_diagnosis(self, session: str, window: DiagnosisWindow, price: PriceQuote) -> None:
+        # Validate the fixed privacy schema again at the persistence boundary;
+        # mutable live GPU/process samples can never be serialized here.
+        clean = DiagnosisWindow.model_validate(window.model_dump())
+        with self.connection:
+            self.connection.execute(
+                "INSERT OR IGNORE INTO diagnosis_windows VALUES (?,?,?,?,?)",
+                (session, clean.start, clean.end, clean.model_dump_json(), price.to_json()),
+            )
+
+    def diagnoses(
+        self, since: float, until: float
+    ) -> Iterator[tuple[str, DiagnosisWindow, dict[str, object]]]:
+        cursor = self.connection.execute(
+            "SELECT * FROM diagnosis_windows WHERE end>? AND start<? ORDER BY start,session",
+            (since, until),
+        )
+        for row in cursor:
+            quote: dict[str, object] = json.loads(row["price_metadata"])
+            yield row["session"], DiagnosisWindow.model_validate_json(row["evidence"]), quote
+
     def read_status(self) -> dict[str, object] | None:
         row = self.connection.execute("SELECT payload FROM daemon_status WHERE id=1").fetchone()
         if row is None:
@@ -573,6 +610,7 @@ class Storage:
         with self.connection:
             for table in ("samples", "gpu_sample_minutes", "events"):
                 self.connection.execute(f"DELETE FROM {table} WHERE ts<?", (before,))
+            self.connection.execute("DELETE FROM diagnosis_windows WHERE end<?", (before,))
             self.connection.execute(
                 "DELETE FROM notification_attempts WHERE idle_period_id IN "
                 "(SELECT id FROM idle_periods WHERE end<?)",
