@@ -1,0 +1,146 @@
+"""Responsive shell subprocesses with bounded capture and process-group cleanup."""
+
+from __future__ import annotations
+
+import os
+import re
+import signal
+import subprocess
+from dataclasses import dataclass
+from typing import IO
+
+
+def secret_values(references: list[str] | None = None) -> tuple[str, ...]:
+    names = set(references or [])
+    names.update(
+        name
+        for name in os.environ
+        if re.search(r"KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL|WEBHOOK|TOPIC", name, re.I)
+    )
+    return tuple(sorted({os.environ[n] for n in names if os.environ.get(n)}, key=len, reverse=True))
+
+
+def redact(text: str, secrets: tuple[str, ...], truncated: bool = False) -> str:
+    for value in secrets:
+        text = text.replace(value, "[REDACTED]")
+        # A capture limit may cut a known secret in half at the end of a stream.
+        for length in range(min(len(value) - 1, len(text)) if truncated else 0, 0, -1):
+            if text.endswith(value[:length]):
+                text = text[:-length] + "[REDACTED]"
+                break
+    return text
+
+
+@dataclass(frozen=True)
+class CommandResult:
+    success: bool
+    detail: str
+    stdout: str
+    stderr: str
+
+
+class Command:
+    """Poll without blocking sampling; timeout/cancel applies to the process group.
+
+    Never log the command string or raw exception. Captured output is user code:
+    known environment secrets are redacted, but arbitrary secrets are unknowable.
+    """
+
+    def __init__(self, command: str, now: float, timeout: float) -> None:
+        self.deadline = now + timeout
+        self.kill_at: float | None = None
+        self.detail: str | None = None
+        self.secrets = secret_values()
+        self.buffers = [bytearray(), bytearray()]
+        self.streams: list[IO[bytes]] = []
+        self.process: subprocess.Popen[bytes] | None = None
+        self.result: CommandResult | None = None
+        try:
+            self.process = subprocess.Popen(
+                ["/bin/sh", "-c", command],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                start_new_session=True,
+                close_fds=True,
+            )
+            assert self.process.stdout is not None and self.process.stderr is not None
+            self.streams = [self.process.stdout, self.process.stderr]
+            for stream in self.streams:
+                os.set_blocking(stream.fileno(), False)
+        except OSError:
+            self.result = CommandResult(False, "spawn_failed", "", "")
+
+    def _signal(self, signum: int) -> None:
+        if self.process is not None:
+            try:
+                os.killpg(self.process.pid, signum)
+            except ProcessLookupError:
+                pass
+            except PermissionError:
+                # Some macOS sandboxes return EPERM for a group already gone.
+                # A live, unkillable command remains an error, never hook success.
+                if self.process.poll() is None:
+                    raise
+
+    def cancel(self, now: float, detail: str = "cancelled") -> None:
+        if self.result is None and self.kill_at is None:
+            self.detail = detail
+            self.kill_at = now + 1
+            self._signal(signal.SIGTERM)
+
+    def _drain(self) -> None:
+        for stream, buffer in zip(self.streams, self.buffers):
+            # Drain and discard excess so a chatty subprocess cannot deadlock or
+            # allocate unbounded RAM. Limit per tick to keep sampling responsive.
+            for _ in range(16):
+                try:
+                    chunk = os.read(stream.fileno(), 8192)
+                except BlockingIOError:
+                    break
+                if not chunk:
+                    break
+                if len(buffer) < 8192:
+                    buffer.extend(chunk[: 8192 - len(buffer)])
+
+    def poll(self, now: float) -> CommandResult | None:
+        if self.result is not None:
+            return self.result
+        assert self.process is not None
+        self._drain()
+        code = self.process.poll()
+        if now >= self.deadline and code is None:
+            self.cancel(now, "timeout")
+        if self.kill_at is not None:
+            if now < self.kill_at:
+                return None
+            # Kill remaining children even if the shell exited after SIGTERM.
+            self._signal(signal.SIGKILL)
+            code = self.process.poll()
+        if code is None:
+            return None
+        self._drain()
+        output = [
+            redact(b.decode("utf-8", errors="replace"), self.secrets, len(b) == 8192)[:4096]
+            for b in self.buffers
+        ]
+        self.result = CommandResult(
+            code == 0 and self.detail is None,
+            self.detail or ("ok" if code == 0 else "nonzero_exit"),
+            output[0],
+            output[1],
+        )
+        for stream in self.streams:
+            stream.close()
+        return self.result
+
+    def close(self) -> None:
+        """Emergency cleanup on daemon exit; no command can outlive its owner."""
+        if self.process is not None:
+            self._signal(signal.SIGKILL)
+            try:
+                self.process.wait(timeout=1)
+            except subprocess.TimeoutExpired:
+                pass
+        for stream in self.streams:
+            stream.close()

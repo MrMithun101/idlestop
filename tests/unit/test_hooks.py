@@ -1,0 +1,78 @@
+import os
+import sys
+import time
+
+from idlestop.hooks import Command, redact
+
+
+def wait_result(command, now=0):
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline:
+        result = command.poll(now)
+        if result is not None:
+            return result
+        time.sleep(0.005)
+    raise AssertionError("Subprocess did not finish")
+
+
+def test_capture_is_bounded_and_known_secrets_redacted(monkeypatch):
+    # Explicit synthetic credential, never a real endpoint or credential.
+    monkeypatch.setenv("FAKE_HOOK_TOKEN", "synthetic-token-for-hook-test")
+    command = Command("printf '%s' \"$FAKE_HOOK_TOKEN\"; printf 'diagnostic' >&2", 0, 5)
+    try:
+        result = wait_result(command)
+        assert result.success and result.stdout == "[REDACTED]"
+        assert result.stderr == "diagnostic"
+    finally:
+        command.close()
+    command = Command(f"{sys.executable} -c 'print(\"x\" * 100000)'", 0, 5)
+    try:
+        assert len(wait_result(command).stdout) == 4096
+    finally:
+        command.close()
+
+
+def test_failure_timeout_cancel_and_spawn_error(monkeypatch):
+    command = Command("exit 7", 0, 5)
+    assert wait_result(command).detail == "nonzero_exit"
+    command.close()
+    command = Command("sleep 30", 0, 1)
+    assert command.poll(2) is None
+    result = wait_result(command, 4)
+    assert not result.success and result.detail == "timeout"
+    command.close()
+    command = Command("sleep 30", 0, 60)
+    command.cancel(0)
+    assert wait_result(command, 2).detail == "cancelled"
+    command.close()
+    monkeypatch.setattr(
+        "idlestop.hooks.subprocess.Popen", lambda *a, **k: (_ for _ in ()).throw(OSError())
+    )
+    assert Command("irrelevant", 0, 1).poll(1).detail == "spawn_failed"
+
+
+def test_truncated_secret_is_not_logged():
+    assert redact("prefixlong-secr", ("long-secret-value",), True) == "prefix[REDACTED]"
+
+
+def test_timeout_kills_children_in_process_group(tmp_path):
+    pidfile = tmp_path / "child.pid"
+    command = Command(f"sleep 30 & echo $! > '{pidfile}'; wait", 0, 1)
+    deadline = time.monotonic() + 5
+    while not pidfile.exists() and time.monotonic() < deadline:
+        time.sleep(0.005)
+    child = int(pidfile.read_text())
+    command.poll(2)
+    wait_result(command, 4)
+    command.close()
+    # Linux can retain an orphan zombie briefly; a zombie is not executing work.
+    path = f"/proc/{child}/stat"
+    if os.path.exists(path):
+        assert open(path).read().split()[2] == "Z"
+    else:
+        try:
+            os.kill(child, 0)
+        except ProcessLookupError:
+            pass
+        else:
+            raise AssertionError("Child still running")

@@ -351,3 +351,13 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 **Why:** Enabling stop capabilities requires preserving the user's safety rules at each boundary.
 **Trade-off:** Real hardware/provider acceptance remains distinct from mocked verification; the Phase 3 report will state exactly what was exercised. Pending inventory/savings/live-test choices are being clarified separately before dependent work.
 **Interview one-liner:** "I built the stop path only after phase approval and kept every safety boundary independently testable."
+
+## D-035: Verify assigned inventory and label accepted-request savings
+
+**Date:** 2026-12-06  **Phase:** 3  **Status:** Confirmed by Mithun
+**Context:** A container can hide busy GPUs, and a machine cannot reliably observe its own completed shutdown.
+**Options:** (a) provider assigned count or operator-declared full-machine UUID list, accepted-request capped estimates, mocked verification plus user-run live checklist (b) require external inventory and shutdown observation before any enforcement/savings claim.
+**Decision:** Mithun selected (a) in chat. Block incomplete, conflicting or unknown assigned inventory; allow an explicitly configured full-machine UUID list when a provider cannot supply a count. Reconcile ambiguous provider results before retrying. Label accepted requests separately from shutdown confirmation. Estimate savings from acceptance to next observed restart, capped at the recorded 12-hour default; unknown restart uses that cap. Use mocked verification now; Mithun will run the real RunPod checklist.
+**Why:** Protect unseen work while making local-only evidence and financial assumptions explicit.
+**Trade-off:** Operator declarations must describe the entire assigned machine, never merely copy a container's restricted visible list. API acceptance cannot establish actual shutdown or billing. Live RunPod acceptance stays pending.
+**Interview one-liner:** "We verify how many GPUs the action would affect, and never confuse an accepted stop request with observed power-off."
