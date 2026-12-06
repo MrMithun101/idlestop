@@ -400,13 +400,12 @@ class Daemon:
                     next_cleanup = tick + 86400
                 samples += 1
                 delay = self.config.detection.sample_interval
-                if engine is not None and engine.state in {
-                    State.WARNING,
-                    State.PRE_STOP_HOOK,
-                    State.STOPPING,
-                }:
+                if engine is not None and (
+                    engine.state in {State.WARNING, State.PRE_STOP_HOOK, State.STOPPING}
+                    or engine.hook is not None
+                ):
                     delay = min(delay, 1.0)
-                if failures:
+                if failures and not (engine is not None and engine.hook is not None):
                     delay = max(delay, min(60.0, 2.0**failures))
                 # Short slices keep signals responsive without a busy loop.
                 deadline = tick + delay

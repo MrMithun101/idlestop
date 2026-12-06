@@ -118,3 +118,59 @@ def test_error_mid_run_backoff_and_recovery_never_marked_idle(tmp_path, batch):
     text = (tmp_path / "events.jsonl").read_text()
     assert "unknown is active" in text and "telemetry recovered" in text
     assert '"to_state": "IDLE"' not in text
+
+
+def test_gpu_error_backoff_does_not_delay_cancelled_hook_cleanup(
+    tmp_path, fake_provider, inline_worker, monkeypatch
+):
+    from dataclasses import replace
+
+    from idlestop.gpu.mock import MockBackend, load_scenario
+    from idlestop.hooks import CommandResult
+
+    clock = FakeClock()
+    times = {}
+
+    class Hook:
+        def __init__(self, *args):
+            times["started"] = clock.monotonic()
+
+        def cancel(self, now):
+            times.setdefault("cancelled", now)
+
+        def poll(self, now):
+            if "cancelled" in times and now >= times["cancelled"] + 1:
+                times["cleaned"] = now
+                return CommandResult(False, "cancelled", "", "")
+            return None
+
+        def close(self):
+            pass
+
+    class FailingMock(MockBackend):
+        def batch(self):
+            result = super().batch()
+            return (
+                replace(result, errors=("synthetic telemetry error",))
+                if clock.monotonic() >= 72
+                else result
+            )
+
+    monkeypatch.setattr("idlestop.enforcement.Command", Hook)
+    config = Config(
+        enforce=True,
+        provider="runpod",
+        detection={"startup_grace": 1, "idle_window": 10},
+        action={"cancel_window": 1, "pre_stop_hook": "synthetic-hook"},
+    )
+    provider = fake_provider()
+    Daemon(
+        tmp_path,
+        config,
+        clock,
+        backend=FailingMock(load_scenario("forgotten_jupyter"), clock),
+        provider=provider,
+        worker=inline_worker(),
+    ).run(max_samples=30, use_signals=False)
+    assert times["cleaned"] - times["cancelled"] == 1
+    assert not provider.stops
