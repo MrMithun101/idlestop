@@ -55,6 +55,8 @@ SQLite schema 5 adds counters; schema 6 adds attribution. A current monitor star
 
 Idle accounting shares the existing observed interval and historical price snapshots. A watermark prevents repeated/backward wall timestamps from counting the same interval twice. Missing telemetry, late sampling and restart gaps add no time. Qualified machine totals match the existing scenario reports; they differ from raw GPU idleness and the separate [user attribution](attribution.md).
 
+Only durably recorded request acceptances count as stops. If a provider kills its sender before acknowledgement is persisted, delivery can remain unknown and the exporter does not invent a stop.
+
 If any counted idle time was unpriced, the full dollar-total sample stays unavailable for that epoch. Later config changes and report `--price` do not reprice it. The priced subtotal and unpriced seconds remain available. An explicit zero rate is a known rate, producing a genuine zero. Accepted stops count only eligible new actions after the upgrade and are deduplicated durably. Failed/uncertain delivery and a read-only `test-stop` never increment stops.
 
 The exporter is an **additional long-lived process**. Its RSS and the monitor's RSS are measured separately; their combined footprint can exceed the monitor's 60 MB budget. See the [Phase 5 report](reports/phase-5.md). This is separate from transient SDK helper memory, and neither combined sum is claimed below 60 MB.

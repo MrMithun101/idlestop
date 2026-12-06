@@ -496,7 +496,7 @@ def _print_attribution(result: dict[str, object]) -> None:
     for user in users if isinstance(users, list) else []:
         if isinstance(user, dict):
             label = "Unknown owner" if user["uid"] is None else f"UID {user['uid']}"
-            scope = "synthetic" if user["scope"] == "synthetic" else "verified host UID"
+            scope = "synthetic" if user["scope"] == "synthetic" else "host UID scope"
             console.print(
                 f"{label} ({scope}): {user['gpu_hours']:.4f} GPU-hours "
                 f"across {len(user['gpus'])} GPU(s).",
