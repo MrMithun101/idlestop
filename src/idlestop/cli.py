@@ -86,6 +86,18 @@ def initialize(
     if os.environ.get("RUNPOD_POD_ID"):
         config.provider = "runpod"
         console.print("RunPod environment detected. Recommend IDLESTOP_HOME=/workspace/.idlestop.")
+    backend = None
+    try:
+        backend = real_backend()
+        reading = backend.sample(time.time())
+        console.print(f"Visible GPUs: {len(reading.samples)} via {type(backend).__name__}.")
+        if reading.errors:
+            console.print("GPU telemetry incomplete; doctor can check the setup.")
+    except BackendUnavailable:
+        console.print("No local NVIDIA GPU backend. Use demo or start --mock on a Mac.")
+    finally:
+        if backend is not None:
+            backend.close()
     if not yes:
         price = typer.prompt(
             "Whole-machine USD/hour (blank = unknown)", default="", show_default=False

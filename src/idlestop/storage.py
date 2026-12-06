@@ -220,7 +220,21 @@ class Storage:
             nets = [d.net_mbps for _, d, _ in valid if d.net_mbps is not None]
             with self.connection:
                 self.connection.execute(
-                    "INSERT OR REPLACE INTO samples VALUES (?,?,?,?,?,?,?,?)",
+                    """INSERT INTO samples VALUES (?,?,?,?,?,?,?,?)
+                    ON CONFLICT(ts) DO UPDATE SET
+                      gpu_count=MAX(samples.gpu_count,excluded.gpu_count),
+                      avg_util=(samples.avg_util*samples.sample_count+
+                        excluded.avg_util*excluded.sample_count)/
+                        (samples.sample_count+excluded.sample_count),
+                      max_util=MAX(samples.max_util,excluded.max_util),
+                      mem_used_mb=(samples.mem_used_mb*samples.sample_count+
+                        excluded.mem_used_mb*excluded.sample_count)/
+                        (samples.sample_count+excluded.sample_count),
+                      net_mbps=(samples.net_mbps*samples.sample_count+
+                        excluded.net_mbps*excluded.sample_count)/
+                        (samples.sample_count+excluded.sample_count),
+                      state=excluded.state,
+                      sample_count=samples.sample_count+excluded.sample_count""",
                     (
                         self.minute,
                         max(len(b.gpus) for b, _, _ in valid),
@@ -242,7 +256,21 @@ class Storage:
                         if any(g.uuid == uuid for g in b.gpus)
                     ]
                     self.connection.execute(
-                        "INSERT OR REPLACE INTO gpu_sample_minutes VALUES (?,?,?,?,?,?,?,?)",
+                        """INSERT INTO gpu_sample_minutes VALUES (?,?,?,?,?,?,?,?)
+                        ON CONFLICT(ts,uuid) DO UPDATE SET
+                          gpu_index=excluded.gpu_index,
+                          avg_util=(gpu_sample_minutes.avg_util*gpu_sample_minutes.sample_count+
+                            excluded.avg_util*excluded.sample_count)/
+                            (gpu_sample_minutes.sample_count+excluded.sample_count),
+                          max_util=MAX(gpu_sample_minutes.max_util,excluded.max_util),
+                          mem_used_mb=(gpu_sample_minutes.mem_used_mb*gpu_sample_minutes.sample_count+
+                            excluded.mem_used_mb*excluded.sample_count)/
+                            (gpu_sample_minutes.sample_count+excluded.sample_count),
+                          idle_fraction=(gpu_sample_minutes.idle_fraction*
+                            gpu_sample_minutes.sample_count+excluded.idle_fraction*
+                            excluded.sample_count)/
+                            (gpu_sample_minutes.sample_count+excluded.sample_count),
+                          sample_count=gpu_sample_minutes.sample_count+excluded.sample_count""",
                         (
                             self.minute,
                             uuid,

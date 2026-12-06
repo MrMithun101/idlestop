@@ -99,3 +99,20 @@ def test_future_schema_refused(tmp_path):
     db.close()
     with pytest.raises(ValueError, match="newer"):
         Storage(tmp_path)
+
+
+def test_restart_in_same_minute_merges_partial_aggregates(tmp_path, batch):
+    detection = Detection(True, True, True, "idle", 1800, 1, 0, 0.01)
+    db = Storage(tmp_path)
+    db.add_sample(batch(120, gpu=0, metadata={"idle:GPU-0": "true"}), detection, "IDLE")
+    db.close()
+    db = Storage(tmp_path)
+    db.add_sample(batch(130, gpu=100), detection, "ACTIVE")
+    db.close()
+    db = Storage(tmp_path)
+    machine = db.connection.execute("SELECT * FROM samples").fetchone()
+    gpu = db.connection.execute("SELECT * FROM gpu_sample_minutes").fetchone()
+    assert machine["sample_count"] == gpu["sample_count"] == 2
+    assert machine["avg_util"] == gpu["avg_util"] == 50
+    assert gpu["idle_fraction"] == 0.5 and machine["state"] == "ACTIVE"
+    db.close()

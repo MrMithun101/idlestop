@@ -82,7 +82,7 @@ def running_pid(home: Path) -> int | None:
     try:
         payload = json.loads(path.read_text())
         pid = int(payload["pid"])
-        if pid <= 1 or process_birth(pid) != payload["birth"]:
+        if pid < 1 or process_birth(pid) != payload["birth"]:
             return None
         with (home / "daemon.lock").open("a+") as stream:
             try:

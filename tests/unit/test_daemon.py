@@ -50,6 +50,17 @@ def test_mock_daemon_runs_same_loop_and_flushes_on_shutdown(tmp_path):
     db.close()
 
 
+def test_pid_one_is_valid_when_the_daemon_owns_the_lock(tmp_path, monkeypatch):
+    lock = ProcessLock(tmp_path)
+    lock.acquire()
+    try:
+        (tmp_path / "idlestop.pid").write_text(json.dumps({"pid": 1, "birth": "container-init"}))
+        monkeypatch.setattr("idlestop.daemon.process_birth", lambda pid: "container-init")
+        assert running_pid(tmp_path) == 1
+    finally:
+        lock.release()
+
+
 def test_daemon_pause_control_and_restart_grace(tmp_path):
     db = Storage(tmp_path)
     db.request("pause", 1_800_000_000, 7200)
