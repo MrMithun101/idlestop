@@ -3,7 +3,7 @@
 At a hypothetical $2/hour, eight forgotten GPU hours cost an estimated $16.
 idlestop watches rented GPUs, reports idle waste, and sends configured warnings before more money slips away.
 
-**Phase 4: explainable workload findings alongside dry-run detection, estimated costs, notifications, and explicit enforcement for RunPod, AWS EC2, GCP and Generic commands.** Dry run remains the default. `0.1.0.dev4` is a development build and has not been published to PyPI. Real provider/GPU/phone acceptance remains a user-run check; automated tests use mocks.
+**Phase 5: Prometheus metrics and opt-in numeric UID attribution alongside workload findings, costs, notifications and explicit enforcement.** Dry run remains the default. `0.1.0.dev5` is an unpublished development build. Real GPU/provider/phone acceptance remains a user-run check; automated tests use synthetic data and mocked provider actions.
 
 Try the offline demo on Mac or Linux, without a GPU, from this checkout:
 
@@ -77,6 +77,14 @@ idlestop demo multi_gpu_partial --seconds 0 --price 2
 
 Partial-GPU dollars are a separate equal-share allocation using recorded prices and verified assigned inventory, never added to machine waste or savings. Unverified containers still get time findings. Historical diagnosis stores PID, fixed program category and numeric evidence, never command arguments or usernames. Missing/unverified owner PID mappings withhold CPU correlation. Short runs, older data and sampling gaps may yield no findings; suggestions are hypotheses, not profiler results. See [diagnosis rules, privacy and JSON fields](docs/diagnosis.md).
 
+## Metrics and shared-server attribution
+
+With a current monitor writing the selected home, run `idlestop exporter` in another terminal. It serves read-only metrics at **127.0.0.1:9877/metrics**, performs no live sampling/provider calls, and stops independently of the monitor. See the [stable metrics contract](docs/exporter.md) and [sample Prometheus config](docs/prometheus.yml). Explicit remote binds have no built-in authentication; keep access restricted.
+
+Counters persist from the first Phase 5 observation through retention/restarts. Unpriced time keeps the full dollar metric unavailable, with separate priced subtotal/unpriced-time metrics. Stale or unknown telemetry never becomes zero load. An actual rootless Prometheus scrape is verified in CI using synthetic data and loopback only.
+
+For report-only ownership evidence, explicitly set `attribution.enabled: true` and restart monitoring. Reports share observed idle-holder GPU time among verified numeric effective UIDs, with an unknown bucket for incomplete evidence. Defaults store no attribution rows. There are no per-user dollar charges or user labels in metrics. See [attribution, privacy and memory evidence](docs/attribution.md).
+
 ## How idle is detected
 
 - Sample GPU compute and memory-controller utilization every 10 seconds. Both must be at or below 5%; allocated VRAM alone does not establish work.
@@ -119,8 +127,9 @@ mypy --strict src/
 pytest --cov=idlestop --cov-report=term-missing
 ```
 
-CI checks Python 3.9–3.12, individual detector/policy/cost coverage gates, packaging, and non-root containers with runtime networking/capabilities disabled. Provider tests use mocked HTTP/auth, botocore Stubber and fake actions. Memory smoke checks include diagnosis, notifications and isolated SDK/auth; they are not fresh thirty-minute CPU measurements.
+CI checks Python 3.9–3.12, individual detector/policy/cost coverage gates, packaging, and non-root containers with external runtime networking/capabilities disabled. Provider tests use mocked HTTP/auth, botocore Stubber and fake actions. A real Prometheus scraper uses only isolated loopback. Memory checks include diagnosis, attribution, the exporter, notifications and isolated SDK/auth; they are not fresh thirty-minute CPU measurements. The separate long-lived exporter adds memory; combined process footprints can exceed the monitor's 60 MB limit and are disclosed separately.
 
+- [Phase 5 report](docs/reports/phase-5.md), [metrics](docs/exporter.md), [attribution](docs/attribution.md)
 - [Phase 4 report](docs/reports/phase-4.md) and [diagnosis](docs/diagnosis.md)
 - [Phase 3 report](docs/reports/phase-3.md)
 - [Safety](docs/safety.md), [providers](docs/providers.md), [RunPod acceptance](docs/manual-runpod-check.md)

@@ -1,4 +1,4 @@
-# Configuration reference — Phase 4
+# Configuration reference — Phase 5
 
 Run `idlestop init` to write defaults to `$IDLESTOP_HOME/config.yaml`. It refuses to overwrite an existing config. All commands accept `--home PATH`, with command-level > global > environment > `~/.idlestop` precedence.
 
@@ -35,6 +35,9 @@ diagnosis:
   partial_idle_fraction: 0.8
   peer_busy_fraction: 0.2
 
+attribution:
+  enabled: false
+
 action:
   cancel_window: 10m
   pre_stop_hook: null
@@ -65,11 +68,12 @@ storage:
   retention_days: 30
 ```
 
-| Group | Phase 4 behavior |
+| Group | Phase 5 behavior |
 | --- | --- |
 | `enforce`, `action.mode` | Dry by default; --enforce is per-run. Terminate needs config plus --i-understand-terminate-deletes-data on every start; the acknowledgement alone does not enable enforce |
 | `detection` | Fully used; idle window must be at least the sample interval |
 | `diagnosis` | Read-only findings; window must be at least twice sample interval. Disabling stops new collection, not reports of retained history. Changes require restart; historical rules stay recorded |
+| `attribution` | Opt-in numeric effective UID aggregates; default off. Uses `diagnosis.holding_memory_mb` as the minimum holder allocation, independently of diagnosis/enforcement eligibility. Disabling stops new collection, not retained reports |
 | `provider` | Pins local action target; explicit AWS/GCP permits its metadata/auth/API traffic; auto metadata requires its opt-in flag; Vast waits for Phase 3b |
 | `price_per_hour` | Whole-machine USD/hour; start --price overrides for the run; historical periods snapshot it |
 | `savings_cap_hours` | Snapshotted accepted-request forecast cap; unknown restart uses it, and estimates are attributed to acceptance date |
@@ -88,4 +92,6 @@ Ten-second history stays in bounded memory; persistent samples are minute summar
 
 Keep state on a local filesystem with reliable locking and SQLite WAL support. The tool creates private state files, but existing user-directory permissions remain the user's responsibility. Full process command lines are used in memory for regex matching and are not stored in samples/events.
 
-Schema 4 migrates older databases transactionally, retaining attempts/cooldowns, action records and unknown legacy rates. It adds bounded-window diagnosis evidence; old minute averages do not invent missing CPU/burst history. Historical prices/rules are not inferred from current config. See [costs](costs.md) for JSON schema 2, [diagnosis](diagnosis.md) for its additive findings contract, and [safety](safety.md)/[providers](providers.md) before enabling enforcement. The JSONL audit file remains append-only and needs operational rotation in long deployments.
+Schema 6 migrates older databases transactionally, retaining attempts/cooldowns, action records, diagnosis and unknown legacy rates. It adds persistent upgrade-epoch counters and opt-in UID aggregates, without inventing deleted metrics or missing ownership history. Historical prices/rules are not inferred from current config. See [costs](costs.md) for JSON schema 2, [diagnosis](diagnosis.md) and [attribution](attribution.md) for additive report fields, and [safety](safety.md)/[providers](providers.md) before enabling enforcement. The JSONL audit file remains append-only and needs operational rotation in long deployments.
+
+The separate [exporter](exporter.md) is configured by explicit command flags, not auto-started from YAML: `--host 127.0.0.1`, `--port 9877`, optional `--stale-after`. It does not load config or provider credentials to scrape a database. Default freshness is max(60 seconds, three recorded sample intervals). Attribution UIDs are retained only after explicit opt-in; all existing default configs continue with attribution disabled.

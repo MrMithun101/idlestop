@@ -1,6 +1,6 @@
 # Light diagnosis — Phase 4
 
-Diagnosis adds plain-English findings and suggested fixes to `idlestop report` and the offline demo. These are explainable hypotheses from sampled evidence. They never change idle eligibility, warning windows, hooks, provider actions or machine cost totals. No exporter or per-Linux-user attribution is included in this phase.
+Diagnosis adds plain-English findings and suggested fixes to `idlestop report` and the offline demo. These are explainable hypotheses from sampled evidence. They never change idle eligibility, warning windows, hooks, provider actions or machine cost totals. Phase 5 adds a separate [exporter](exporter.md) and opt-in [UID attribution](attribution.md); neither changes these rules.
 
 Try all three positive examples without a GPU, network access, credentials or a state directory:
 
@@ -45,7 +45,7 @@ Linux CPU collection reads bounded `/proc/PID/stat`/`comm` records only for driv
 
 NVML can report host PIDs inside an isolated container. A matching number in that container can belong to a different process. The collector therefore requires a positive host-proc indication: a genuine kernel `kthreadd` at PID 2, confirmed by `Name`, `Pid` and `Kthread` status fields. This is a conservative inference from the Linux boot sequence, not a general namespace API. Missing/denied/older-kernel fields withhold owner CPU evidence. The tool does not request extra privileges, host mounts or host PID sharing. Such containers can still produce driver-PID memory findings and GPU-only short-burst/partial-idle findings.
 
-Historical evidence retains PID/start-time ticks, a fixed program category (`python`, `jupyter`, `training launcher`, or unknown), GPU identity and numeric statistics. **No argv, arbitrary program name or username is persisted for diagnosis.** Program labels are unavailable when PID alignment is unverified. Process findings are scoped to a monitor session, avoiding accidental merging across restarts. Full historical commands cannot be reconstructed. Linux-user attribution remains Phase 5.
+Historical evidence retains PID/start-time ticks, a fixed program category (`python`, `jupyter`, `training launcher`, or unknown), GPU identity and numeric statistics. **No argv, arbitrary program name or username is persisted for diagnosis.** Program labels are unavailable when PID alignment is unverified. Process findings are scoped to a monitor session, avoiding accidental merging across restarts. Full historical commands cannot be reconstructed. Phase 5 numeric UID attribution is a separate explicit opt-in; default diagnosis does not store UID aggregates.
 
 ## Partial-GPU dollars
 
@@ -88,4 +88,4 @@ Checked 2026-12-06; the suggestions are inferences from measured patterns, not d
 - [Linux `/proc` fields](https://docs.kernel.org/filesystems/proc.html) and [kernel init sequence](https://raw.githubusercontent.com/torvalds/linux/v6.17/init/main.c): CPU ticks, process start time, status fields and the conservative host-proc inference.
 - [NVML process memory/ID](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlProcessInfo__t.html), [NVIDIA host-PID limitation](https://github.com/NVIDIA/nvidia-docker/issues/1483), and [NVIDIA process/privacy guidance](https://docs.nvidia.com/health-validation/operating/integration).
 
-Real driver/container behavior still needs user validation. The earlier [disposable RunPod stop checklist](manual-runpod-check.md) remains pending; Phase 4 automated findings do not establish a real stop or phone push. See the [Phase 4 report](reports/phase-4.md) for exact automated results and resource limitations. Phase 5 requires separate approval.
+Real driver/container behavior still needs user validation. The earlier [disposable RunPod stop checklist](manual-runpod-check.md) remains pending; Phase 4 automated findings do not establish a real stop or phone push. See the [Phase 4 report](reports/phase-4.md) for its historical automated results and resource limitations, and the [Phase 5 report](reports/phase-5.md) for the approved observability work. Phase 6 requires separate approval.
