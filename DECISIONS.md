@@ -543,3 +543,35 @@ Implementation note: the window/cadence cross-field constraint retains the exact
 **Why:** Make the existing monitor observable without changing the action policy or treating a phase approval as live-provider evidence.
 **Trade-off:** Exporter access, durable counter scope and attribution identity/privacy require explicit product choices before implementation. No release workflow, PyPI/TestPyPI publication or issue creation is authorized in this phase.
 **Interview one-liner:** "Metrics and attribution explain the monitor's work; they cannot initiate a stop or silently publish a release."
+
+## D-053: Explicit foreground exporter with a loopback default
+
+**Date:** 2026-12-06  **Phase:** 5  **Status:** Confirmed by Mithun
+**Context:** The specification names an endpoint/port without defining access or an additional client dependency.
+**Options:** (a) standard-library foreground server, read-only SQLite snapshots, loopback by default (b) official Prometheus client as an extra dependency.
+**Decision:** Mithun selected (a). `idlestop exporter` serves `/metrics` at `127.0.0.1:9877` by default. An explicit `--host` can expose the unauthenticated endpoint to a trusted scraper. It does not start the monitor, collect live GPU/process data, migrate a database, send outbound telemetry or call providers. Keep UID/process/provider-secret data out of metric labels. Document the Prometheus text contract and a sample scrape config.
+**Why:** Export the monitor's observations without duplicating its sampling work or adding a runtime dependency.
+**Trade-off:** Remote binding exposes metrics without built-in authentication/TLS and must be restricted by the operator. Missing/old databases cannot be silently upgraded by a scrape. Standard SQLite WAL coordination files may still be involved in read-only access; do not use immutable mode against a live database.
+**Sources checked 2026-12-06:** [Prometheus text exposition](https://prometheus.io/docs/instrumenting/exposition_formats/), [naming](https://prometheus.io/docs/practices/naming/), [scrape configuration](https://prometheus.io/docs/prometheus/latest/configuration/configuration/#scrape_config), [SQLite read-only WAL](https://sqlite.org/wal.html#read_only_databases).
+**Interview one-liner:** "The exporter is an explicitly started reader with a loopback default, not another monitor or a hidden network sender."
+
+## D-054: Counters persist from the upgrade's first observation
+
+**Date:** 2026-12-06  **Phase:** 5  **Status:** Confirmed by Mithun
+**Context:** Prometheus `_total` series need monotonic semantics even when reports retain only a bounded history.
+**Options:** (a) durable counters beginning at the Phase 5 upgrade (b) reset counters on every monitor start.
+**Decision:** Mithun selected (a). Start an explicitly exposed counter epoch at the first Phase 5 observation, with no fabricated earlier/deleted history. Accumulate qualified observed IDLE/WARNING seconds using historical rates; preserve totals through retention and restarts. Count accepted stop requests once, not confirmed power-offs. GPU labels use UUIDs. If any counted idle time is unpriced, omit the full waste-dollar sample and expose a separately named priced subtotal and unpriced seconds. Missing/stale telemetry gets health/UNKNOWN indicators, never invented zero GPU load.
+**Why:** Scrapes and retention must not rewrite already observed totals or disguise unknown cost as zero.
+**Trade-off:** These counters differ from date-filtered retained reports and reset only with a new/replaced database. An upgrade cannot reconstruct deleted history. Future price changes cannot price earlier unknown time. Accepted requests remain estimates of action delivery, not proof of billing savings. Stale status is determined from persisted heartbeat age rather than probing providers.
+**Sources:** [Prometheus metric types](https://prometheus.io/docs/concepts/metric_types/), [naming conventions](https://prometheus.io/docs/practices/naming/).
+**Interview one-liner:** "A counter remembers observed work after retention removes the detail, while unknown costs and accepted stops keep their honest meanings."
+
+## D-055: User attribution is opt-in, numeric, and report-only
+
+**Date:** 2026-12-06  **Phase:** 5  **Status:** Confirmed by Mithun
+**Context:** Shared-server reports need ownership, but earlier diagnosis deliberately stores no usernames and process visibility can be incomplete.
+**Options:** (a) opt-in numeric UIDs only (b) opt-in UIDs plus current username resolution in reports.
+**Decision:** Mithun selected (a), with `attribution.enabled: false` by default. Split observed idle-holder GPU-seconds equally among holding processes and group shares by UID. Keep unknown identity in an explicit bucket. Show time/memory evidence, not invented per-user dollar charges. Do not add UID/process labels to Prometheus or change enforcement. No argv, arbitrary program names or usernames are added to attribution history.
+**Why:** A shared-server user can opt into useful ownership evidence without quietly broadening the default privacy footprint.
+**Trade-off:** A UID is scoped to the observed machine/namespace and time, not a permanent person identity. Missing or unverified mappings stay unknown. The real/effective UID convention and observation-window details are confirmed separately before implementation.
+**Interview one-liner:** "Attribution shares observed idle GPU time without turning a guessed username into a bill or a stop signal."

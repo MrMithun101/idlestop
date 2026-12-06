@@ -99,6 +99,20 @@ CREATE TABLE diagnosis_windows (
 CREATE INDEX diagnosis_windows_end ON diagnosis_windows(end);
 """
 
+SCHEMA_5 = """
+CREATE TABLE metric_counters (
+    id INTEGER PRIMARY KEY CHECK (id=1), epoch REAL,
+    idle_seconds TEXT NOT NULL DEFAULT '0',
+    priced_waste_dollars TEXT NOT NULL DEFAULT '0',
+    unpriced_idle_seconds TEXT NOT NULL DEFAULT '0',
+    stops INTEGER NOT NULL DEFAULT 0
+);
+INSERT INTO metric_counters(id) VALUES (1);
+ALTER TABLE idle_periods ADD COLUMN metric_accounted_until REAL;
+ALTER TABLE stop_actions ADD COLUMN metrics_eligible INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE stop_actions ADD COLUMN metric_counted INTEGER NOT NULL DEFAULT 0;
+"""
+
 
 @dataclass(frozen=True)
 class Controls:
@@ -137,7 +151,7 @@ class Storage:
             )
             row = self.connection.execute("SELECT MAX(version) FROM schema_version").fetchone()
             version = int(row[0] or 0)
-            if version > 4:
+            if version > 5:
                 raise ValueError("Database schema is newer than this idlestop version")
             if version == 0:
                 # https://docs.python.org/3/library/sqlite3.html#sqlite3.Connection.executescript
@@ -162,6 +176,11 @@ class Storage:
                     if statement.strip():
                         self.connection.execute(statement)
                 self.connection.execute("INSERT INTO schema_version VALUES (4)")
+            if version < 5:
+                for statement in SCHEMA_5.split(";"):
+                    if statement.strip():
+                        self.connection.execute(statement)
+                self.connection.execute("INSERT INTO schema_version VALUES (5)")
             self.connection.commit()
         except BaseException:
             self.connection.rollback()
@@ -271,15 +290,57 @@ class Storage:
     def advance_idle(self, wall: float, monotonic: float, known: bool, interval: float) -> None:
         previous = self.last_observation
         self.last_observation = (wall, monotonic, known)
+        with self.connection:
+            self._metric_epoch(wall)
         if previous is None or not known or not previous[2]:
             return
         dt = monotonic - previous[1]
         if not 0 < dt <= interval * 1.5 or abs((wall - previous[0]) - dt) > 5:
             return
         with self.connection:
+            for row in self.connection.execute(
+                "SELECT * FROM idle_periods WHERE end IS NULL"
+            ).fetchall():
+                totals = self.connection.execute(
+                    "SELECT * FROM metric_counters WHERE id=1"
+                ).fetchone()
+                cursor = row["metric_accounted_until"]
+                base = max(
+                    float(row["start"]),
+                    previous[0],
+                    float(totals["epoch"]),
+                    float(cursor) if cursor is not None else previous[0],
+                )
+                seconds = max(0.0, wall - base)
+                rate = None if row["price_per_hour"] is None else amount(row["price_per_hour"])
+                value = dollars(seconds, rate)
+                self.connection.execute(
+                    "UPDATE metric_counters SET idle_seconds=?,priced_waste_dollars=?,"
+                    "unpriced_idle_seconds=? WHERE id=1",
+                    (
+                        str(amount(totals["idle_seconds"]) + amount(seconds)),
+                        str(amount(totals["priced_waste_dollars"]) + (value or amount(0))),
+                        str(
+                            amount(totals["unpriced_idle_seconds"])
+                            + (amount(seconds) if value is None else amount(0))
+                        ),
+                    ),
+                )
+                self.connection.execute(
+                    "UPDATE idle_periods SET metric_accounted_until=? WHERE id=?",
+                    (max(base, wall), row["id"]),
+                )
             self.connection.execute(
                 "UPDATE idle_periods SET observed_until=? WHERE end IS NULL", (wall,)
             )
+
+    def _metric_epoch(self, wall: float) -> None:
+        self.connection.execute(
+            "UPDATE metric_counters SET epoch=? WHERE id=1 AND epoch IS NULL", (wall,)
+        )
+
+    def metric_totals(self) -> dict[str, object]:
+        return dict(self.connection.execute("SELECT * FROM metric_counters WHERE id=1").fetchone())
 
     def finish_idle(self, ts: float) -> None:
         # Never extend a crash-abandoned period to restart time. Legacy v1 open
@@ -385,8 +446,8 @@ class Storage:
         with self.connection:
             cursor = self.connection.execute(
                 "INSERT INTO stop_actions(idle_period_id,provider,target,mode,requested_at,status,"
-                "price_per_hour,price_metadata,savings_cap_hours) "
-                "VALUES (?,?,?,?,?,'dispatching',?,?,?)",
+                "price_per_hour,price_metadata,savings_cap_hours,metrics_eligible) "
+                "VALUES (?,?,?,?,?,'dispatching',?,?,?,1)",
                 (
                     period_id,
                     provider,
@@ -412,6 +473,14 @@ class Storage:
                 ),
             )
             if success:
+                changed = self.connection.execute(
+                    "UPDATE stop_actions SET metric_counted=1 WHERE id=? "
+                    "AND metrics_eligible=1 AND metric_counted=0",
+                    (action_id,),
+                ).rowcount
+                if changed:
+                    self._metric_epoch(ts)
+                    self.connection.execute("UPDATE metric_counters SET stops=stops+1 WHERE id=1")
                 self.connection.execute(
                     "UPDATE idle_periods SET outcome='stop-request-accepted' WHERE id="
                     "(SELECT idle_period_id FROM stop_actions WHERE id=?)",

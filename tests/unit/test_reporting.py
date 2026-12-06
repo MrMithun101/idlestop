@@ -120,7 +120,7 @@ def test_v1_migration_does_not_invent_prices_or_crash_downtime(tmp_path):
     assert report["idle_seconds"] == 150
     assert report["estimated_waste_dollars"] is None
     assert build_report(db, "all", now=10000, price_override=6)["estimated_waste_dollars"] == "0.25"
-    assert db.connection.execute("SELECT MAX(version) FROM schema_version").fetchone()[0] == 4
+    assert db.connection.execute("SELECT MAX(version) FROM schema_version").fetchone()[0] == 5
     db.close()
 
 
