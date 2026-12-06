@@ -119,7 +119,7 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 **Options:** (a) shell-string hook with bounded redacted output (b) argument-list hook with exit-status-only logging.
 **Decision:** Recommend (a) to preserve the supplied interface, with process-group timeout/cancellation, known-secret redaction, and explicit documentation that arbitrary output cannot be perfectly scrubbed (Q12). Failure/timeout aborts unless the user explicitly configures otherwise.
 **Why:** Preserve checkpoint workflows while preventing a failed hook from silently proceeding by default.
-**Trade-off:** Arbitrary user code and unrecognized secrets in its output remain an open approval point; choose (b) if stricter output isolation is required.
+**Trade-off:** Mithun approved the bounded-output approach; arbitrary user code can still print unrecognized secrets. Revisit the exit-status-only alternative if stricter output isolation is needed.
 **Interview one-liner:** "A failed checkpoint hook stops the shutdown, and the tool keeps monitoring."
 
 ## D-013: Reuse SQLite for daemon control
@@ -209,7 +209,7 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 **Options:** (a) local warning plus best-effort remote delivery (b) require remote warning delivery to proceed.
 **Decision:** Recommend (a), preserve the cancel window and log notification failures (Q13). A configured channel is optional.
 **Why:** Follows the requested nonfatal notification behavior without adding a mandatory service dependency.
-**Trade-off:** A user may miss a warning if delivery fails; Mithun must approve this behavior before enforcement is implemented.
+**Trade-off:** A user may miss a warning if delivery fails; Mithun approved this behavior in the plan; implementation still waits for Phase 3 authorization.
 **Interview one-liner:** "Notification outages are logged and visible, and the warning countdown still exists locally."
 
 ## D-022: Measure resource use in real elapsed time
@@ -221,3 +221,34 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 **Why:** The measurement must represent the process users will actually leave running.
 **Trade-off:** At least thirty real minutes are needed in Phase 1; any Mac-only result must be labeled as such, with Linux/container confirmation separate.
 **Interview one-liner:** "I measure the actual background process rather than treating a fast test as a performance benchmark."
+
+
+## D-023: Keep Python 3.9 compatibility reproducible in CI
+
+**Date:** 2026-12-06  **Phase:** 1  **Status:** Implemented within approved compatibility requirements
+**Context:** Python 3.9 tests pass locally, but the first CI run could not install Python 3.9 on the new Ubuntu 26.04 `ubuntu-latest` runner. Newer Pydantic/Click source also uses syntax above the required baseline.
+**Options:** (a) pin a compatible runner and dependency series (b) drop Python 3.9 support.
+**Decision:** (a): Ubuntu 24.04, Pydantic >=2.9,<2.12, Click >=8.1,<8.2, and Python 3.9–3.12 test jobs. Pydantic model and Typer annotations use `Optional` where runtime evaluation needs it.
+**Why:** Preserve the user-selected Python baseline instead of changing supported users to match a moving CI image.
+**Trade-off:** Dependency caps need deliberate upgrades. The official [Python builds manifest](https://github.com/actions/python-versions/blob/main/versions-manifest.json), checked 2026-12-06, lists Python 3.9.25 builds for Ubuntu 22.04/24.04. Current action syntax is from [setup-python](https://github.com/actions/setup-python), [checkout](https://github.com/actions/checkout), and [upload-artifact](https://github.com/actions/upload-artifact).
+**Interview one-liner:** "I caught a runner upgrade breaking our oldest supported Python and pinned the environment instead of silently dropping compatibility."
+
+## D-024: NVML first; SMI only after initialization failure
+
+**Date:** 2026-12-06  **Phase:** 1  **Status:** Implemented from specification
+**Context:** A driver error during an otherwise working run must not turn missing metrics into idle samples.
+**Options:** (a) retry NVML with unknown/active classification (b) switch collectors on any error.
+**Decision:** (a), with bounded backoff and retained GPU identities. Only failed initialization selects SMI; `gpu/select.py` centralizes this boundary for the CLI and daemon. Both compute and graphics process queries are best-effort; unknown container identities stay absent.
+**Why:** A monitoring failure cannot become evidence to stop a machine. Unsupported optional power readings remain unknown without discarding valid utilization.
+**Trade-off:** A persistent NVML problem may need a restart or driver repair. SMI uses two bounded read-only queries per sample and depends on installed driver support for the selected fields; real-hardware verification remains in the manual checklist. Official sources checked 2026-12-06: [NVIDIA wrapper](https://pypi.org/project/nvidia-ml-py/), [device query APIs](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceQueries.html), and [SMI selective queries/CSV flags](https://docs.nvidia.com/deploy/nvidia-smi/index.html#selective-query-options). Each adapter links these sources in its code.
+**Interview one-liner:** "Driver errors make the tool more cautious, and they never become fake zero-utilization readings."
+
+## D-025: Keep real-time runtime evidence separate from accelerated scenarios
+
+**Date:** 2026-12-06  **Phase:** 1  **Status:** Implemented from approved plan
+**Context:** Fast deterministic tests prove behavior, while ordinary background processes must satisfy a real resource budget.
+**Options:** (a) run both forms of validation (b) infer resource use from fake time.
+**Decision:** (a), using `scripts/benchmark.py` to launch the actual CLI daemon with RealClock, normal ten-second sampling, and one mock GPU for 30 real minutes. Record child CPU time and peak RSS, including CLI imports and startup; sample steady RSS separately.
+**Why:** Low overhead must be measured in the process users actually run.
+**Trade-off:** Mock measurements do not establish NVML/SMI overhead on a physical GPU or every host size. Linux container evidence is separate from Mac development evidence. The [Phase 1 report](docs/reports/phase-1.md) records exact environments, results, commands, and limitations.
+**Interview one-liner:** "I test six-hour behavior in seconds, but measure CPU and memory against a real clock."
