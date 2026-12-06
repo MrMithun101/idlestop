@@ -43,7 +43,7 @@ def test_aws_imdsv2_no_v1_fallback(respx_mock):
 
 
 def test_gcp_metadata_requires_flavor_header(respx_mock):
-    base = "http://metadata.google.internal/computeMetadata/v1/"
+    base = "http://169.254.169.254/computeMetadata/v1/"
     for path, value in {
         "project/project-id": "synthetic-project",
         "instance/zone": "projects/123/zones/us-central1-a",
@@ -71,17 +71,17 @@ def test_explicit_provider_failure_does_not_select_another_target(monkeypatch, r
         select_provider(Config(provider="vast"))
     monkeypatch.setattr(
         "idlestop.providers.metadata.aws_identity",
-        lambda: {
+        lambda **kwargs: {
             "instance_id": "i-0123456789abcdef0",
             "region": "us-east-1",
             "instance_type": "g4dn.xlarge",
         },
     )
     assert select_provider(Config(providers={"allow_metadata_detection": True})).name == "aws"
-    monkeypatch.setattr("idlestop.providers.metadata.aws_identity", lambda: None)
+    monkeypatch.setattr("idlestop.providers.metadata.aws_identity", lambda **kwargs: None)
     monkeypatch.setattr(
         "idlestop.providers.metadata.gcp_identity",
-        lambda: {
+        lambda **kwargs: {
             "instance": "synthetic",
             "zone": "synthetic",
             "project": "synthetic",
@@ -119,7 +119,24 @@ def test_declared_inventory_config_rejects_duplicates_and_mig():
 def test_metadata_response_size_is_bounded(respx_mock):
     respx_mock.put("http://169.254.169.254/latest/api/token").respond(200, content=b"x" * 5000)
     assert aws_identity() is None
-    respx_mock.get("http://metadata.google.internal/computeMetadata/v1/project/project-id").respond(
+    respx_mock.get("http://169.254.169.254/computeMetadata/v1/project/project-id").respond(
         200, content=b"x" * 2000, headers={"Metadata-Flavor": "Google"}
     )
     assert gcp_identity() is None
+
+
+def test_slow_trickle_expires_shared_auto_detection_budget(monkeypatch, respx_mock):
+    elapsed = [0.0]
+    monkeypatch.delenv("RUNPOD_POD_ID", raising=False)
+    monkeypatch.setattr("idlestop.providers.metadata.time.monotonic", lambda: elapsed[0])
+
+    class Trickle(httpx.SyncByteStream):
+        def __iter__(self):
+            for _ in range(20):
+                elapsed[0] += 0.3
+                yield b"x"
+
+    respx_mock.put("http://169.254.169.254/latest/api/token").respond(200, stream=Trickle())
+    selected = select_provider(Config(providers={"allow_metadata_detection": True}))
+    assert selected.name == "none" and len(respx_mock.calls) == 1
+    assert elapsed[0] < 1  # No second provider gets a fresh independent timeout budget.

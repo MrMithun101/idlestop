@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+
 from idlestop.config import Config
 from idlestop.providers.base import NoProvider, Provider, ProviderError
 from idlestop.providers.generic import GenericProvider
@@ -22,8 +24,10 @@ def select_provider(config: Config) -> Provider:
     ):
         from idlestop.providers.metadata import aws_identity, gcp_identity
 
+        deadline = time.monotonic() + 0.8
+
         if choice in ("auto", "aws"):
-            identity = aws_identity()
+            identity = aws_identity(deadline=deadline)
             if identity:
                 from idlestop.providers.aws_helper import AwsHelperProvider
 
@@ -31,7 +35,7 @@ def select_provider(config: Config) -> Provider:
             if choice == "aws":
                 raise ProviderError("aws_local_imdsv2_identity_unavailable")
         if choice in ("auto", "gcp"):
-            identity = gcp_identity()
+            identity = gcp_identity(deadline=deadline)
             if identity:
                 from idlestop.providers.gcp_helper import GcpHelperProvider
 

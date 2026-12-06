@@ -394,6 +394,8 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 **Trade-off:** The optional auth dependency is constrained for Python 3.9. Stop with Local SSD is blocked because [preservation/discard policy](https://docs.cloud.google.com/compute/docs/instances/stop-start-instance) needs an additional data decision; no silent `discardLocalSsd=true`. Spot/preemptible status is warned. Persistent resources can remain billable. All contracts were checked on 2026-12-06; CI uses mocked HTTP/auth only.
 **Interview one-liner:** "A GCP noop checks identity and IAM, while a real stop records an Operation as accepted rather than pretending the VM is already off."
 
+**Metadata timeout clarification:** Both permitted auto probes share a 0.8-second monotonic budget with bounded body reads and short per-operation timeouts. The documented [IPv4 metadata endpoint](https://docs.cloud.google.com/compute/docs/metadata/querying-metadata#metadata_server_endpoints) is equivalent to the hostname route and avoids off-cloud DNS stalls. A mock slow-trickle test verifies that expiry does not grant the next provider a new budget. OS scheduling can still delay a process; this is a bounded network-probe design, not a real-time scheduling guarantee.
+
 ## D-039: Isolate the optional AWS SDK from the resident monitor
 
 **Date:** 2026-12-06  **Phase:** 3  **Status:** Confirmed by Mithun
