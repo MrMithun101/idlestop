@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Literal
@@ -61,21 +62,44 @@ class Storage:
         self.home = home
         self.connection = sqlite3.connect(home / "idlestop.db", timeout=3)
         self.connection.row_factory = sqlite3.Row
-        self.connection.execute("PRAGMA journal_mode=WAL")
         self.connection.execute("PRAGMA busy_timeout=3000")
-        self.connection.execute(
-            "CREATE TABLE IF NOT EXISTS schema_version(version INTEGER PRIMARY KEY)"
-        )
-        row = self.connection.execute("SELECT MAX(version) FROM schema_version").fetchone()
-        version = int(row[0] or 0)
-        if version > 1:
-            self.connection.close()
-            raise ValueError("Database schema is newer than this idlestop version")
-        if version == 0:
-            self.connection.executescript(
-                "BEGIN IMMEDIATE;\n" + SCHEMA + "\nINSERT INTO schema_version VALUES (1);\nCOMMIT;"
+        deadline = time.monotonic() + 3
+        while True:
+            try:
+                self.connection.execute("PRAGMA journal_mode=WAL").fetchone()
+                break
+            except sqlite3.OperationalError as error:
+                # Switching a fresh database into WAL may return BUSY immediately,
+                # even with busy_timeout. Bound this startup-only retry.
+                # https://sqlite.org/wal.html#sometimes_queries_return_sqlite_busy_in_wal_mode
+                if "locked" not in str(error).lower() or time.monotonic() >= deadline:
+                    self.connection.close()
+                    raise
+                time.sleep(0.01)
+        # Readers used during startup can race the daemon's first connection.
+        # Serialize before inspecting the schema version, not just before DDL.
+        try:
+            self.connection.execute("BEGIN IMMEDIATE")
+            self.connection.execute(
+                "CREATE TABLE IF NOT EXISTS schema_version(version INTEGER PRIMARY KEY)"
             )
-        self.connection.commit()
+            row = self.connection.execute("SELECT MAX(version) FROM schema_version").fetchone()
+            version = int(row[0] or 0)
+            if version > 1:
+                raise ValueError("Database schema is newer than this idlestop version")
+            if version == 0:
+                # https://docs.python.org/3/library/sqlite3.html#sqlite3.Connection.executescript
+                # executescript implicitly commits an existing transaction; execute
+                # these fixed migration statements individually to retain the lock.
+                for statement in SCHEMA.split(";"):
+                    if statement.strip():
+                        self.connection.execute(statement)
+                self.connection.execute("INSERT INTO schema_version VALUES (1)")
+            self.connection.commit()
+        except BaseException:
+            self.connection.rollback()
+            self.connection.close()
+            raise
         self.minute: int | None = None
         self.pending: list[tuple[SampleBatch, Detection, str]] = []
         (home / "idlestop.db").chmod(0o600)

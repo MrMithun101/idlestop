@@ -252,3 +252,14 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 **Why:** Low overhead must be measured in the process users actually run.
 **Trade-off:** Mock measurements do not establish NVML/SMI overhead on a physical GPU or every host size. Linux container evidence is separate from Mac development evidence. The [Phase 1 report](docs/reports/phase-1.md) records exact environments, results, commands, and limitations.
 **Interview one-liner:** "I test six-hour behavior in seconds, but measure CPU and memory against a real clock."
+
+
+## D-026: Serialize first-time schema checks with migrations
+
+**Date:** 2026-12-06  **Phase:** 1  **Status:** Implemented within approved SQLite architecture
+**Context:** A later CI run exposed the background daemon and CLI readiness reader both observing a new database before its migration finished. A follow-up concurrency test also reproduced an immediate WAL initialization lock error.
+**Options:** (a) serialize schema version checks inside SQLite and retry bounded WAL setup contention (b) add a separate schema-lock file.
+**Decision:** (a): begin an immediate transaction before reading/creating the schema version, retain that transaction across individual migration statements, and bound initial WAL lock retries.
+**Why:** Multiple local clients must see one completed schema, not attempt the same migration twice.
+**Trade-off:** Initial connections may briefly wait for another initializer. A deterministic two-connection regression test preserves this property. Official contracts reviewed 2026-12-06: [Python executescript transaction behavior](https://docs.python.org/3/library/sqlite3.html#sqlite3.Connection.executescript) and [SQLite WAL contention](https://sqlite.org/wal.html#sometimes_queries_return_sqlite_busy_in_wal_mode); sources are also linked in code comments.
+**Interview one-liner:** "CI caught a race between the daemon and its own readiness check, so I made schema inspection and migration one atomic operation."

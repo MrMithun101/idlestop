@@ -1,5 +1,8 @@
 import json
+import sqlite3
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
+from threading import Barrier
 
 import pytest
 
@@ -99,6 +102,33 @@ def test_future_schema_refused(tmp_path):
     db.close()
     with pytest.raises(ValueError, match="newer"):
         Storage(tmp_path)
+
+
+def test_concurrent_first_connections_serialize_schema_version_check(tmp_path, monkeypatch):
+    original = sqlite3.connect
+    simultaneous_reads = Barrier(2)
+
+    class RacingConnection(sqlite3.Connection):
+        def execute(self, sql, parameters=()):
+            cursor = super().execute(sql, parameters)
+            if sql == "SELECT MAX(version) FROM schema_version" and not self.in_transaction:
+                # Force the old race: both unlocked readers observe version zero.
+                simultaneous_reads.wait(timeout=5)
+            return cursor
+
+    def connect(*args, **kwargs):
+        return original(*args, **kwargs, factory=RacingConnection)
+
+    monkeypatch.setattr(sqlite3, "connect", connect)
+
+    def initialize():
+        database = Storage(tmp_path)
+        version = database.connection.execute("SELECT version FROM schema_version").fetchone()[0]
+        database.close()
+        return version
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        assert list(executor.map(lambda _: initialize(), range(2))) == [1, 1]
 
 
 def test_restart_in_same_minute_merges_partial_aggregates(tmp_path, batch):
