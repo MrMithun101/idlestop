@@ -145,5 +145,5 @@ def test_policy_transitions_once_per_period_and_rejects_enforce(batch):
     assert policy.update(idle, 1870) is None
     event = policy.update(active, 1880)
     assert event.to_state == "ACTIVE"
-    with pytest.raises(ValueError, match="unavailable"):
+    with pytest.raises(ValueError, match="EnforcePolicy"):
         DryRunPolicy(enforce=True)

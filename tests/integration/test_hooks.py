@@ -1,3 +1,5 @@
+"""Real harmless subprocess contracts; pure policy tests use no real sleeps."""
+
 import os
 import sys
 import time
@@ -76,3 +78,16 @@ def test_timeout_kills_children_in_process_group(tmp_path):
             pass
         else:
             raise AssertionError("Child still running")
+
+
+def test_zero_exit_shell_with_background_child_is_not_hook_success(tmp_path):
+    pidfile = tmp_path / "background.pid"
+    command = Command(f"sleep 30 & echo $! > '{pidfile}'; exit 0", 0, 1)
+    deadline = time.monotonic() + 5
+    while not pidfile.exists() and time.monotonic() < deadline:
+        time.sleep(0.005)
+    assert command.poll(0) is None
+    command.poll(2)
+    result = wait_result(command, 4)
+    assert not result.success and result.detail == "timeout"
+    command.close()

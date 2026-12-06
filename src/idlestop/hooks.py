@@ -57,6 +57,7 @@ class Command:
         self.streams: list[IO[bytes]] = []
         self.process: subprocess.Popen[bytes] | None = None
         self.result: CommandResult | None = None
+        self.group_done = False
         try:
             self.process = subprocess.Popen(
                 ["/bin/sh", "-c", command],
@@ -80,10 +81,18 @@ class Command:
             except ProcessLookupError:
                 pass
             except PermissionError:
-                # Some macOS sandboxes return EPERM for a group already gone.
-                # A live, unkillable command remains an error, never hook success.
-                if self.process.poll() is None:
-                    raise
+                self.detail = self.detail or "process_group_cleanup_denied"
+
+    def _group_alive(self) -> bool:
+        assert self.process is not None
+        try:
+            os.killpg(self.process.pid, 0)
+            return True
+        except ProcessLookupError:
+            return False
+        except PermissionError:
+            self.detail = self.detail or "process_group_visibility_denied"
+            return True
 
     def cancel(self, now: float, detail: str = "cancelled") -> None:
         if self.result is None and self.kill_at is None:
@@ -111,14 +120,23 @@ class Command:
         assert self.process is not None
         self._drain()
         code = self.process.poll()
-        if now >= self.deadline and code is None:
+        alive = code is None or self._group_alive()
+        if not alive:
+            self.group_done = True
+        if now >= self.deadline and alive:
             self.cancel(now, "timeout")
         if self.kill_at is not None:
-            if now < self.kill_at:
+            if alive and now < self.kill_at:
                 return None
             # Kill remaining children even if the shell exited after SIGTERM.
-            self._signal(signal.SIGKILL)
+            if alive:
+                self._signal(signal.SIGKILL)
+                self.group_done = True
             code = self.process.poll()
+        elif code is not None and alive:
+            # A shell exiting zero cannot certify a still-running background
+            # checkpoint. Wait for its group, or fail/kill at the timeout.
+            return None
         if code is None:
             return None
         self._drain()
@@ -137,9 +155,11 @@ class Command:
         return self.result
 
     def close(self) -> None:
-        """Emergency cleanup on daemon exit; no command can outlive its owner."""
+        """Best-effort group cleanup; denied cleanup never counts as hook success."""
         if self.process is not None:
-            self._signal(signal.SIGKILL)
+            if not self.group_done:
+                self._signal(signal.SIGKILL)
+                self.group_done = True
             try:
                 self.process.wait(timeout=1)
             except subprocess.TimeoutExpired:
