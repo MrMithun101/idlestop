@@ -5,6 +5,7 @@ https://docs.runpod.io/api-reference-v2/overview
 https://api.runpod.io/v2/openapi.json (authoritative endpoint/response schemas)
 https://docs.runpod.io/pods/templates/environment-variables
 https://docs.runpod.io/pods/manage-pods
+https://docs.runpod.io/pods/storage/types
 REST v1 is unavailable. Stop preserves billable storage; terminate deletes the pod.
 """
 
@@ -89,7 +90,7 @@ class RunpodProvider:
                 "read_access_verified_action_permission_unproven",
                 count,
                 (
-                    "Stopped pods retain billable storage; "
+                    "Stop clears container disk; volume/network storage can remain billable. "
                     "API read access does not prove stop permission.",
                 ),
             )

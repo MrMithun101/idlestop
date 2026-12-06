@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "idlestop"
-version = "0.1.0.dev2"
-description = "Estimate rented GPU idle waste and send configured dry-run notifications."
+version = "0.1.0.dev3"
+description = "Monitor rented GPU idle waste with warnings and explicitly enabled provider stops."
 readme = "README.md"
 requires-python = ">=3.9"
 license = {text = "MIT"}
