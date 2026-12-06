@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import os
 import pwd
-from dataclasses import dataclass
+import re
+from dataclasses import dataclass, replace
 from pathlib import Path
 
-from idlestop.gpu.base import HostSample
+from idlestop.gpu.base import GpuProcess, GpuSample, HostSample
 
 
 def process_identity(pid: int, proc: Path = Path("/proc")) -> tuple[str | None, str | None]:
@@ -114,3 +116,105 @@ class HostCollector:
             True,
             visible,
         )
+
+
+# Kernel /proc field contracts and NVML PID-namespace limitation, checked 2026-12-06:
+# https://docs.kernel.org/filesystems/proc.html
+# https://github.com/NVIDIA/nvidia-docker/issues/1483
+# https://raw.githubusercontent.com/torvalds/linux/v6.17/init/main.c
+# rest_init creates kthreadd immediately after init in init_pid_ns. Seeing the
+# genuine kernel thread at PID 2 is a conservative *positive* host-proc check.
+# A missing/denied/older-kernel Kthread field never proves PID alignment.
+
+
+def _bounded_text(path: Path, limit: int = 16384) -> str:
+    with path.open("rb") as stream:
+        raw = stream.read(limit + 1)
+    if len(raw) > limit:
+        raise ValueError("proc record exceeds bound")
+    return raw.decode("utf-8", errors="strict")
+
+
+def host_pid_view(proc: Path) -> bool:
+    try:
+        fields = dict(
+            line.split(":", 1)
+            for line in _bounded_text(proc / "2/status").splitlines()
+            if ":" in line
+        )
+        return (
+            fields.get("Name", "").strip() == "kthreadd"
+            and fields.get("Pid", "").strip() == "2"
+            and fields.get("Kthread", "").strip() == "1"
+        )
+    except (OSError, ValueError, UnicodeError):
+        return False
+
+
+def program_category(name: str | None) -> str | None:
+    """Only fixed labels leave this boundary; arbitrary executable text never does."""
+    if name is None:
+        return None
+    first = name.strip().split(maxsplit=1)
+    command = first[0].rsplit("/", 1)[-1] if first else ""
+    if re.fullmatch(r"python(?:\d+(?:\.\d+)*)?", command):
+        return "python"
+    if command in {"jupyter", "jupyter-lab", "jupyter-notebook", "ipykernel"}:
+        return "jupyter"
+    if command in {"torchrun", "accelerate"}:
+        return "training launcher"
+    return None
+
+
+class ProcessCpuCollector:
+    """Best-effort owner-only /proc deltas; no PID guessing or system CPU proxy."""
+
+    def __init__(self, proc: Path = Path("/proc"), ticks_per_second: int | None = None) -> None:
+        self.proc = proc
+        self.hz = os.sysconf("SC_CLK_TCK") if ticks_per_second is None else ticks_per_second
+        self.previous: dict[int, tuple[float, int, int]] = {}
+
+    def collect(self, gpus: list[GpuSample], monotonic: float) -> list[GpuSample]:
+        owners = {p.pid for g in gpus for p in g.processes}
+        current: dict[int, tuple[float, int, int]] = {}
+        evidence: dict[int, tuple[float | None, int, str | None]] = {}
+        # Bound owner work and cache size even on a shared machine. An incomplete
+        # owner set produces no CPU diagnosis rather than a selective false claim.
+        if len(owners) <= 128 and self.hz > 0 and host_pid_view(self.proc):
+            for pid in owners:
+                if pid <= 0:
+                    continue
+                try:
+                    directory = self.proc / str(pid)
+                    raw = _bounded_text(directory / "stat", 4096)
+                    prefix, tail = raw.rsplit(")", 1)
+                    if int(prefix.split("(", 1)[0]) != pid:
+                        continue
+                    fields = tail.split()  # Starts at field 3, state.
+                    ticks = int(fields[11]) + int(fields[12])
+                    start = int(fields[19])
+                    if ticks < 0 or start < 0:
+                        continue
+                    # Read the short name, then verify the process was not reused.
+                    name = _bounded_text(directory / "comm", 256).strip()
+                    again = _bounded_text(directory / "stat", 4096).rsplit(")", 1)[1].split()
+                    if int(again[19]) != start:
+                        continue
+                    current[pid] = (monotonic, ticks, start)
+                    previous = self.previous.get(pid)
+                    cpu = None
+                    if previous is not None:
+                        then, old_ticks, old_start = previous
+                        dt = monotonic - then
+                        if dt > 0 and old_start == start and ticks >= old_ticks:
+                            cpu = 100 * (ticks - old_ticks) / self.hz / dt
+                    evidence[pid] = (cpu, start, program_category(name))
+                except (OSError, ValueError, IndexError, UnicodeError):
+                    continue
+        self.previous = current
+
+        def enrich(process: GpuProcess) -> GpuProcess:
+            cpu, start, program = evidence.get(process.pid, (None, None, None))
+            return replace(process, cpu_percent=cpu, start_time_ticks=start, program=program)
+
+        return [replace(g, processes=[enrich(p) for p in g.processes]) for g in gpus]

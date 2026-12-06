@@ -12,6 +12,10 @@ class GpuProcess:
     name: str | None
     user: str | None
     mem_used_mb: int | None
+    # Optional diagnosis evidence, never an enforcement signal. Percent of ONE core.
+    cpu_percent: float | None = None
+    start_time_ticks: int | None = None
+    program: str | None = None
 
 
 @dataclass(frozen=True)
