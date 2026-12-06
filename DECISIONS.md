@@ -310,3 +310,34 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 **Secret handling:** Only environment-variable names are persisted. HTTPX/HTTPCore wire logs are suppressed within notification request contexts because [HTTPX logging](https://www.python-httpx.org/logging/) can reveal full URLs. Errors are categorical codes, never response bodies or exception strings. Redirects, ambient proxy discovery, and automatic retries are disabled. HTTPS is required except explicitly configured loopback HTTP for local testing. HTTPX uses per-operation inactivity [timeouts](https://www.python-httpx.org/advanced/timeouts/), not a claimed absolute request deadline.
 **Compatibility:** HTTPX is constrained to >=0.27,<0.29 and AnyIO to >=4,<4.13, matching the Python 3.9-compatible installed series and keeping strict type-checking aligned across supported interpreters.
 **Interview one-liner:** "A slow webhook never pauses monitoring, and an uncertain send is not blindly retried into duplicate alerts."
+
+
+## D-031: Bill observed qualified intervals, not restart downtime
+
+**Date:** 2026-12-06  **Phase:** 2  **Status:** Implemented from approved unknown-is-active and snapshot rules
+**Context:** Closing an abandoned idle period at daemon restart time would mislabel downtime as observed waste. Version 1 also has no historical price snapshots.
+**Options:** (a) checkpoint observed idle endpoints and migrate old prices as unknown (b) extend periods to restart and infer prices from today's config.
+**Decision:** (a). Schema 2 records period prices, source/date, provider, cancel window, and last observed endpoint. Contiguous known samples advance the endpoint; gaps, clock jumps, and unknown telemetry do not. Restart/shutdown seals at that checkpoint. Legacy closed durations remain historical observations with unknown prices; an open legacy period is bounded by its last status heartbeat.
+**Why:** Missing evidence must not become a precise dollar claim.
+**Trade-off:** The final unobserved polling interval is conservatively excluded at shutdown. Reports are estimates at the sampling cadence, and old unpriced history needs an explicit report override to show dollars. `reporting.py` separates window selection and report formatting from the CLI and lets status reuse the same arithmetic.
+**Interview one-liner:** "A crashed monitor cannot bill the hours it was not watching, so I checkpoint the last observation and preserve unknown legacy prices."
+
+## D-032: Keep observed rental time distinct from qualified-idle waste
+
+**Date:** 2026-12-06  **Phase:** 2  **Status:** Implemented from approved D-015/Q9
+**Context:** The sample specification message counts the 30-minute qualifying window as waste, while the approved accounting starts waste when the state becomes IDLE.
+**Options:** (a) label the two concepts separately (b) change the waste definition to match the illustrative message.
+**Decision:** (a). Notifications lead with the estimated whole-machine hourly rate and separately label observed-window rental cost versus qualified-idle waste. They describe warning before stopping, never say enforce would stop immediately. Report potential savings begin after the period's recorded cancel window.
+**Why:** The message and report must tell the same accounting story.
+**Trade-off:** At the first idle notification, qualified-idle waste is zero even though rental time during qualification had a cost. Actual saved dollars remain zero in Phase 2 because no stop actions exist. Potential savings assume the future hook and provider stop succeed; they are not a guarantee. Decimal math multiplies duration by rate before dividing by 3600 so exact half-cent cases are not shifted by an intermediate repeating fraction.
+**Interview one-liner:** "We show what the observation window cost without quietly counting it as shutdown-eligible waste."
+
+## D-033: JSON reports preserve provenance and distinguish unknown from zero
+
+**Date:** 2026-12-06  **Phase:** 2  **Status:** Implemented within approved reporting scope
+**Context:** Mixed priced/unpriced periods must not produce a misleading zero or a subtotal presented as the total.
+**Options:** (a) nullable totals plus explicit priced subtotal and unpriced seconds (b) silently treat unknown rates as zero.
+**Decision:** (a). JSON schema version 1 uses USD strings rounded to cents for dollar amounts, numeric seconds/hours, and null for an unknown total. Biggest periods retain their historical quote, provider, source, and date even under a labeled what-if override. Totals round after accumulation; individual rounded rows may not add exactly to the rounded total.
+**Why:** Human and machine readers can tell a genuine zero from absent pricing evidence.
+**Trade-off:** Consumers must handle null and read the `estimated`/`is_what_if` flags. “All” is retained observed history, not data already removed by retention.
+**Interview one-liner:** "Unknown dollars stay null, and a priced subtotal is explicitly a subtotal, never the total."

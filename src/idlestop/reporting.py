@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import math
 import time
 from typing import Literal
@@ -66,6 +67,9 @@ def build_report(
             hypothetical_unpriced = True
         else:
             hypothetical_subtotal += potential
+        historical_quote = None
+        if row["price_metadata"] is not None:
+            historical_quote = json.loads(str(row["price_metadata"]))
         periods.append(
             {
                 "id": row["id"],
@@ -79,6 +83,7 @@ def build_report(
                 "price_basis": "what-if CLI override"
                 if override is not None
                 else "historical snapshot",
+                "historical_price_quote": historical_quote,
                 "provider": row["provider"],
                 "outcome": row["outcome"],
                 "hypothetical_stop_at": start + float(str(row["cancel_window"])),

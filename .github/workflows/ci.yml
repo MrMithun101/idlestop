@@ -41,6 +41,7 @@ jobs:
         run: |
           coverage report --include='src/idlestop/detector.py' --fail-under=85
           coverage report --include='src/idlestop/policy.py' --fail-under=85
+          coverage report --include='src/idlestop/cost.py' --fail-under=85
       # https://github.com/actions/upload-artifact
       - uses: actions/upload-artifact@v7
         with:
@@ -54,3 +55,5 @@ jobs:
       - uses: actions/checkout@v7
       - run: docker build -f tests/integration/Dockerfile -t idlestop-test .
       - run: docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges idlestop-test
+      - name: Configured notification RSS smoke check (fully mocked HTTP)
+        run: docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges idlestop-test python scripts/check_notification_memory.py

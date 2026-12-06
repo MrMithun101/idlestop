@@ -8,6 +8,7 @@ from idlestop.cli import app
 from idlestop.clock import FakeClock
 from idlestop.config import Config, load_config, save_config
 from idlestop.daemon import Daemon
+from idlestop.gpu.mock import MockBackend, load_scenario
 from idlestop.storage import Storage
 
 runner = CliRunner()
@@ -120,7 +121,8 @@ def test_cli_price_override_does_not_rewrite_config_and_is_not_per_gpu(tmp_path)
     config = Config(price_per_hour=9)
     save_config(tmp_path, config)
     clock = FakeClock(1_700_000_000)
-    Daemon(tmp_path, config, clock, mock="forgotten_jupyter", price=2).run(
+    definition = load_scenario("forgotten_jupyter").model_copy(update={"gpus": 2})
+    Daemon(tmp_path, config, clock, backend=MockBackend(definition, clock), price=2).run(
         max_samples=310, use_signals=False
     )
     assert load_config(tmp_path).price_per_hour == 9

@@ -35,6 +35,7 @@ def test_exact_cost_and_cancel_window_with_historical_snapshot(tmp_path):
     assert db.connection.execute("SELECT price_per_hour FROM idle_periods").fetchone()[0] == "1.89"
     changed = build_report(db, "all", now=10_000, price_override=4)
     assert changed["estimated_waste_dollars"] == "8.00" and changed["is_what_if"]
+    assert changed["biggest_idle_periods"][0]["historical_price_quote"]["hourly_usd"] == "1.89"
     assert build_report(db, "all", now=10_000)["estimated_waste_dollars"] == "3.78"
     db.close()
 

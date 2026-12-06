@@ -1,0 +1,14 @@
+{
+  "kind": "startup plus three configured, fully HTTP-mocked notifications; not a CPU-duration benchmark",
+  "platform": "darwin",
+  "python": "3.12.5 (v3.12.5:ff3bc82f7c9, Aug  7 2024, 05:32:06) [Clang 13.0.0 (clang-1300.0.29.30)]",
+  "peak_rss_bytes": 55197696,
+  "limit_bytes": 60000000,
+  "rss_budget_pass": true,
+  "notification_statuses": {
+    "slack": "sent",
+    "discord": "sent",
+    "ntfy": "sent"
+  },
+  "transport": "mocked HTTPTransport.handle_request; ordinary HTTPX client/TLS construction retained"
+}
