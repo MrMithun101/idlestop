@@ -19,7 +19,7 @@ from rich.live import Live
 from rich.table import Table
 
 from idlestop import __version__
-from idlestop.clock import FakeClock
+from idlestop.clock import FakeClock, RealClock
 from idlestop.config import Config, load_config, parse_duration, resolve_home, save_config
 from idlestop.cost import (
     PriceCatalog,
@@ -436,6 +436,11 @@ def report_command(
         if saved is not None
         else "Saved estimate unknown: an accepted request has no price."
     )
+    if saved is None:
+        console.print(
+            f"Priced saved subtotal only: ${result['priced_saved_subtotal_dollars']} estimated; "
+            f"unpriced saved seconds: {result['unpriced_saved_seconds']}."
+        )
     potential = result["estimated_would_have_saved_dollars"]
     console.print(
         f"Estimated would-have-saved: ${potential}"
@@ -754,3 +759,55 @@ def doctor(
     )
     if failed:
         raise typer.Exit(1)
+
+
+@app.command("test-stop")
+def test_stop(
+    ctx: typer.Context,
+    home: Optional[Path] = typer.Option(None, "--home"),
+    wait_cancel_window: bool = typer.Option(
+        False, "--wait-cancel-window", help="Also wait the configured window during this NOOP."
+    ),
+) -> None:
+    """Provider NOOP setup check; any real configured safety hook WILL execute."""
+    from idlestop.testflow import noop_check
+
+    directory = _home(ctx, home)
+    config = _config(directory)
+    if running_pid(directory) is not None:
+        _fail("Stop the monitor for this home before test-stop; no check or hook executed.")
+    backend = None
+    selected = None
+    success = False
+    try:
+        backend = real_backend()
+        selected = select_provider(config)
+        if selected.name == "none":
+            _fail("No local provider selected; configure one before test-stop.", 1)
+        success = noop_check(
+            directory,
+            config,
+            backend,
+            selected,
+            RealClock(),
+            wait_cancel_window,
+            lambda message, ok: console.print(
+                ("✓ " if ok else "✗ ") + message, style="green" if ok else "red", markup=False
+            ),
+        )
+    except (OSError, RuntimeError, ValueError, sqlite3.Error) as error:
+        _fail(
+            f"NOOP check could not complete ({type(error).__name__}); review setup and hook logs.",
+            1,
+        )
+    except KeyboardInterrupt:
+        _fail("NOOP interrupted; effect cleanup requested.", 1)
+    finally:
+        try:
+            if selected is not None:
+                close_provider(selected)
+        finally:
+            if backend is not None:
+                backend.close()
+    if not success:
+        _fail("NOOP checks did not pass; review the failed steps before enabling enforcement.", 1)

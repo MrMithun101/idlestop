@@ -449,3 +449,13 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 **Why:** Prior idleness cannot authorize a later action while work has resumed.
 **Trade-off:** A cloud request already dispatched cannot be recalled. Late acceptance after cancellation is retained and clearly logged. Sampling cannot eliminate between-sample races; slow storage/telemetry instead blocks dispatch. Cleanup records uncertain delivery rather than inventing success. Physical-host coverage still depends on assigned count or the user's full-machine declaration.
 **Interview one-liner:** "A stop decision has an expiry, and even the audit write cannot silently stretch that permission past a fresh observation."
+
+## D-044: Test-stop is a fast provider NOOP with the real configured hook
+
+**Date:** 2026-12-06  **Phase:** 3  **Status:** Confirmed by Mithun
+**Context:** A setup check can verify the hook and provider without waiting through the real ten-minute cancel window.
+**Options:** (a) clearly labeled fast NOOP that shows/skips the window but runs the real hook (b) wait the full configured window during NOOP too.
+**Decision:** Mithun selected (a). `test-stop` checks local provider/permissions and assigned inventory, sends a labeled test warning, runs the real configured hook, rechecks prerequisites, and calls only `provider.stop(dry=True)`. Generic action commands never execute. The optional `--wait-cancel-window` can exercise the wait/cancel path, but real enforcement always waits its complete window independently. NOOP never fabricates idle periods, stop actions or savings.
+**Why:** Give the user a practical setup check without changing actual enforcement safety.
+**Trade-off:** NOOP is not side-effect-free: the user hook is real. It checks setup rather than proving idle eligibility, actual cloud mutation permission on RunPod, successful shutdown, or phone display. Failed notification/hook/check steps produce a failing result, even if explicit hook-failure continuation permits later dry checks. Test-stop refuses a home whose monitor is already running.
+**Interview one-liner:** "The provider action is a noop, but I make the real hook and skipped test countdown impossible to confuse with a real enforce run."

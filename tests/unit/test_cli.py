@@ -15,7 +15,20 @@ def test_help_version_and_commands():
     assert __version__ in runner.invoke(app, ["--version"]).output
     result = runner.invoke(app, ["--help"])
     assert result.exit_code == 0
-    for command in ("init", "start", "stop", "status", "pause", "resume", "logs", "demo", "doctor"):
+    for command in (
+        "init",
+        "start",
+        "stop",
+        "status",
+        "pause",
+        "resume",
+        "cancel",
+        "logs",
+        "demo",
+        "doctor",
+        "test-stop",
+        "report",
+    ):
         assert command in result.output
 
 

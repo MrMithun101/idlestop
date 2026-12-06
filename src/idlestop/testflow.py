@@ -90,7 +90,7 @@ def noop_check(
             return complete and valid, [gpu.name for gpu in reading.samples]
 
         step(
-            "NOOP setup check: configured hook WILL run; "
+            "NOOP setup check: any configured hook WILL run; "
             "no provider mutation or Generic action command",
             True,
         )

@@ -1,3 +1,4 @@
+import pytest
 from typer.testing import CliRunner
 
 from idlestop.cli import app
@@ -115,3 +116,45 @@ def test_init_saves_hook_but_does_not_execute_it(tmp_path):
     )
     assert result.exit_code == 0 and not marker.exists()
     assert load_config(tmp_path).action.pre_stop_hook == f"touch '{marker}'"
+
+
+@pytest.mark.parametrize("wait", [False, True])
+def test_test_stop_default_is_fast_and_optional_wait_is_forwarded(
+    tmp_path, fake_provider, monkeypatch, wait
+):
+    save_config(tmp_path, Config(provider="runpod"))
+    calls = []
+    backend = MockBackend(load_scenario("active_training"), FakeClock())
+    monkeypatch.setattr("idlestop.cli.real_backend", lambda: backend)
+    monkeypatch.setattr("idlestop.cli.select_provider", lambda config: fake_provider())
+
+    def check(home, config, actual_backend, provider, clock, wait_policy, report):
+        calls.append(wait_policy)
+        report("synthetic provider NOOP; hook execution explicit", True)
+        return True
+
+    monkeypatch.setattr("idlestop.testflow.noop_check", check)
+    args = ["test-stop", "--home", str(tmp_path)]
+    if wait:
+        args.append("--wait-cancel-window")
+    result = runner.invoke(app, args)
+    assert result.exit_code == 0 and calls == [wait]
+
+
+def test_test_stop_refuses_existing_monitor_before_hook_or_provider(tmp_path, monkeypatch):
+    monkeypatch.setattr("idlestop.cli.running_pid", lambda home: 123)
+    monkeypatch.setattr(
+        "idlestop.cli.real_backend", lambda: (_ for _ in ()).throw(AssertionError())
+    )
+    result = runner.invoke(app, ["test-stop", "--home", str(tmp_path)])
+    assert result.exit_code == 2 and "no check or hook executed" in result.output
+
+
+def test_test_stop_no_gpu_fails_without_provider_calls(tmp_path, monkeypatch, respx_mock):
+    from idlestop.gpu.base import BackendUnavailable
+
+    monkeypatch.setattr(
+        "idlestop.cli.real_backend", lambda: (_ for _ in ()).throw(BackendUnavailable("synthetic"))
+    )
+    result = runner.invoke(app, ["test-stop", "--home", str(tmp_path)])
+    assert result.exit_code == 1 and not respx_mock.calls
