@@ -1,0 +1,95 @@
+{
+  "source": "GitHub Actions rootless-container job; synthetic inputs, mocked APIs and real isolated loopback scrape",
+  "run_url": "https://github.com/MrMithun101/idlestop/actions/runs/47705144071",
+  "job_id": 146257864751,
+  "commit": "7a7bc50bfb9cad8a163c78305ffb2539cb49a74b",
+  "measurements": [
+    {
+      "kind": "startup plus three HTTP-mocked notifications; not a CPU-duration benchmark",
+      "idlestop_version": "0.1.0.dev5",
+      "cli_command_count": 13,
+      "platform": "linux",
+      "python": "3.12.16 (main, Nov 24 2026, 05:00:06) [GCC 14.2.0]",
+      "peak_rss_bytes": 52961280,
+      "limit_bytes": 60000000,
+      "rss_budget_pass": true,
+      "notification_statuses": {
+        "slack": "sent",
+        "discord": "sent",
+        "ntfy": "sent"
+      },
+      "transport": "mocked transport; ordinary HTTPX client/TLS construction retained"
+    },
+    {
+      "kind": "offline mock enforce + provider memory smoke; not a CPU-duration benchmark",
+      "idlestop_version": "0.1.0.dev5",
+      "platform": "linux",
+      "python": "3.12.16 (main, Nov 24 2026, 05:00:06) [GCC 14.2.0]",
+      "cli_command_count": 13,
+      "resident_cli_tls_peak_rss_bytes": 52199424,
+      "resident_workload": "actual daemon/fake clock/real action worker, synthetic stop, CLI/TLS",
+      "aws_helper_sdk_peak_rss_bytes": 64151552,
+      "aws_combined_peak_upper_bound_bytes": 116350976,
+      "gcp_helper_auth_peak_rss_bytes": 52113408,
+      "gcp_combined_peak_upper_bound_bytes": 104312832,
+      "resident_limit_bytes": 60000000,
+      "resident_budget_pass": true,
+      "combined_method": "sum of separately measured parent/helper high-water marks; upper bound, not a sampled simultaneous peak",
+      "network": "blocked; all SDK/HTTP responses synthetic"
+    },
+    {
+      "kind": "actual daemon and reports; three accelerated diagnosis scenarios, not a CPU-duration benchmark",
+      "idlestop_version": "0.1.0.dev5",
+      "cli_command_count": 13,
+      "platform": "linux",
+      "python": "3.12.16 (main, Nov 24 2026, 05:00:06) [GCC 14.2.0]",
+      "peak_rss_bytes": 42450944,
+      "limit_bytes": 60000000,
+      "rss_budget_pass": true,
+      "diagnosis_window_count": 202,
+      "finding_kinds": [
+        "data_loading",
+        "memory_holding",
+        "partial_gpu"
+      ],
+      "estimated_machine_waste_dollars": "8.33",
+      "separate_partial_gpu_allocation_dollars": "5.92",
+      "network": "blocked; synthetic telemetry and no configured provider/channel/hook"
+    },
+    {
+      "kind": "actual attributed mock daemon and real exporter child; RSS smoke, not CPU-duration benchmark",
+      "idlestop_version": "0.1.0.dev5",
+      "cli_command_count": 13,
+      "platform": "linux",
+      "python": "3.12.16 (main, Nov 24 2026, 05:00:06) [GCC 14.2.0]",
+      "monitor_peak_rss_bytes": 48422912,
+      "exporter_child_peak_rss_bytes": 48230400,
+      "resident_limit_bytes": 60000000,
+      "monitor_budget_pass": true,
+      "exporter_budget_pass": true,
+      "combined_peak_upper_bound_bytes": 96653312,
+      "combined_method": "sum of separately observed monitor and child high-water marks, not simultaneous PSS",
+      "child_measurement": "RUSAGE_CHILDREN maximum; exporter dominates short process-identity helper on Mac",
+      "synthetic_uid_gpu_seconds": {
+        "1000": 1800.0,
+        "2000": 1800.0
+      },
+      "metric_counters_unchanged": true,
+      "network": "only one allowed loopback exporter port; no configured provider, notifications or hooks"
+    },
+    {
+      "kind": "real isolated Prometheus scrape of synthetic persisted data",
+      "idlestop_version": "0.1.0.dev5",
+      "prometheus_version": "prometheus, version 3.16.0 (branch: HEAD, revision: e2e28adeee2c5883d000fc82aca6008cfbf7e96d)",
+      "promtool_checks": "config and metrics passed",
+      "up": 1.0,
+      "gpu_utilization_percent": 75.0,
+      "idle_seconds_total": 10.0,
+      "estimated_waste_dollars_total": 0.005555555555555556,
+      "stops_total": 0,
+      "database_counters_unchanged": true,
+      "network": "loopback only; container network disabled",
+      "physical_gpu_or_provider_claim": false
+    }
+  ]
+}
