@@ -1,142 +1,135 @@
 # idlestop
+Watch your rented GPU, estimate idle waste, and warn before an explicitly enabled stop.
+At a hypothetical **$2/hour, eight forgotten GPU hours cost an estimated $16**.
 
-At a hypothetical $2/hour, eight forgotten GPU hours cost an estimated $16.
-idlestop watches rented GPUs, reports idle waste, and sends configured warnings before more money slips away.
+![Offline demo: training finishes, idle time qualifies, estimated waste reaches $15.00](docs/demo.gif)
 
-**Phase 5: Prometheus metrics and opt-in numeric UID attribution alongside workload findings, costs, notifications and explicit enforcement.** Dry run remains the default. `0.1.0.dev5` is an unpublished development build. Real GPU/provider/phone acceptance remains a user-run check; automated tests use synthetic data and mocked provider actions.
+The demo uses synthetic telemetry and an explicit hypothetical price. It shows **$15.00 estimated qualified-idle waste** and **$14.67 estimated would-have-saved** because billing estimates begin after the idle window and cancellation rules. It never stops a machine or sends a notification.
 
-Try the offline demo on Mac or Linux, without a GPU, from this checkout:
+**0.1.0 is a TestPyPI release; production PyPI publication is pending.** Linux with NVIDIA GPUs is the production target. macOS runs offline demos without a GPU. Python 3.9–3.12 are tested. Live GPU, RunPod shutdown and phone delivery still need the [manual checks](docs/manual-runpod-check.md); automated tests use mocked cloud operations. The GitHub repository is private, so linked guides and the GIF currently require repository access.
+
+## Install and try it
+
+Use a virtual environment you own; no sudo or systemd is needed:
 
 ```sh
 python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -e .
+. .venv/bin/activate
+```
+
+For **TestPyPI**, install runtime dependencies from PyPI, then idlestop alone from TestPyPI. This keeps dependency resolution on the intended index; do not use `--extra-index-url`.
+
+<!-- install:testpypi -->
+```sh
+python -m pip install 'nvidia-ml-py>=12.535.133,<14' 'typer>=0.15,<0.20' 'click>=8.1,<8.2' 'rich>=13.9,<15' 'PyYAML>=6.0.2,<7' 'pydantic>=2.9,<2.12' 'httpx>=0.27,<0.29' 'anyio>=4,<4.13'
+python -m pip install --index-url https://test.pypi.org/simple/ --no-deps --only-binary=:all: idlestop==0.1.0
+```
+
+<!-- quickstart:offline -->
+```sh
+idlestop --version
 idlestop demo --price 2
 ```
 
-The live display replays ten simulated hours in about 30 seconds. At the explicitly supplied hypothetical $2/hour, this scenario reports **$15.00 estimated qualified-idle waste** and **$14.67 estimated would-have-saved** after the cancel window. It never reads your notification config, sends HTTP, executes hooks, or calls a provider. `--seconds 0` removes display delays. `--provider runpod` explicitly uses the sourced estimate for the scenario's GPU model; no price is assumed otherwise.
+The offline demo runs in about 30 seconds. Add `--seconds 0` to skip display delays. Once production publication is complete, the one-line install will be `python -m pip install idlestop`; that command is not the current TestPyPI installation path. For a checkout, use the [contributor setup](CONTRIBUTING.md). See [release verification](docs/releasing.md) for artifact hashes and isolated acceptance.
 
-On a Linux NVIDIA machine or inside a container, after installing:
+## Quickstart
 
+The following blocks assume the package is installed in your active environment, NVIDIA drivers/devices are exposed, and the selected home has no existing config. `init` prompts for your **whole-machine USD/hour price**, optional notification environment-variable name, and optional checkpoint hook. Leave notifications/hooks blank for a local-only dry run. Never paste a secret into configuration.
+
+### RunPod
+
+Use a persistent, writable workspace with working SQLite/file locks. Confirm your template's storage and inject `RUNPOD_API_KEY` through its secret environment configuration before provider checks. `RUNPOD_POD_ID` identifies the local pod; `init` detects it. Provider checks may contact RunPod but never stop anything.
+
+<!-- quickstart:runpod -->
 ```sh
+export IDLESTOP_HOME=/workspace/.idlestop
 idlestop init
+idlestop doctor
+idlestop start
+idlestop report --today
+```
+
+Keep checkpoints on verified persistent storage. A stopped pod can lose container-disk contents and still incur storage charges. To launch monitoring alongside your own application, see the [RunPod startup wrapper](docs/runpod-startup.md); it preserves your chosen application as the container's main process.
+
+### AWS EC2
+
+Run inside the target GPU VM with IMDSv2 reachable and an instance role or configured boto3 credential chain. Explicit `aws` selection permits metadata, authentication and EC2 checks. Review [permissions and storage behavior](docs/providers.md#aws-ec2) before enforcement.
+
+<!-- quickstart:aws -->
+```sh
+python -m pip install 'boto3>=1.35,<1.40'
+idlestop init --provider aws
+idlestop doctor
+idlestop start
+idlestop status
+```
+
+### Any Linux NVIDIA GPU box
+
+This setup only monitors. `provider: none` allows no cloud action or metadata discovery; configure [Generic](docs/providers.md#generic-commands-and-lambda) separately if you later want an operator-defined stop command.
+
+<!-- quickstart:linux -->
+```sh
+idlestop init --provider none
 idlestop doctor
 idlestop start
 idlestop status
 idlestop report --today
 ```
 
-No root or systemd is needed. `start` backgrounds the daemon; `start --foreground` keeps it attached. **`idlestop stop` stops monitoring, not the machine.** It cannot recall a provider request already dispatched.
-
-`init` offers a published price when the provider/model matches, accepts your actual whole-machine USD/hour price, configures a safety hook, and can test an explicitly selected Slack, Discord, or ntfy channel. It asks only for the environment-variable name, never the secret value. `init --yes` sends nothing unless notification flags explicitly select channels. An existing config is never overwritten, and no repeat test is sent on refusal.
-
-See [notification setup and the real-GPU ntfy checklist](docs/notifications.md). On RunPod, check workspace persistence and filesystem locking before choosing `IDLESTOP_HOME=/workspace/.idlestop`.
-
-## Explicit enforcement
-
-Review [safety](docs/safety.md), [provider/storage behavior](docs/providers.md), and the [disposable RunPod checklist](docs/manual-runpod-check.md) first:
-
-```sh
-idlestop doctor --check-provider
-idlestop test-stop
-idlestop start --enforce
-idlestop cancel
-idlestop pause 2h
-```
-
-`test-stop` calls the provider with `dry=True`, but **runs your real configured safety hook**. It shows/skips the configured countdown by default; `--wait-cancel-window` can also test the wait. It never executes a Generic stop/terminate command. Real enforcement requires complete assigned GPU visibility, idle qualification, a warning, the full ten-minute cancel window, a successful hook by default, and fresh telemetry/controls before each attempt. Activity, unknown data, cancel or pause resets qualification. At most three cloud attempts use 1/2-second backoff with state reconciliation; Generic commands are not blindly retried.
-
-Termination additionally needs `action.mode: terminate` and `--i-understand-terminate-deletes-data` on every start. That acknowledgement alone does not enable enforcement. Generic uses separate stop/terminate commands. `start --mock --enforce` is refused. Vast remains the separate planned Phase 3b.
-
-RunPod stop clears container disk and retains billable volume/network storage; keep checkpoints on verified persistent storage. AWS/GCP can retain billable disks/IPs, and storage semantics differ. A local `STOPPED` state means **request accepted**, not externally confirmed shutdown. Remote notifications are best-effort; sampling cannot eliminate all between-sample races.
-
-## Estimated costs and reports
-
-```sh
-idlestop start --price 2.50
-idlestop report --week
-idlestop report --all --json
-idlestop report --all --price 3.00
-```
-
-`start --price` applies to that run only. The order is CLI price → configured whole-machine price → provider-specific published per-GPU estimate → an explicitly sourced default if present → unknown. CLI/config prices are **never multiplied by GPU count**. The bundled catalog currently has eight verified RunPod model/variant estimates, with sources and dates; unsupported providers/variants stay unknown. No runtime price fetches occur.
-
-Reports preserve each idle period's price snapshot. `report --price` is a labeled **what-if** calculation and does not rewrite history. “Today” begins at the CLI host's local midnight; “week” is the trailing 168 hours; “all” means retained observed history.
-
-Waste counts observed IDLE/WARNING time after qualification, excluding hook/stop execution. Dry-run would-have-saved begins after the recorded cancel window, assuming hook and stop success. Accepted stop requests receive capped **estimated savings forecasts**, attributed to acceptance date; unknown restart uses the recorded twelve-hour default cap. A later observed restart can revise duration without changing historical prices. These are not verified billing savings. Unknown totals remain unknown, with separate priced subtotals and unpriced time. See [cost math and JSON schema 2](docs/costs.md).
-
-## Workload findings
-
-Reports explain possible forgotten memory-holding processes, CPU-correlated data-loading bottlenecks, repeated short GPU bursts, and partial multi-GPU idleness. Each suggestion includes evidence from completed five-minute windows; it never changes enforcement. Try the positive examples offline:
-
-```sh
-idlestop demo forgotten_jupyter --seconds 0 --price 2
-idlestop demo spiky_dataloader_bound --seconds 0 --price 2
-idlestop demo multi_gpu_partial --seconds 0 --price 2
-```
-
-Partial-GPU dollars are a separate equal-share allocation using recorded prices and verified assigned inventory, never added to machine waste or savings. Unverified containers still get time findings. Historical diagnosis stores PID, fixed program category and numeric evidence, never command arguments or usernames. Missing/unverified owner PID mappings withhold CPU correlation. Short runs, older data and sampling gaps may yield no findings; suggestions are hypotheses, not profiler results. See [diagnosis rules, privacy and JSON fields](docs/diagnosis.md).
-
-## Metrics and shared-server attribution
-
-With a current monitor writing the selected home, run `idlestop exporter` in another terminal. It serves read-only metrics at **127.0.0.1:9877/metrics**, performs no live sampling/provider calls, and stops independently of the monitor. See the [stable metrics contract](docs/exporter.md) and [sample Prometheus config](docs/prometheus.yml). Explicit remote binds have no built-in authentication; keep access restricted.
-
-Counters persist from the first Phase 5 observation through retention/restarts. Unpriced time keeps the full dollar metric unavailable, with separate priced subtotal/unpriced-time metrics. Stale or unknown telemetry never becomes zero load. An actual rootless Prometheus scrape is verified in CI using synthetic data and loopback only.
-
-For report-only ownership evidence, explicitly set `attribution.enabled: true` and restart monitoring. Reports share observed idle-holder GPU time among verified numeric effective UIDs, with an unknown bucket for incomplete evidence. Defaults store no attribution rows. There are no per-user dollar charges or user labels in metrics. See [attribution, privacy and memory evidence](docs/attribution.md).
+Run `idlestop stop` to stop **monitoring**; it never stops the machine. `idlestop start --foreground` keeps the monitor attached. Config and SQLite state live in `$IDLESTOP_HOME`, default `~/.idlestop`. Every command supports `--home PATH`.
 
 ## How idle is detected
 
-- Sample GPU compute and memory-controller utilization every 10 seconds. Both must be at or below 5%; allocated VRAM alone does not establish work.
-- Every visible GPU must be idle. A busy GPU protects a partly idle machine.
-- A 60-second RX+TX average of at least 5 MB/s, a configured process regex, a pause, or the 20-minute startup grace protects the machine.
-- Qualify over a full 30-minute observed window: at least 95% idle samples, no continuous observed active stretch longer than 60 seconds. Current activity blocks an idle transition.
-- Missing data, inventory gaps, unreadable required process lists, network warm-up, and missed sampling intervals block qualification. Unknown never means idle.
+- Sample GPU compute and memory-controller utilization every **10 seconds**. Both must be **≤5%** on every assigned GPU. Allocated VRAM alone does not mean work is happening.
+- Qualify a full **30-minute observed window**, at least **95% idle**, with no continuous observed active stretch longer than **60 seconds**.
+- A **60-second network average ≥5 MB/s**, a configured process keep-alive regex, a pause, or the **20-minute startup grace** protects the machine. Grace and pause require a fresh window afterward.
+- Missing telemetry, incomplete inventory and collection gaps block action. A busy peer GPU protects the whole machine. Any current activity cancels a pending stop.
 
-Grace and pauses discard actionable history. An idle boot therefore first qualifies after about 50 minutes with defaults. Any activity after IDLE starts a fresh window. Ten-second instantaneous sampling can miss work entirely between observations; the spiky scenario is tested at multiple offsets and one-second cadence.
+An idle boot first qualifies after about 50 minutes with defaults. Ten-second samples can miss work between observations. Workload findings suggest possible memory holders, loading bottlenecks, short bursts and partly idle machines; they are hypotheses, not profiler results. [Detection, reports and operational details](docs/usage.md).
 
-## Local controls and state
+## Safety model
 
-Configuration lives in `$IDLESTOP_HOME/config.yaml`, default `~/.idlestop`. Every command supports `--home`: command-level > global > environment > default. See the [configuration reference](docs/configuration.md).
-
-For an isolated background mock trial:
+**Dry run is the default.** Enforcement requires your explicit choice and full assigned-GPU verification. It warns first, waits a **10-minute cancellation window**, runs your checkpoint hook, then rechecks current activity before the provider request. Hook failure aborts by default. Configured remote notifications are best-effort; failed delivery does not suspend the local countdown.
 
 ```sh
-idlestop init --yes --home /tmp/idlestop-demo
-idlestop start --mock training_then_forgotten --price 2 --home /tmp/idlestop-demo
-idlestop pause 2h --home /tmp/idlestop-demo
-idlestop resume --home /tmp/idlestop-demo
-idlestop stop --home /tmp/idlestop-demo
+idlestop pause 2h
+idlestop cancel
 ```
 
-`start --mock` uses real time and your selected home's config, including explicitly configured dry-run notifications. **`demo` always stays offline.** Controls are acknowledged at the next polling boundary: normally ten seconds, one second during a pending enforce flow, up to sixty during telemetry-error backoff when no hook cleanup is pending. Pauses persist; restart reapplies grace.
+Read [safety](docs/safety.md) and the [disposable RunPod checklist](docs/manual-runpod-check.md) before `idlestop start --enforce`. `idlestop test-stop` makes no provider mutation but **runs your real hook**. Default mode is stop; termination also requires `action.mode: terminate` and `--i-understand-terminate-deletes-data`. Stopping can discard ephemeral data and retain billable storage/IPs. An accepted request does not prove shutdown or ended billing. Cancellation cannot recall an already dispatched request.
 
-SQLite WAL stores minute machine/per-GPU summaries, cost snapshots, controls, notification attempts and action intents with daily retention. A crash-abandoned period ends at its last observed heartbeat, so downtime does not become waste. JSONL events have readable reasons; the append-only file needs operational rotation for long deployments. Full sampled command lines, provider credentials and endpoint values are not stored. Hook output is bounded and known secrets are redacted; arbitrary unrecognized secrets in user output cannot be guaranteed scrubbed. Container process names/users can be unavailable; enforcement independently verifies assigned GPU count or your full-machine declaration.
+RunPod, AWS EC2, GCP Compute Engine and operator-configured Generic commands are supported. Vast, MIG utilization, AMD/Intel GPUs, Windows and Kubernetes orchestration are not supported in this release. Partial GPU visibility blocks enforcement unless it exactly matches independently verified assigned inventory.
 
-**No telemetry.** Default local-only auto detection with no channels makes no HTTP calls. Explicit provider selection or opted-in metadata permits its discovery/auth/API traffic. Local-only auto doctor needs `--check-provider` for credential checks; notification tests need `--test-notification`. SDK/auth libraries run in transient helpers so they do not inflate resident monitor memory. Helper and combined memory can exceed 60 MB transiently and are reported separately under the approved budget interpretation.
+## Configuration and reports
 
-## Development and evidence
-
-Python 3.9–3.12 are tested. Linux is the production target; Mac development uses mock telemetry. NVML is primary; SMI fallback is selected only if NVML initialization fails. Mid-run errors retry conservatively. Unsupported MIG utilization remains unknown.
+See the [complete configuration reference](docs/configuration.md), [notifications](docs/notifications.md), [providers](docs/providers.md) and [cost definitions / JSON schema](docs/costs.md). Secrets are read from named environment variables, never stored in YAML. An existing config is never overwritten by `init`.
 
 ```sh
-python -m pip install -e '.[dev]'
-ruff check src tests scripts
-ruff format --check src tests scripts
-mypy --strict src/
-pytest --cov=idlestop --cov-report=term-missing
+idlestop report --today
+idlestop report --week
+idlestop report --all --json
 ```
 
-CI checks Python 3.9–3.12, individual detector/policy/cost coverage gates, packaging, and non-root containers with external runtime networking/capabilities disabled. Provider tests use mocked HTTP/auth, botocore Stubber and fake actions. A real Prometheus scraper uses only isolated loopback. Memory checks include diagnosis, attribution, the exporter, notifications and isolated SDK/auth; they are not fresh thirty-minute CPU measurements. The separate long-lived exporter adds memory; combined process footprints can exceed the monitor's 60 MB limit and are disclosed separately.
+Prices resolve from CLI → whole-machine config rate → sourced provider/GPU catalog → unknown. Reports preserve recorded historical rates; `report --price` is a labeled what-if. Waste counts observed qualified IDLE/WARNING time; dry-run savings begin after the cancel window; accepted-stop savings are forecasts capped at the recorded 12-hour default. All dollar amounts are **estimated**, not verified billing savings. Unknown cost stays unknown, with a separate priced subtotal.
 
-- [Phase 5 report](docs/reports/phase-5.md), [metrics](docs/exporter.md), [attribution](docs/attribution.md)
-- [Phase 4 report](docs/reports/phase-4.md) and [diagnosis](docs/diagnosis.md)
-- [Phase 3 report](docs/reports/phase-3.md)
-- [Safety](docs/safety.md), [providers](docs/providers.md), [RunPod acceptance](docs/manual-runpod-check.md)
-- [Phase 2 report](docs/reports/phase-2.md)
-- [Notification setup and live ntfy checklist](docs/notifications.md)
-- [Costs and report JSON](docs/costs.md)
-- [Phase 1 report](docs/reports/phase-1.md) and [GPU checklist](docs/manual-gpu-check.md)
-- [Decision log](DECISIONS.md), [approved plan](docs/phase-0-plan.md), [original specification](docs/build-spec.md)
+The [Prometheus exporter](docs/exporter.md) serves a stable read-only metrics API at `127.0.0.1:9877/metrics` in a separate foreground process. Its memory adds to the monitor's footprint. [Numeric effective-UID attribution](docs/attribution.md) is opt-in, report-only, keeps an unknown-owner bucket, and makes no per-user dollar charges. No user labels appear in metrics.
 
-[MIT License](LICENSE).
+## FAQ
+
+**How is this different from nvitop?** nvitop helps inspect GPU activity interactively. idlestop applies a conservative idle policy, records estimated costs, sends configured warnings and can stop the rented pod/VM after explicit setup.
+
+**How is this different from provider auto-shutdown?** Provider mechanisms vary. idlestop uses GPU utilization plus network/process keep-alives rather than a fixed runtime or notebook connection alone. It runs inside the rented machine; it cannot verify billing externally. Read the provider guide instead of assuming all providers have the same stop behavior.
+
+**Will it kill my training?** Active observed GPU work and keep-alives block stopping; unknown data also blocks it. Sampling cannot guarantee detection of every short workload or eliminate activity arriving after the last check. Start in dry run, verify inventory, use keep-alive rules/pause for special workloads, and validate a checkpoint hook before enabling enforcement.
+
+**Does it phone home?** No telemetry, ever. Local-only auto detection with no channels makes no HTTP calls. Explicit provider selection or opted-in metadata permits discovery/auth/API traffic; explicitly configured notifications send only to those channels. The offline demo makes no external calls.
+
+**Does stopping end every charge?** No. Storage/IP costs can continue, ephemeral data can be lost, and accepted requests may fail asynchronously. Reported savings are estimates. Back up data and verify provider-specific semantics.
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md), pick a [good first issue](https://github.com/MrMithun101/idlestop/labels/good%20first%20issue), and use the bug/feature templates. Tests mock cloud actions; CI checks Python 3.9–3.12, strict types, coverage, rootless containers and a real isolated Prometheus scrape. No credentials or real provider calls belong in CI.
+
+[Changelog](CHANGELOG.md) · [MIT license](LICENSE) · [Release procedure](docs/releasing.md) · [Decision log](DECISIONS.md)
