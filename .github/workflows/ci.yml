@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      # Official action references reviewed 2026-12-06:
+      # https://github.com/actions/checkout
+      # https://github.com/actions/setup-python
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e '.[dev]'
+      - run: ruff check src tests scripts
+      - run: ruff format --check src tests scripts
+      - run: mypy --strict src/
+      - run: python -m build
+
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.9', '3.10', '3.11', '3.12']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -e '.[dev]'
+      - run: pytest --cov=idlestop --cov-report=term-missing --cov-report=xml
+      - name: Core coverage gates
+        run: |
+          coverage report --include='src/idlestop/detector.py' --fail-under=85
+          coverage report --include='src/idlestop/policy.py' --fail-under=85
+      # https://github.com/actions/upload-artifact
+      - uses: actions/upload-artifact@v7
+        with:
+          name: coverage-${{ matrix.python }}
+          path: coverage.xml
+          if-no-files-found: error
+
+  rootless-container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -f tests/integration/Dockerfile -t idlestop-test .
+      - run: docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges idlestop-test
