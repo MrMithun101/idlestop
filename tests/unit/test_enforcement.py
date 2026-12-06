@@ -205,3 +205,50 @@ def test_inventory_change_during_preflight_blocks_dispatch_and_stays_failed(
     assert engine.state.value == "STOP_FAILED" and not provider.stops
     engine.close()
     db.close()
+
+
+def test_stopping_notification_gets_bounded_chance_without_blocking_controls(
+    tmp_path, fake_provider, inline_worker
+):
+    engine, clock, provider, db = setup(tmp_path, fake_provider, inline_worker)
+
+    class PendingSink:
+        def submit(self, *args):
+            pass
+
+    class Notifier:
+        name = "ntfy"
+
+    engine.dispatcher = PendingSink()
+    engine.notifiers = [Notifier()]
+    for step in (0, 600, 601, 602, 603, 612):
+        tick(engine, clock, step)
+    assert not provider.stops and engine.state.value == "STOPPING"
+    tick(engine, clock, 613)
+    assert provider.stops == [False]  # Outage is nonfatal after the bounded wait.
+    tick(engine, clock, 614)
+    assert engine.state.value == "STOPPED"
+    engine.close()
+    db.close()
+
+
+def test_cancel_while_waiting_for_stopping_notification_prevents_dispatch(
+    tmp_path, fake_provider, inline_worker
+):
+    engine, clock, provider, db = setup(tmp_path, fake_provider, inline_worker)
+
+    class PendingSink:
+        def submit(self, *args):
+            pass
+
+    class Notifier:
+        name = "ntfy"
+
+    engine.dispatcher = PendingSink()
+    engine.notifiers = [Notifier()]
+    for step in (0, 600, 601, 602, 603):
+        tick(engine, clock, step)
+    tick(engine, clock, 604, cancelled=True)
+    assert not provider.stops and engine.state.value == "ACTIVE"
+    engine.close()
+    db.close()

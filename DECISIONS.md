@@ -372,6 +372,8 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 **Trade-off:** RunPod has no documented stop dry-run/permission-test endpoint: `stop(dry=True)` does GET only and explicitly cannot prove mutation permission. The [environment-variable reference](https://docs.runpod.io/pods/templates/environment-variables) verifies the pod ID and pod-scoped API key. [Pod lifecycle documentation](https://docs.runpod.io/pods/manage-pods) and the schema distinguish preserved billable storage from irreversible pod termination. Live behavior remains a manual acceptance check.
 **Interview one-liner:** "I verified the current API rather than copying an obsolete stop endpoint, and a noop check never sends a stop mutation."
 
+**Storage clarification:** The [storage reference](https://docs.runpod.io/pods/storage/types), checked 2026-12-06, says container disk is cleared on stop, volume disk survives until pod deletion, and network volumes persist independently. The API schema's broad “keeping its disk” description must not be read as preserving the entire container filesystem. Keep checkpoints and monitor state on verified persistent storage and back up important data.
+
 ## D-037: EC2 uses local IMDSv2 identity and an actual DryRun permission check
 
 **Date:** 2026-12-06  **Phase:** 3  **Status:** Implemented from verified official documentation
@@ -423,6 +425,8 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 **Why:** Distinct state changes must remain communicable without repeated idle spam.
 **Trade-off:** A short flow can send several different messages on a channel. Repeated episodes still respect that kind's cooldown; local warning/countdown does not depend on successful remote delivery, as already approved in D-021.
 **Interview one-liner:** "A warning must not silence the message telling you the stop was cancelled."
+
+**Delivery opportunity:** Before dispatch, the monitor gives the stopping notification up to ten seconds to finish an attempt while continuing fresh samples and controls. Failures or timeout remain nonfatal under D-021. A final post-acceptance notification can still be lost if the provider shuts the process down immediately; no local tool can guarantee delivery after losing its own power.
 
 ## D-042: Attribute capped stop estimates to the acceptance date
 

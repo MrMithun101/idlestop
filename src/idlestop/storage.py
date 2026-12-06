@@ -339,6 +339,18 @@ class Storage:
                 ("sent" if success else "failed", detail, attempt_id),
             )
 
+    def notifications_finished(self, attempts: tuple[int, ...]) -> bool:
+        return all(
+            (
+                row := self.connection.execute(
+                    "SELECT status FROM notification_attempts WHERE id=?", (attempt,)
+                ).fetchone()
+            )
+            is not None
+            and row[0] != "pending"
+            for attempt in attempts
+        )
+
     def interrupt_notifications(self) -> None:
         with self.connection:
             self.connection.execute(

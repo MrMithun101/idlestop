@@ -116,6 +116,8 @@ class Enforcement:
         self.hook: Command | None = None
         self.period_id: int | None = None
         self.action_id: int | None = None
+        self.notice_ids: tuple[int, ...] = ()
+        self.notice_deadline: float | None = None
         self.quote: PriceQuote | None = None
         self.reset_required = False
         self.blocked_reason = "initial_provider_check_pending"
@@ -125,21 +127,24 @@ class Enforcement:
     def state(self) -> State:
         return self.policy.state
 
-    def _notify(self, kind: str, detail: str) -> None:
+    def _notify(self, kind: str, detail: str) -> tuple[int, ...]:
         if self.dispatcher is None or self.period_id is None or self.quote is None:
-            return
+            return ()
         rate = self.quote.hourly
         lead = "Price unknown" if rate is None else f"${usd(rate)}/h estimated"
         if kind == "stopping" and rate is not None:
             value = usd(dollars(self.config.savings_cap_hours * 3600, rate))
             lead = f"~${value} estimated capped savings"
         message = f"{lead} | idlestop {kind}: {self.provider.describe()}. {detail}"
+        attempts = []
         for notifier in self.notifiers:
             attempt = self.db.claim_notification(
                 self.period_id, notifier.name, self.clock.time(), self.config.notify.cooldown, kind
             )
             if attempt is not None:
                 self.dispatcher.submit(attempt, notifier, message)
+                attempts.append(attempt)
+        return tuple(attempts)
 
     def _emit(self, event: Transition | None, quote: PriceQuote) -> None:
         if event is None:
@@ -161,6 +166,8 @@ class Enforcement:
             self.quote = quote
             self.hook_finished_at = None
             self.prepared_at = None
+            self.notice_ids = ()
+            self.notice_deadline = None
             self._notify(
                 "warning",
                 f"GPU idle {event.idle_minutes:.1f} min. "
@@ -358,6 +365,19 @@ class Enforcement:
             return
         if now <= self.prepared_at or not guarded.current_idle or cancelled:
             return
+        if self.notice_deadline is None:
+            self.notice_ids = self._notify(
+                "stopping", "Preparing dispatch after warning/hook; shutdown unconfirmed."
+            )
+            self.notice_deadline = now + 10
+        if self.notice_ids and not self.db.notifications_finished(self.notice_ids):
+            if now < self.notice_deadline:
+                return
+            self.db.record_message(
+                wall,
+                self.state.value,
+                "Stopping notification still pending after bounded wait; delivery is best-effort",
+            )
         # A control can arrive while the GPU sample is being collected or a
         # preflight result is being processed. Drain controls once more here.
         controls = self.db.controls(self.clock.time(), self.clock.monotonic())
@@ -383,9 +403,6 @@ class Enforcement:
                 self.state.value,
                 f"Dispatching {self.config.action.mode} attempt {self.policy.attempts}; "
                 "fresh telemetry/controls checked",
-            )
-            self._notify(
-                "stopping", "Dispatching after warning and safety checks; shutdown unconfirmed."
             )
             final = self.db.controls(self.clock.time(), self.clock.monotonic())
             if (
