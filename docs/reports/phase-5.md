@@ -178,3 +178,7 @@ Historical long-duration CPU/RSS results remain in the [Phase 1 report](phase-1.
 - Phase 6 release, trusted publishing, release docs/GIF and issue creation have not started. No PyPI/TestPyPI upload occurred.
 
 All Phase 5 product choices are resolved. **Work stops here before Phase 6 until you approve the next phase.**
+
+## Approval record
+
+Mithun approved Phase 5 and authorized Phase 6 in chat on 2026-12-06, with small, frequent commits and a Phase Report before any Phase 7 work.

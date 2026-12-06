@@ -597,3 +597,22 @@ Implementation note: the window/cadence cross-field constraint retains the exact
 **Trade-off:** The explicit foreground exporter is an additional long-lived process; its RSS and the combined footprint are disclosed separately from the monitor's budget. The server bounds requests to four concurrent connections, two-second socket timeouts, short SQLite reads and no reverse DNS. Stopped/stale/unknown status emits UNKNOWN and omits GPU load; cumulative counters remain available. Default freshness is max(60 seconds, three recorded sample intervals), overrideable by positive `--stale-after`. Missing/corrupt/unsupported data returns categorical 503, never a scrape-triggered migration or fake zero. This basic server belongs on loopback or a trusted restricted network, not the public internet.
 **Sources checked 2026-12-06:** [official release](https://github.com/prometheus/prometheus/releases/tag/v3.16.0), [official Docker installation](https://prometheus.io/docs/prometheus/latest/installation/), [text exposition](https://prometheus.io/docs/instrumenting/exposition_formats/), [promtool](https://prometheus.io/docs/prometheus/latest/command-line/promtool/), [instant-query API](https://prometheus.io/docs/prometheus/latest/querying/api/#instant-queries), [Python HTTP server](https://docs.python.org/3/library/http.server.html).
 **Interview one-liner:** "I proved an actual Prometheus can scrape and query it, while keeping the endpoint a bounded reader rather than another actor in the monitor."
+
+## D-058: Prepare 0.1.0 with TestPyPI acceptance before stopping
+**Date:** 2026-12-06  **Phase:** 6
+**Context:** Mithun approved Phase 5 and authorized the release phase. The GitHub repository remains private, while an uploaded TestPyPI package is publicly downloadable.
+**Options:** (a) prepare the release and configure a TestPyPI trusted publisher with the owner's help (b) prepare files but leave upload acceptance pending.
+**Decision:** Mithun chose (a). Build version 0.1.0, stranger-facing documentation, a reproducible GIF, trusted publishing and four bounded starter tickets. Provide exact publisher settings; the owner configures the TestPyPI account. Stop with a Phase Report before Phase 7.
+**Why:** TestPyPI proves the public package installation path without silently making a production PyPI release or changing repository visibility.
+**Trade-off:** Trusted publishing needs one account-side registration that repository access cannot supply. Pending live GPU, RunPod and notification checks remain explicit.
+**Sources:** [TestPyPI guide](https://packaging.python.org/en/latest/guides/using-testpypi/), [pending trusted publishers](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/).
+**Interview one-liner:** "I kept the private repository private and treated the public test package as a separate, verifiable release step."
+
+## D-059: Four small, verifiable contributor tickets
+**Date:** 2026-12-06  **Phase:** 6
+**Context:** The specification requests three to five real good-first-issue tickets.
+**Options:** (a) four bounded examples/documentation/scenario improvements (b) include a new provider adapter with API research and safety tests.
+**Decision:** Mithun chose (a): an optional systemd example, an additional scenario, log rotation guidance, and a Prometheus example. Create actual GitHub issues with clear scope and acceptance checks.
+**Why:** These are useful contributions a newcomer can review without cloud credentials or implementing destructive provider operations.
+**Trade-off:** Vast and other adapters remain separate future work, not starter-sized promises or Phase 6 implementation.
+**Interview one-liner:** "Good first issues should have a small scope and an observable finish line."
