@@ -630,7 +630,7 @@ def demo(
             result = detector.update(
                 batch, clock.monotonic(), paused=clock.monotonic() < paused_until
             )
-            window = diagnoser.update(batch, clock.monotonic(), quote)
+            window = diagnoser.update(batch, clock.monotonic(), quote, inventory_verified=True)
             if window is not None:
                 diagnosis_records.append(("offline-demo", window, quote.to_dict()))
             transition = policy.update(result, clock.time())

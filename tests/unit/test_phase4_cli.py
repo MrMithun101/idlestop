@@ -42,6 +42,7 @@ def test_text_and_json_report_show_historical_findings_without_collecting_live_d
         start=100,
         end=400,
         gpu_count=2,
+        assigned_inventory_verified=True,
         rules={},
         gpus=[
             GpuEvidence(

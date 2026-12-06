@@ -360,7 +360,17 @@ class Daemon:
                 diagnostic_batch = batch
                 if process_cpu is not None:
                     diagnostic_batch = replace(batch, gpus=process_cpu.collect(batch.gpus, tick))
-                window = diagnoser.update(diagnostic_batch, tick, price)
+                diagnosis_inventory = isinstance(backend, MockBackend) or (
+                    (engine is None or engine.check.success)
+                    and inventory_check(
+                        [g.uuid for g in batch.gpus],
+                        engine.check.gpu_count if engine else None,
+                        self.config.action.full_machine_gpu_uuids,
+                    )[0]
+                )
+                window = diagnoser.update(
+                    diagnostic_batch, tick, price, inventory_verified=diagnosis_inventory
+                )
                 if window is not None and diagnoser.completed_quote is not None:
                     database.record_diagnosis(diagnosis_session, window, diagnoser.completed_quote)
                 today = build_report(database, "today", now=wall, include_findings=False)

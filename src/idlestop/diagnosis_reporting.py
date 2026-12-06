@@ -30,9 +30,11 @@ class _Summary:
     max_memory: int = 0
     allocated: Decimal = ZERO
     unpriced_partial: float = 0
+    unverified_partial: float = 0
     clipped: bool = False
     quotes: dict[str, dict[str, object]] = field(default_factory=dict)
     rules: dict[str, dict[str, float | int | bool]] = field(default_factory=dict)
+    allocations: dict[str, dict[str, object]] = field(default_factory=dict)
 
     def render(self, what_if: bool) -> dict[str, object]:
         f = self.finding
@@ -53,7 +55,9 @@ class _Summary:
         idle_percent = 100 * self.idle / self.observed if self.observed else 0
         mean_gpu = self.util / self.observed if self.observed else 0
         mean_cpu = self.cpu_total / self.cpu_known if self.cpu_known else None
-        allocated = None if self.unpriced_partial else usd(self.allocated)
+        allocated = (
+            None if self.unpriced_partial or self.unverified_partial else usd(self.allocated)
+        )
         prefix = f"GPU {f.gpu_index}: "
         if f.kind == "memory_holding":
             message = prefix + (
@@ -89,7 +93,11 @@ class _Summary:
             )
         else:
             cost = (
-                "Unpriced allocation" if allocated is None else f"${allocated} estimated allocation"
+                "Allocation unavailable: assigned GPU inventory unverified"
+                if self.unverified_partial
+                else "Unpriced allocation"
+                if allocated is None
+                else f"${allocated} estimated allocation"
             )
             message = (
                 f"{cost} | GPU {f.gpu_index} idle {idle_percent:.1f}% of observed time; "
@@ -128,6 +136,8 @@ class _Summary:
             if f.kind == "partial_gpu"
             else None,
             "unpriced_partial_idle_seconds": self.unpriced_partial,
+            "unverified_inventory_partial_idle_seconds": self.unverified_partial,
+            "allocation_snapshots": list(self.allocations.values()),
             "allocation_basis": (
                 "recorded whole-machine rate / recorded GPU count; idle alongside busy peer"
             )
@@ -192,8 +202,17 @@ def summarize_diagnoses(
                 summary.max_memory = max(summary.max_memory, owner.max_memory_mb)
             if f.kind == "partial_gpu":
                 seconds = gpu.partial_idle_seconds * fraction
+                allocation: dict[str, object] = {
+                    "gpu_count": window.gpu_count,
+                    "assigned_inventory_verified": window.assigned_inventory_verified,
+                    "applied_whole_machine_hourly_usd": None if rate is None else str(rate),
+                    "historical_price_quote": quote,
+                }
+                summary.allocations[json.dumps(allocation, sort_keys=True)] = allocation
                 allocated = dollars(seconds, per_gpu_rate)
-                if allocated is None:
+                if not window.assigned_inventory_verified:
+                    summary.unverified_partial += seconds
+                elif allocated is None:
                     summary.unpriced_partial += seconds
                 else:
                     summary.allocated += allocated
@@ -210,6 +229,8 @@ def summarize_diagnoses(
             "clipped evidence is approximate and rules used the full window.",
             "Partial-GPU dollars are a separate equal-share allocation, "
             "never added to machine waste or savings.",
+            "Partial-GPU dollars require verified assigned inventory as well as a price; "
+            "unverified containers retain time findings only. A price override cannot bypass this.",
             "Historical findings retain only PID, fixed program category and numeric evidence, "
             "never argv or usernames.",
         ],

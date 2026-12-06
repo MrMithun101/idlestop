@@ -521,3 +521,13 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 **Why:** Preserve useful boundary evidence while admitting the resolution of the stored data.
 **Trade-off:** A finding can rely on evidence just outside the selected report range. JSON exposes original boundaries and `range_clipping_approximate`; text explains this. Additive findings fields extend report JSON schema 2 with diagnosis schema 1. Separate `diagnosis_reporting.py` keeps range/allocation aggregation apart from pure heuristics and avoids a storage import cycle. The daemon's per-sample cost query explicitly skips historical diagnosis aggregation, so report history does not slow its enforcement loop.
 **Interview one-liner:** "A five-minute summary cannot tell me the exact second an event happened, so boundary reports show the approximation rather than fake precision."
+
+## D-051: Verify the assigned inventory before allocating whole-machine dollars
+
+**Date:** 2026-12-06  **Phase:** 4  **Status:** Confirmed by Mithun
+**Context:** A container may expose fewer GPUs than the machine covered by a whole-machine price. Dividing that price by the visible count could overstate each idle GPU's share.
+**Options:** (a) show partial-idle time but withhold dollars until assigned inventory is verified (b) allocate across visible GPUs with an assumption label.
+**Decision:** Mithun selected (a). A current successful enforcement provider check with matching count, or an independently configured full-machine UUID declaration, can verify the divisor. A known count conflict still blocks allocation. Mock/demo scenarios explicitly declare their complete synthetic inventory. Diagnosis makes no additional cloud calls for this purpose. An inventory-verification change restarts its pending evidence window. Price overrides cannot bypass this gate, even at an explicit zero rate.
+**Why:** A known hourly price does not make an unknown GPU divisor trustworthy.
+**Trade-off:** Ordinary dry-run containers can get useful time findings without a dollar allocation. JSON distinguishes unverified-inventory time from verified-but-unpriced time, retains allocation/count/verification snapshots, and exposes only the verified priced subtotal when evidence is mixed.
+**Interview one-liner:** "Before dividing a whole-machine bill among GPUs, I need to know that I can actually see the whole assignment."

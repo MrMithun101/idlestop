@@ -12,6 +12,7 @@ def partial(start=0, duration=300):
         start=start,
         end=start + duration,
         gpu_count=2,
+        assigned_inventory_verified=True,
         rules={"window": 300},
         gpus=[
             GpuEvidence(
@@ -140,3 +141,15 @@ def test_no_findings_and_daemon_cost_path_does_not_query_diagnosis(tmp_path, mon
     result = build_report(db, "all", now=1000, include_findings=False)
     assert "findings" not in result and result["estimated_waste_dollars"] == "0.00"
     db.close()
+
+
+def test_unverified_inventory_withholds_dollars_even_under_what_if():
+    window = partial()
+    window.assigned_inventory_verified = False
+    records = [("s", window, PriceQuote(amount(2), "none", "known rate").to_dict())]
+    for override in (None, amount(9), amount(0)):
+        finding = summarize_diagnoses(records, 0, 300, override)["findings"][0]
+        assert finding["estimated_allocated_idle_dollars"] is None
+        assert finding["unverified_inventory_partial_idle_seconds"] == 300
+        assert "inventory unverified" in finding["finding"]
+        assert not finding["allocation_snapshots"][0]["assigned_inventory_verified"]

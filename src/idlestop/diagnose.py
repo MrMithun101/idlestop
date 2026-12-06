@@ -58,6 +58,7 @@ class DiagnosisWindow(StrictModel):
     start: float = Field(ge=0)
     end: float = Field(ge=0)
     gpu_count: int = Field(gt=0, le=64)
+    assigned_inventory_verified: bool = False
     gpus: list[GpuEvidence] = Field(max_length=64)
     findings: list[Finding] = Field(default_factory=list)
     rules: dict[str, float | int | bool]
@@ -133,8 +134,11 @@ class Diagnoser:
         self.gpus: dict[str, _GpuAccumulator] = {}
         self.quote: PriceQuote | None = None
         self.completed_quote: PriceQuote | None = None
+        self.inventory_verified = False
 
-    def _reset(self, batch: SampleBatch, tick: float, quote: PriceQuote) -> None:
+    def _reset(
+        self, batch: SampleBatch, tick: float, quote: PriceQuote, inventory_verified: bool
+    ) -> None:
         self.start_tick, self.start_wall = tick, batch.ts
         self.previous = None
         self.gpus = {
@@ -143,6 +147,7 @@ class Diagnoser:
             if g.index >= 0
         }
         self.quote = quote
+        self.inventory_verified = inventory_verified
 
     @staticmethod
     def _valid(batch: SampleBatch) -> bool:
@@ -162,7 +167,14 @@ class Diagnoser:
             )
         )
 
-    def update(self, batch: SampleBatch, tick: float, quote: PriceQuote) -> DiagnosisWindow | None:
+    def update(
+        self,
+        batch: SampleBatch,
+        tick: float,
+        quote: PriceQuote,
+        *,
+        inventory_verified: bool = False,
+    ) -> DiagnosisWindow | None:
         if not self.config.diagnosis.enabled:
             return None
         if not math.isfinite(tick) or not math.isfinite(batch.ts) or batch.ts < 0:
@@ -171,19 +183,20 @@ class Diagnoser:
             self.gpus.clear()
             return None
         if not self.gpus or self.start_tick is None:
-            self._reset(batch, tick, quote)
+            self._reset(batch, tick, quote, inventory_verified)
         assert self.start_tick is not None
         previous = self.previous
         if (
             {g.uuid: g.index for g in batch.gpus}
             != {uuid: a.evidence.index for uuid, a in self.gpus.items()}
             or self.quote != quote
+            or self.inventory_verified != inventory_verified
             or (
                 previous
                 and (tick <= previous[0] or abs(batch.ts - previous[1].ts - tick + previous[0]) > 5)
             )
         ):
-            self._reset(batch, tick, quote)
+            self._reset(batch, tick, quote, inventory_verified)
             previous = None
         result = None
         boundary = self.start_tick + self.config.diagnosis.window
@@ -205,7 +218,7 @@ class Diagnoser:
             # duration as observations, and never carry a burst across a window.
             new_tick = boundary if contiguous else tick
             new_wall = batch.ts - (tick - new_tick)
-            self._reset(batch, new_tick, quote)
+            self._reset(batch, new_tick, quote, inventory_verified)
             self.start_wall = new_wall
             if contiguous and tick > boundary:
                 self._consume(batch, tick - boundary)
@@ -295,6 +308,7 @@ class Diagnoser:
             start=self.start_wall,
             end=self.start_wall + duration,
             gpu_count=max(1, len(gpus)),
+            assigned_inventory_verified=self.inventory_verified,
             gpus=gpus,
             findings=[f for g in gpus for f in evaluate(g, duration, self.config)],
             rules=self.config.diagnosis.model_dump(),

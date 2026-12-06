@@ -200,3 +200,27 @@ def test_cycle_counts_require_bracketed_short_bursts_and_unknown_breaks(batch):
 def test_diagnosis_config_validation(data):
     with pytest.raises(ValidationError):
         Config.model_validate(data)
+
+
+def test_fractional_window_boundary_split_and_verification_change_reset(batch):
+    config = Config.model_validate({"detection": {"sample_interval": "7s"}})
+    engine, windows = run_window(batch, config=config, end=315, step=7)
+    assert windows[0].gpus[0].observed_seconds == 300
+    assert engine.gpus["GPU-0"].evidence.observed_seconds == 15
+    quote = PriceQuote(amount(2), "none", "synthetic test")
+    assert engine.update(batch(322), 322, quote, inventory_verified=True) is None
+    assert engine.start_tick == 322 and engine.inventory_verified
+
+
+def test_owner_bound_invalid_values_and_duplicate_membership(batch):
+    def many(b):
+        p = GpuProcess(123, None, None, 20480, float("nan"), None, "PRIVATE")
+        owners = [replace(p, pid=n) for n in range(1, 130)]
+        owners += [owners[0], replace(p, pid=0), replace(p, start_time_ticks=-1)]
+        return replace(b, gpus=[replace(b.gpus[0], processes=owners)])
+
+    _, windows = run_window(batch, modify=many)
+    gpu = windows[0].gpus[0]
+    assert len(gpu.processes) == 128 and gpu.processes_truncated and not windows[0].findings
+    assert all(p.cpu_known_seconds == 0 and p.program is None for p in gpu.processes)
+    assert all(p.present_seconds == 300 for p in gpu.processes)
