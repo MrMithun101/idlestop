@@ -542,6 +542,12 @@ class Storage:
         result: dict[str, object] = json.loads(row[0])
         return result
 
+    def mark_monitor_stopped(self) -> None:
+        status = self.read_status()
+        if status is not None:
+            status["monitor_running"] = False
+            self.write_status(status)
+
     def request(
         self, command: Literal["pause", "resume", "cancel"], ts: float, duration: float = 0
     ) -> int:

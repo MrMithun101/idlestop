@@ -377,6 +377,8 @@ class Daemon:
                 status: dict[str, object] = {
                     "pid": os.getpid(),
                     "ts": wall,
+                    "monitor_running": True,
+                    "sample_interval": self.config.detection.sample_interval,
                     "mode": mode,
                     "state": state,
                     "backend": type(backend).__name__,
@@ -447,6 +449,7 @@ class Daemon:
                             self._drain_notifications(database, dispatcher, state)
                         database.interrupt_notifications()
                         database.finish_idle(self.clock.time())
+                        database.mark_monitor_stopped()
                         database.record_message(
                             self.clock.time(),
                             state,
