@@ -120,13 +120,6 @@ def stop_daemon(home: Path) -> bool:
     return True
 
 
-def validate_dry_run(config: Config, enforce: bool = False) -> None:
-    if enforce or config.enforce or config.action.mode == "terminate":
-        raise ValueError(
-            "Enforce/terminate is unavailable in Phase 2. Set enforce: false and mode: stop."
-        )
-
-
 def validate_start(
     config: Config, enforce: bool = False, terminate_ack: bool = False, mock: str | None = None
 ) -> bool:

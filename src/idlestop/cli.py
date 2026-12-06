@@ -1,4 +1,4 @@
-"""Dry-run monitoring, cost reports, and explicitly configured notifications."""
+"""Dry-run defaults, explicit enforcement, cost reports and setup checks."""
 
 from __future__ import annotations
 
@@ -30,20 +30,23 @@ from idlestop.cost import (
     usd,
     would_have_saved_seconds,
 )
-from idlestop.daemon import Daemon, running_pid, spawn, stop_daemon, validate_dry_run
+from idlestop.daemon import Daemon, running_pid, spawn, stop_daemon, validate_start
 from idlestop.detector import Detector
+from idlestop.enforcement import close_provider
 from idlestop.gpu.base import BackendUnavailable
 from idlestop.gpu.mock import MockBackend, load_scenario
 from idlestop.gpu.select import real_backend
 from idlestop.notify.base import configured
 from idlestop.policy import DryRunPolicy
+from idlestop.providers.base import NoProvider, ProviderError
+from idlestop.providers.select import inventory_check, select_provider
 from idlestop.reporting import build_report
 from idlestop.storage import Storage
 
 app = typer.Typer(
     no_args_is_help=True,
     pretty_exceptions_enable=False,
-    help="Estimate idle GPU waste in DRY RUN. No telemetry; no machine stop in Phase 2.",
+    help="Estimate idle GPU waste. DRY RUN by default; explicit enforcement can stop the machine.",
 )
 console = Console()
 
@@ -122,6 +125,7 @@ def initialize(
     slack_webhook_env: Optional[str] = typer.Option(None, "--slack-webhook-env"),
     discord_webhook_env: Optional[str] = typer.Option(None, "--discord-webhook-env"),
     ntfy_base_url: str = typer.Option("https://ntfy.sh", "--ntfy-base-url"),
+    pre_stop_hook: Optional[str] = typer.Option(None, "--pre-stop-hook"),
 ) -> None:
     """Create dry-run config and send a test to each explicitly selected channel."""
     directory = _home(ctx, home)
@@ -137,6 +141,7 @@ def initialize(
     data = config.model_dump()
     data["provider"] = provider or config.provider
     data["price_per_hour"] = _validated_price(price)
+    data["action"] = {**config.action.model_dump(), "pre_stop_hook": pre_stop_hook}
     data["notify"] = {
         "ntfy_topic_env": ntfy_topic_env,
         "slack_webhook_env": slack_webhook_env,
@@ -207,6 +212,13 @@ def initialize(
                     )
                 except ValidationError:
                     _fail("Use an environment-variable name, never its secret value.")
+    if not yes and pre_stop_hook is None:
+        hook = typer.prompt(
+            "Pre-stop shell hook (blank = none; runs in test-stop/enforce, never dry run)",
+            default="",
+            show_default=False,
+        )
+        config.action.pre_stop_hook = hook or None
     try:
         save_config(directory, config)
     except FileExistsError:
@@ -223,7 +235,10 @@ def initialize(
             "doctor --test-notification.",
             1,
         )
-    console.print("Provider APIs and enforcement remain unavailable in Phase 2.")
+    console.print(
+        "Dry run executes no hook or provider mutation. "
+        "Review doctor/test-stop and safety.md before explicitly enabling enforce."
+    )
 
 
 @app.command()
@@ -245,17 +260,28 @@ def start(
     config = _config(directory)
     _validated_price(price)
     try:
-        validate_dry_run(config, enforce or terminate_ack)
+        enabled = validate_start(config, enforce, terminate_ack, mock)
         if mock:
             load_scenario(mock)
     except ValueError as error:
         _fail(str(error))
     if running_pid(directory) is not None:
         _fail("Daemon already running for this home.")
-    console.print("DRY RUN — no machine will be stopped.")
+    console.print(
+        f"ENFORCING — {config.action.mode} is enabled after warning and safety checks."
+        if enabled
+        else "DRY RUN — no machine will be stopped."
+    )
     if foreground:
         try:
-            Daemon(directory, config, mock=mock, price=price).run()
+            Daemon(
+                directory,
+                config,
+                mock=mock,
+                price=price,
+                enforce=enabled,
+                terminate_ack=terminate_ack,
+            ).run()
         except (OSError, RuntimeError, ValueError, sqlite3.Error) as error:
             _fail(
                 f"Daemon could not run ({type(error).__name__}); check doctor and permissions.",
@@ -263,7 +289,7 @@ def start(
             )
         return
     try:
-        process = spawn(directory, mock, price)
+        process = spawn(directory, mock, price, enforce=enabled, terminate_ack=terminate_ack)
         deadline = time.monotonic() + 10
         while time.monotonic() < deadline:
             if process.poll() is not None:
@@ -335,15 +361,18 @@ def status(
     if json_output:
         console.print_json(data=payload)
         return
-    console.print(f"DRY RUN | {payload['state']} | pid {pid} | {payload['backend']}")
-    console.print(f"Provider setting: {payload['provider']} (no provider API calls in Phase 2)")
+    console.print(f"{payload['mode']} | {payload['state']} | pid {pid} | {payload['backend']}")
+    console.print(
+        f"Provider: {payload.get('provider_description', payload['provider'])}", markup=False
+    )
     console.print(str(payload["reason"]), markup=False)
     console.print(
         f"Idle qualification: {payload['idle_minutes']} min; "
         f"sample age: {payload['sample_age_seconds']:.1f}s"
     )
     console.print(
-        f"Seconds until idle window: {payload['seconds_until_idle']}; no warning/stop is scheduled."
+        f"Seconds until idle window: {payload['seconds_until_idle']}; "
+        f"seconds until stop-flow eligibility: {payload.get('seconds_until_stop')}"
     )
     console.print(f"Pause until (Unix seconds): {payload['pause_until']}")
     price = payload.get("price_per_hour")
@@ -401,8 +430,11 @@ def report_command(
         else "Dollar total unknown: some idle time has no price."
     )
     console.print(f"Qualified idle: {result['idle_hours']:.4f} hours ({result['period']}).")
+    saved = result["estimated_saved_dollars"]
     console.print(
-        f"Estimated saved: ${result['estimated_saved_dollars']} (no enforcement in Phase 2)."
+        f"Estimated saved: ${saved} (accepted-request forecast; shutdown/billing unconfirmed)."
+        if saved is not None
+        else "Saved estimate unknown: an accepted request has no price."
     )
     potential = result["estimated_would_have_saved_dollars"]
     console.print(
@@ -433,7 +465,9 @@ def _control(ctx: typer.Context, home: Optional[Path], command: str, duration: f
         if command == "pause":
             request_id = database.request("pause", time.time(), duration)
         else:
-            request_id = database.request("resume", time.time())
+            request_id = database.request(
+                "cancel" if command == "cancel" else "resume", time.time()
+            )
     finally:
         database.close()
     console.print(
@@ -458,6 +492,12 @@ def pause(
 def resume(ctx: typer.Context, home: Optional[Path] = typer.Option(None, "--home")) -> None:
     """End a pause and start a fresh idle qualification window."""
     _control(ctx, home, "resume")
+
+
+@app.command()
+def cancel(ctx: typer.Context, home: Optional[Path] = typer.Option(None, "--home")) -> None:
+    """Cancel pending warning/hook/retry work and require fresh idle qualification."""
+    _control(ctx, home, "cancel")
 
 
 @app.command()
@@ -619,24 +659,25 @@ def doctor(
     home: Optional[Path] = typer.Option(None, "--home"),
     mock: Optional[str] = typer.Option(None, "--mock"),
     test_notification: bool = typer.Option(False, "--test-notification"),
+    check_provider: bool = typer.Option(False, "--check-provider"),
 ) -> None:
-    """Check local setup; test configured notifications only with an explicit flag."""
+    """Check GPUs/provider setup; notifications require --test-notification."""
     directory = _home(ctx, home)
     config = _config(directory)
     console.print("[green]✓[/green] Configuration valid")
     failed = False
-    try:
-        validate_dry_run(config)
-        console.print("[green]✓[/green] DRY RUN; no enforce-capable adapter installed")
-    except ValueError:
-        console.print("[red]✗[/red] Enforce/terminate requested; unavailable in Phase 2")
-        failed = True
+    console.print("Configured mode: " + ("ENFORCING" if config.enforce else "DRY RUN"))
+    console.print(
+        f"Action: {config.action.mode}; terminate still requires acknowledgement at start."
+    )
     backend = None
     names: list[str] = []
+    uuids: list[str] = []
     try:
         backend = MockBackend(load_scenario(mock), FakeClock()) if mock else real_backend()
         reading = backend.sample(time.time())
         names = [g.name for g in reading.samples] if not reading.errors else []
+        uuids = [g.uuid for g in reading.samples] if not reading.errors else []
         if reading.errors or not reading.samples:
             failed = True
             console.print("[red]✗[/red] GPU telemetry incomplete; unknown = active")
@@ -660,8 +701,39 @@ def doctor(
         "Container caveat: visible devices/PIDs may be only part of the physical host; "
         "full host coverage is unverified."
     )
+    provider_checked = False
+    try:
+        selected_provider = NoProvider() if mock else select_provider(config)
+        console.print(f"Provider: {selected_provider.describe()}", markup=False)
+        do_check = not mock and (check_provider or config.provider not in ("auto", "none"))
+        if do_check:
+            provider_checked = True
+            check = selected_provider.check_credentials()
+            console.print(f"Provider credential/action check: {check.detail}", markup=False)
+            if not check.success:
+                failed = True
+            coverage, reason = inventory_check(
+                uuids, check.gpu_count, config.action.full_machine_gpu_uuids
+            )
+            console.print(f"Full assigned GPU inventory: {reason}", markup=False)
+            failed = failed or (config.enforce and not coverage)
+            for warning in check.warnings:
+                console.print(warning, markup=False)
+        else:
+            console.print(
+                "Provider mutation permission is unverified. Explicit provider config or "
+                "--check-provider enables credential checks; mock never does."
+            )
+            if config.enforce and selected_provider.name == "none":
+                failed = True
+        close_provider(selected_provider)
+    except ProviderError as error:
+        console.print(f"Provider check failed: {error.detail}", markup=False)
+        failed = True
     console.print(
-        f"Provider setting: {config.provider}; provider detection/credentials are deferred."
+        "Safety hook configured; only test-stop/enforce executes it."
+        if config.action.pre_stop_hook
+        else "No safety hook configured."
     )
     if test_notification:
         quote = PriceCatalog.bundled().resolve(
@@ -669,7 +741,14 @@ def doctor(
         )
         failed = not _test_notifications(config, quote) or failed
     else:
-        console.print("No network calls. Add --test-notification to test configured channels.")
+        if mock or (
+            not provider_checked
+            and config.provider in ("auto", "none")
+            and not config.providers.allow_metadata_detection
+        ):
+            console.print("No network calls. Add --test-notification to test configured channels.")
+        else:
+            console.print("No notification test sent; add --test-notification to test channels.")
     console.print(
         "Daemon running." if running_pid(directory) else "Daemon not running (start it to monitor)."
     )

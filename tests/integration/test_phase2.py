@@ -144,7 +144,7 @@ def test_init_wizard_sends_mocked_ntfy_test_without_storing_topic(
     monkeypatch.setenv("TEST_NTFY_TOPIC", TOPIC)
     route = respx_mock.post(f"https://ntfy.sh/{TOPIC}").respond(200)
     result = runner.invoke(
-        app, ["init", "--home", str(tmp_path)], input="2.50\nntfy\nTEST_NTFY_TOPIC\n"
+        app, ["init", "--home", str(tmp_path)], input="2.50\nntfy\nTEST_NTFY_TOPIC\n\n"
     )
     assert result.exit_code == 0, result.exception
     assert route.called and "$2.50/h estimated" in route.calls[0].request.content.decode()

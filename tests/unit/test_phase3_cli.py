@@ -1,0 +1,117 @@
+from typer.testing import CliRunner
+
+from idlestop.cli import app
+from idlestop.clock import FakeClock
+from idlestop.config import Config, load_config, save_config
+from idlestop.daemon import spawn
+from idlestop.gpu.mock import MockBackend, load_scenario
+from idlestop.storage import Storage
+
+runner = CliRunner()
+
+
+def test_start_override_is_per_run_and_configured_enforce_is_honored(tmp_path, monkeypatch):
+    calls = []
+
+    class FakeDaemon:
+        def __init__(self, home, config, **kwargs):
+            calls.append(kwargs)
+
+        def run(self):
+            pass
+
+    monkeypatch.setattr("idlestop.cli.Daemon", FakeDaemon)
+    config = Config(
+        provider="generic", providers={"generic": {"stop_command": "synthetic-command"}}
+    )
+    save_config(tmp_path, config)
+    result = runner.invoke(app, ["start", "--foreground", "--enforce", "--home", str(tmp_path)])
+    assert result.exit_code == 0 and "ENFORCING" in result.output
+    assert calls[-1]["enforce"] is True
+    assert not load_config(tmp_path).enforce
+
+
+def test_terminate_ack_never_enables_enforce_by_itself(tmp_path, monkeypatch):
+    calls = []
+
+    class FakeDaemon:
+        def __init__(self, home, config, **kwargs):
+            calls.append(kwargs)
+
+        def run(self):
+            pass
+
+    monkeypatch.setattr("idlestop.cli.Daemon", FakeDaemon)
+    config = Config(
+        provider="generic",
+        action={"mode": "terminate"},
+        providers={"generic": {"terminate_command": "synthetic-terminate"}},
+    )
+    save_config(tmp_path, config)
+    result = runner.invoke(app, ["start", "--foreground", "--home", str(tmp_path)])
+    assert result.exit_code == 2 and not calls
+    result = runner.invoke(
+        app,
+        ["start", "--foreground", "--i-understand-terminate-deletes-data", "--home", str(tmp_path)],
+    )
+    assert result.exit_code == 0 and "DRY RUN" in result.output
+    assert calls[-1]["enforce"] is False and calls[-1]["terminate_ack"] is True
+
+
+def test_background_spawn_forwards_both_explicit_gates(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        "idlestop.daemon.subprocess.Popen", lambda args, **kwargs: calls.append((args, kwargs))
+    )
+    spawn(tmp_path, None, 2.5, enforce=True, terminate_ack=True)
+    args, options = calls[0]
+    assert "--enforce" in args and "--i-understand-terminate-deletes-data" in args
+    assert args[args.index("--price") + 1] == "2.5"
+    assert options["start_new_session"] is True
+
+
+def test_cancel_is_its_own_durable_control_not_resume(tmp_path, monkeypatch):
+    monkeypatch.setattr("idlestop.cli.running_pid", lambda home: 123)
+    assert runner.invoke(app, ["cancel", "--home", str(tmp_path)]).exit_code == 0
+    db = Storage(tmp_path)
+    assert db.connection.execute("SELECT command FROM control_requests").fetchone()[0] == "cancel"
+    db.close()
+
+
+def test_doctor_explicit_provider_checks_only_read_api(tmp_path, monkeypatch, respx_mock):
+    save_config(tmp_path, Config(provider="runpod"))
+    monkeypatch.setenv("RUNPOD_POD_ID", "synthetic-pod")
+    monkeypatch.setenv("RUNPOD_API_KEY", "synthetic-api-key")
+    monkeypatch.setattr(
+        "idlestop.cli.real_backend",
+        lambda: MockBackend(load_scenario("active_training"), FakeClock()),
+    )
+    route = respx_mock.get("https://api.runpod.io/v2/pods/synthetic-pod").respond(
+        200,
+        json={"id": "synthetic-pod", "status": "RUNNING", "gpu": {"count": 1}, "actions": ["stop"]},
+    )
+    result = runner.invoke(app, ["doctor", "--home", str(tmp_path)])
+    assert result.exit_code == 0 and route.call_count == 1
+    assert "provider_assigned_count_matches" in result.output
+    assert "synthetic-api-key" not in result.output
+    assert len(respx_mock.calls) == 1
+
+
+def test_doctor_local_auto_does_not_implicitly_check_credentials(tmp_path, monkeypatch, respx_mock):
+    monkeypatch.setenv("RUNPOD_POD_ID", "synthetic-pod")
+    monkeypatch.setattr(
+        "idlestop.cli.real_backend",
+        lambda: MockBackend(load_scenario("active_training"), FakeClock()),
+    )
+    result = runner.invoke(app, ["doctor", "--home", str(tmp_path)])
+    assert result.exit_code == 0 and "--check-provider" in result.output
+    assert not respx_mock.calls
+
+
+def test_init_saves_hook_but_does_not_execute_it(tmp_path):
+    marker = tmp_path / "not-executed"
+    result = runner.invoke(
+        app, ["init", "--yes", "--home", str(tmp_path), "--pre-stop-hook", f"touch '{marker}'"]
+    )
+    assert result.exit_code == 0 and not marker.exists()
+    assert load_config(tmp_path).action.pre_stop_hook == f"touch '{marker}'"
