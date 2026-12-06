@@ -22,7 +22,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.3,<9", "pytest-cov>=5,<7", "ruff>=0.9", "mypy>=1.11,<2", "types-PyYAML", "build>=1.2", "respx>=0.22,<1"]
+aws = ["boto3>=1.35,<1.40"]
+gcp = ["google-auth>=2.38,<2.40"]
+dev = ["pytest>=8.3,<9", "pytest-cov>=5,<7", "ruff>=0.9", "mypy>=1.11,<2", "types-PyYAML", "build>=1.2", "respx>=0.22,<1", "boto3>=1.35,<1.40", "google-auth>=2.38,<2.40"]
 
 [project.scripts]
 idlestop = "idlestop.cli:app"
