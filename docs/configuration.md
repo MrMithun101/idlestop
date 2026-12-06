@@ -1,4 +1,4 @@
-# Configuration reference — Phase 1
+# Configuration reference — Phase 2
 
 Run `idlestop init` to write defaults to `$IDLESTOP_HOME/config.yaml`. It refuses to overwrite an existing config. All commands accept `--home PATH`, with command-level > global > environment > `~/.idlestop` precedence.
 
@@ -49,19 +49,19 @@ storage:
   retention_days: 30
 ```
 
-| Group | Phase 1 behavior |
+| Group | Phase 2 behavior |
 | --- | --- |
-| `enforce`, `action.mode` | Enforcement or termination refuses startup |
+| `enforce`, `action.mode` | Enforcement or termination refuses startup in Phase 2 |
 | `detection` | Fully used; idle window must be at least the sample interval |
-| `provider` | Stored setting; init recognizes a local RunPod environment variable; no provider APIs |
-| `price_per_hour` | Whole-machine USD/hour displayed as estimated; no table or dollar accounting yet |
-| `savings_cap_hours` | Validated future setting; unused until Phase 2 |
+| `provider` | Local RunPod signal or explicit setting selects pricing; no provider/metadata APIs |
+| `price_per_hour` | Whole-machine USD/hour; start --price overrides for the run; historical periods snapshot it |
+| `savings_cap_hours` | Snapshotted cap for actual-stop savings; no actual stops occur in Phase 2 |
 | `action` | Validated future settings; no hook or stop execution |
-| `notify` | Validated future settings; no network requests |
+| `notify` | Only explicitly referenced environment variables enable notifications; cooldown and dry-run opt-out apply |
 | `providers` | Validated future settings; no metadata calls even when permission is enabled |
-| `storage.retention_days` | Daily cleanup of SQLite samples, completed idle periods, events, acknowledged controls |
+| `storage.retention_days` | Daily cleanup of SQLite summaries, periods, events, controls, and per-period notification attempts; bounded channel cooldown state persists |
 
-Notification `_env` fields and `api_key_env` hold environment-variable names, never values. The ntfy base URL is intended to be non-secret. Never put credentials, real webhook URLs, or secret-bearing commands in example configs or logs. Complete notification validation belongs to Phase 2.
+Notification `_env` fields and `api_key_env` hold environment-variable names, never values. The ntfy base URL is intended to be non-secret. Never put credentials, real webhook URLs, or secret-bearing commands in example configs or logs. Remote destinations require HTTPS, with explicit loopback HTTP allowed for local ntfy tests; see [notification setup](notifications.md).
 
 Memory fields ending `_mb` mean MiB (1,048,576 bytes). Network MB/s is decimal (1,000,000 bytes/s); the historical `_mbps` suffix means bytes, not megabits. CPU percentage is host-wide utilization, separate from the daemon's own per-core CPU budget.
 
@@ -70,3 +70,5 @@ Linux network accounting reads top-level interfaces from `/proc/net/dev`, exclud
 Ten-second history stays in bounded memory; persistent samples are minute summaries. SQLite WAL supports CLI controls alongside the daemon. A JSONL line can repeat after a crash between log flush and acknowledgement; `event_id` identifies duplicates. Lifetime file locks prevent duplicate daemons. The JSON pidfile records PID and process creation identity. Linux signalling uses pidfds when available; Mac uses birth-time and lock checks.
 
 Keep state on a local filesystem with reliable locking and SQLite WAL support. The tool creates private state files, but existing user-directory permissions remain the user's responsibility. Full process command lines are used in memory for regex matching and are not stored in samples/events.
+
+Schema 2 migrates Phase 1 databases transactionally. Historical rates remain unknown rather than being inferred from current config. See [costs](costs.md) for snapshot, report-window, and JSON details. The JSONL audit file remains append-only and needs operational rotation in long deployments.
