@@ -138,6 +138,7 @@ class EnforcePolicy:
             raise ValueError("No pending stop attempt")
         self.inflight = False
         if success:
+            self.deadline = None
             return self._transition(
                 State.STOPPED, ts, f"Provider request accepted ({detail}); shutdown unconfirmed", d
             )
@@ -149,6 +150,7 @@ class EnforcePolicy:
                 f"Stop attempt {self.attempts} failed ({detail}); recheck before retry",
                 d,
             )
+        self.deadline = None
         return self._transition(
             State.STOP_FAILED,
             ts,

@@ -193,14 +193,14 @@ class Storage:
                         transition.ts,
                     ),
                 )
-                if transition.to_state == "WARNING":
-                    self.connection.execute(
-                        "UPDATE idle_periods SET outcome='enforce',enforced=1 WHERE end IS NULL"
-                    )
             elif (
                 transition.from_state in period_states and transition.to_state not in period_states
             ):
                 self._close_idle(transition.ts if end_at is None else end_at, "resumed")
+            if transition.to_state == "WARNING":
+                self.connection.execute(
+                    "UPDATE idle_periods SET outcome='enforce',enforced=1 WHERE end IS NULL"
+                )
         self.mirror_events()
         return event_id
 

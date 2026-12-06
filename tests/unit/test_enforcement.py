@@ -1,3 +1,4 @@
+import json
 from dataclasses import replace
 from decimal import Decimal
 
@@ -38,6 +39,12 @@ def test_full_flow_rechecks_after_hook_and_preflight_before_dispatch(
     try:
         tick(engine, clock, 0)
         assert engine.state.value == "WARNING" and not provider.stops
+        edges = [
+            (event["from_state"], event["to_state"])
+            for event in map(json.loads, (tmp_path / "events.jsonl").read_text().splitlines())
+        ]
+        assert ("ACTIVE", "IDLE") in edges and ("IDLE", "WARNING") in edges
+        assert db.connection.execute("SELECT COUNT(*) FROM idle_periods").fetchone()[0] == 1
         tick(engine, clock, 599)
         assert engine.state.value == "WARNING"
         tick(engine, clock, 600)
@@ -250,5 +257,26 @@ def test_cancel_while_waiting_for_stopping_notification_prevents_dispatch(
         tick(engine, clock, step)
     tick(engine, clock, 604, cancelled=True)
     assert not provider.stops and engine.state.value == "ACTIVE"
+    engine.close()
+    db.close()
+
+
+def test_warning_audit_latency_cannot_shorten_cancel_window(
+    tmp_path, fake_provider, inline_worker, monkeypatch
+):
+    engine, clock, provider, db = setup(tmp_path, fake_provider, inline_worker)
+    record = db.record_transition
+
+    def slow(event, *args, **kwargs):
+        result = record(event, *args, **kwargs)
+        if event.to_state == "WARNING":
+            clock.sleep(30)
+        return result
+
+    monkeypatch.setattr(db, "record_transition", slow)
+    tick(engine, clock, 0)
+    assert engine.policy.deadline == 630
+    tick(engine, clock, 629)
+    assert engine.state.value == "WARNING" and not provider.stops
     engine.close()
     db.close()

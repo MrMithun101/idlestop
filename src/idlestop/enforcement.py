@@ -149,6 +149,16 @@ class Enforcement:
     def _emit(self, event: Transition | None, quote: PriceQuote) -> None:
         if event is None:
             return
+        if event.from_state == "ACTIVE" and event.to_state == "WARNING":
+            # IDLE is instantaneous in enforce mode, but both specified edges
+            # remain explicit in the audit and share one period/price snapshot.
+            self.db.record_transition(
+                replace(event, to_state="IDLE", reason="Observed idle qualification complete"),
+                quote,
+                self.config.action.cancel_window,
+                self.config.savings_cap_hours,
+            )
+            event = replace(event, from_state="IDLE")
         self.db.record_transition(
             event,
             quote,
@@ -175,6 +185,9 @@ class Enforcement:
                 "Run idlestop cancel or idlestop pause 2h to cancel. "
                 "Any activity or unknown telemetry cancels the pending flow.",
             )
+            # Start the full window after the local warning is durable and the
+            # remote attempt is queued; audit latency cannot shorten it.
+            self.policy.deadline = self.clock.monotonic() + self.config.action.cancel_window
         elif event.to_state == "ACTIVE":
             self.reset_required = True
             self.prepared_at = None

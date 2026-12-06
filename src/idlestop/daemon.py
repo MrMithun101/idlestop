@@ -389,7 +389,7 @@ class Daemon:
                     else ("mock" if self.mock else "unverified"),
                     "provider_description": selected.describe(),
                     "enforcement_blocked_reason": engine.blocked_reason if engine else None,
-                    "seconds_until_stop": max(0, engine.policy.deadline - tick)
+                    "seconds_until_stop": max(0, engine.policy.deadline - self.clock.monotonic())
                     if engine and engine.policy.deadline is not None
                     else None,
                     "stop_attempts": engine.policy.attempts if engine else 0,
