@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - run: python -m pip install build packaging 'twine>=6,<7'
+      - run: python -m pip install build packaging 'twine>=7,<8'
       - run: python -m build
       - run: python -m twine check --strict dist/*
       - run: python scripts/prepare_release_check.py dist /tmp/idlestop-release-context
