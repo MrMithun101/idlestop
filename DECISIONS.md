@@ -341,3 +341,13 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 **Why:** Human and machine readers can tell a genuine zero from absent pricing evidence.
 **Trade-off:** Consumers must handle null and read the `estimated`/`is_what_if` flags. “All” is retained observed history, not data already removed by retention.
 **Interview one-liner:** "Unknown dollars stay null, and a priced subtotal is explicitly a subtotal, never the total."
+
+## D-034: Phase 3 authorization and enforced-flow boundaries
+
+**Date:** 2026-12-06  **Phase:** 3  **Status:** Approved by Mithun in chat
+**Context:** Mithun approved Phase 2 and authorized Phase 3 with small, frequent commits and a report before Phase 4.
+**Options:** (a) implement the approved warning/hook/provider phase (b) continue into diagnosis without a phase review.
+**Decision:** (a). Preserve the approved Phase 0 choices: dry run by default; any activity/unknown/control cancels pending enforcement; fresh sampling before every stop/retry; process-group hook cancellation; three stop attempts with 1/2-second backoff; terminate requires config plus the explicit flag. Implement RunPod first, then AWS/GCP/Generic. Vast is the separately scoped Phase 3b and must not be silently activated.
+**Why:** Enabling stop capabilities requires preserving the user's safety rules at each boundary.
+**Trade-off:** Real hardware/provider acceptance remains distinct from mocked verification; the Phase 3 report will state exactly what was exercised. Pending inventory/savings/live-test choices are being clarified separately before dependent work.
+**Interview one-liner:** "I built the stop path only after phase approval and kept every safety boundary independently testable."
