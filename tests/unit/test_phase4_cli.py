@@ -90,3 +90,10 @@ def test_demo_positional_scenario_and_legacy_option_are_compatible():
         app, ["demo", "active_training", "--scenario", "forgotten_jupyter", "--seconds", "0"]
     )
     assert result.exit_code == 2 and "Choose one scenario" in result.output
+
+
+def test_invalid_diagnosis_window_reports_exact_field_without_input_values(tmp_path):
+    (tmp_path / "config.yaml").write_text("diagnosis:\n  window: 1s\n")
+    result = runner.invoke(app, ["start", "--home", str(tmp_path)])
+    assert result.exit_code == 2 and "diagnosis.window" in result.output
+    assert "1s" not in result.output

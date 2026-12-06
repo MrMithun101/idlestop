@@ -10,7 +10,15 @@ from typing import Annotated, Literal, Optional
 from urllib.parse import urlsplit
 
 import yaml
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 
 
 def parse_duration(value: object) -> float:
@@ -182,7 +190,21 @@ class Config(StrictModel):
     @model_validator(mode="after")
     def diagnosis_window(self) -> Config:
         if self.diagnosis.enabled and self.diagnosis.window < 2 * self.detection.sample_interval:
-            raise ValueError("diagnosis.window must be at least twice detection.sample_interval")
+            # Preserve the exact field path for the secret-safe CLI formatter.
+            # https://docs.pydantic.dev/latest/api/pydantic_core/#pydantic_core.ValidationError.from_exception_data
+            raise ValidationError.from_exception_data(
+                "Config",
+                [
+                    {
+                        "type": "value_error",
+                        "loc": ("diagnosis", "window"),
+                        "input": self.diagnosis.window,
+                        "ctx": {
+                            "error": ValueError("must be at least twice detection.sample_interval")
+                        },
+                    }
+                ],
+            )
         return self
 
 

@@ -492,6 +492,8 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 **Sources checked 2026-12-06:** [PyTorch tuning guidance](https://docs.pytorch.org/tutorials/recipes/recipes/tuning_guide.html), [DataLoader worker/pinned-memory/prefetch contract](https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.DataLoader). These support possible tuning options, not a claim that utilization alone proves the cause. No PyTorch dependency or automatic workload edits are added.
 **Interview one-liner:** "Each suggestion has a small explainable rule and enough observed time behind it, with a clear distinction between evidence and a possible cause."
 
+Implementation note: the window/cadence cross-field constraint retains the exact `diagnosis.window` error path through [Pydantic structured validation errors](https://docs.pydantic.dev/latest/api/pydantic_core/#pydantic_core.ValidationError.from_exception_data), checked 2026-12-06. The CLI continues to omit input values and exception contexts.
+
 ## D-048: Partial-GPU dollars are a separate equal-share allocation
 
 **Date:** 2026-12-06  **Phase:** 4  **Status:** Confirmed by Mithun
