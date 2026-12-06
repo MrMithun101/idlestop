@@ -30,6 +30,7 @@ class Process(StrictModel):
     mem_used_mb: Optional[int] = Field(None, ge=0)
     cpu_percent: Optional[float] = Field(None, ge=0)
     start_time_ticks: int = Field(1, ge=0)
+    uid: Optional[int] = Field(None, ge=0, le=4294967294, strict=True)
 
 
 class GpuValues(StrictModel):
@@ -166,6 +167,7 @@ class MockBackend:
                             p.cpu_percent,
                             p.start_time_ticks if p.cpu_percent is not None else None,
                             program_category(p.name),
+                            p.uid,
                         )
                         for p in values.processes
                     ],

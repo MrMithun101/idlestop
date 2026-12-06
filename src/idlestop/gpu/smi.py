@@ -85,7 +85,11 @@ class SmiBackend:
                     )
             except (OSError, subprocess.SubprocessError, ValueError):
                 visible = False
-            samples = [replace(g, processes=processes.get(g.uuid, [])) for g in samples]
+            # compute-apps does not establish a complete graphics/compute owner set.
+            samples = [
+                replace(g, processes=processes.get(g.uuid, []), processes_complete=False)
+                for g in samples
+            ]
             return GpuReading(samples, self.expected, errors, visible)
         except (OSError, subprocess.SubprocessError, ValueError):
             return GpuReading([], self.expected, ("nvidia-smi query failed; will retry",), False)

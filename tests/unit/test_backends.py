@@ -62,6 +62,7 @@ def test_nvml_container_pid_and_mid_run_errors():
     process = reading.samples[0].processes[0]
     assert process.name is None and process.user is None and process.mem_used_mb is None
     assert not reading.process_visibility
+    assert not reading.samples[0].processes_complete
     binding.failed = True
     reading = backend.sample(110)
     assert not reading.samples and reading.errors
@@ -86,6 +87,7 @@ def test_nvml_supported_fields_and_inventory_changes(monkeypatch):
     backend = NvmlBackend(binding)
     reading = backend.sample(100)
     assert reading.process_visibility and reading.samples[0].power_w == 150
+    assert reading.samples[0].processes_complete
     assert reading.samples[0].processes[0].mem_used_mb == 1
     binding.count = 2
     assert "inventory" in str(backend.sample(110).errors)

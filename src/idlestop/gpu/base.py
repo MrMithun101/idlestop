@@ -16,6 +16,7 @@ class GpuProcess:
     cpu_percent: float | None = None
     start_time_ticks: int | None = None
     program: str | None = None
+    uid: int | None = None  # Opt-in, verified effective UID; never a Prometheus label.
 
 
 @dataclass(frozen=True)
@@ -30,6 +31,7 @@ class GpuSample:
     mem_total_mb: int
     power_w: float | None
     processes: list[GpuProcess]
+    processes_complete: bool = True  # Owner enumeration, independently of PID/name visibility.
 
 
 @dataclass(frozen=True)

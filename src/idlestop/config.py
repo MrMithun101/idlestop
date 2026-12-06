@@ -109,6 +109,10 @@ class DiagnosisConfig(StrictModel):
     peer_busy_fraction: float = Field(0.2, gt=0, le=1)
 
 
+class AttributionConfig(StrictModel):
+    enabled: bool = False
+
+
 class NotifyConfig(StrictModel):
     slack_webhook_env: Optional[str] = None
     discord_webhook_env: Optional[str] = None
@@ -182,6 +186,7 @@ class Config(StrictModel):
     savings_cap_hours: float = Field(12.0, gt=0)
     detection: DetectionConfig = Field(default_factory=DetectionConfig)
     diagnosis: DiagnosisConfig = Field(default_factory=DiagnosisConfig)
+    attribution: AttributionConfig = Field(default_factory=AttributionConfig)
     action: ActionConfig = Field(default_factory=ActionConfig)
     notify: NotifyConfig = Field(default_factory=NotifyConfig)
     providers: ProviderConfig = Field(default_factory=ProviderConfig)

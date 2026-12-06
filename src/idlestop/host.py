@@ -169,15 +169,44 @@ def program_category(name: str | None) -> str | None:
 class ProcessCpuCollector:
     """Best-effort owner-only /proc deltas; no PID guessing or system CPU proxy."""
 
-    def __init__(self, proc: Path = Path("/proc"), ticks_per_second: int | None = None) -> None:
+    def __init__(
+        self,
+        proc: Path = Path("/proc"),
+        ticks_per_second: int | None = None,
+        collect_uid: bool = False,
+    ) -> None:
         self.proc = proc
         self.hz = os.sysconf("SC_CLK_TCK") if ticks_per_second is None else ticks_per_second
         self.previous: dict[int, tuple[float, int, int]] = {}
+        self.collect_uid = collect_uid
+
+    def _effective_uid(self, directory: Path) -> int | None:
+        # https://docs.kernel.org/filesystems/proc.html (Uid: real/effective/saved/fs)
+        # https://man7.org/linux/man-pages/man7/user_namespaces.7.html
+        try:
+            for line in _bounded_text(directory / "status").splitlines():
+                if line.startswith("Uid:"):
+                    values = [int(v) for v in line.split()[1:]]
+                    if len(values) == 4 and all(0 <= v < 4294967295 for v in values):
+                        return values[1]
+        except (OSError, ValueError, UnicodeError):
+            pass
+        return None
 
     def collect(self, gpus: list[GpuSample], monotonic: float) -> list[GpuSample]:
         owners = {p.pid for g in gpus for p in g.processes}
         current: dict[int, tuple[float, int, int]] = {}
-        evidence: dict[int, tuple[float | None, int, str | None]] = {}
+        evidence: dict[int, tuple[float | None, int, str | None, int | None]] = {}
+        uid_view = False
+        if self.collect_uid:
+            try:
+                uid_view = _bounded_text(self.proc / "self/uid_map").split() == [
+                    "0",
+                    "0",
+                    "4294967295",
+                ]
+            except (OSError, ValueError, UnicodeError):
+                pass
         # Bound owner work and cache size even on a shared machine. An incomplete
         # owner set produces no CPU diagnosis rather than a selective false claim.
         if len(owners) <= 128 and self.hz > 0 and host_pid_view(self.proc):
@@ -197,9 +226,12 @@ class ProcessCpuCollector:
                         continue
                     # Read the short name, then verify the process was not reused.
                     name = _bounded_text(directory / "comm", 256).strip()
+                    uid = self._effective_uid(directory) if uid_view else None
                     again = _bounded_text(directory / "stat", 4096).rsplit(")", 1)[1].split()
                     if int(again[19]) != start:
                         continue
+                    if uid_view and uid != self._effective_uid(directory):
+                        uid = None
                     current[pid] = (monotonic, ticks, start)
                     previous = self.previous.get(pid)
                     cpu = None
@@ -208,13 +240,15 @@ class ProcessCpuCollector:
                         dt = monotonic - then
                         if dt > 0 and old_start == start and ticks >= old_ticks:
                             cpu = 100 * (ticks - old_ticks) / self.hz / dt
-                    evidence[pid] = (cpu, start, program_category(name))
+                    evidence[pid] = (cpu, start, program_category(name), uid)
                 except (OSError, ValueError, IndexError, UnicodeError):
                     continue
         self.previous = current
 
         def enrich(process: GpuProcess) -> GpuProcess:
-            cpu, start, program = evidence.get(process.pid, (None, None, None))
-            return replace(process, cpu_percent=cpu, start_time_ticks=start, program=program)
+            cpu, start, program, uid = evidence.get(process.pid, (None, None, None, None))
+            return replace(
+                process, cpu_percent=cpu, start_time_ticks=start, program=program, uid=uid
+            )
 
         return [replace(g, processes=[enrich(p) for p in g.processes]) for g in gpus]

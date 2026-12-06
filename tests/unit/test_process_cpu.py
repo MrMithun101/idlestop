@@ -129,3 +129,70 @@ def test_reuse_during_collection_and_disappearing_owner(tmp_path, batch, monkeyp
 )
 def test_only_fixed_program_categories(name, expected):
     assert program_category(name) == expected
+
+
+def uid_view(root, mapping="0 0 4294967295"):
+    (root / "self").mkdir(exist_ok=True)
+    (root / "self/uid_map").write_text(mapping + "\n")
+
+
+def test_opt_in_effective_uid_uses_status_and_not_proc_directory_owner(tmp_path, batch):
+    host_view(tmp_path)
+    uid_view(tmp_path)
+    process(tmp_path)
+    (tmp_path / "123/status").write_text("Uid:\t1000\t2000\t3000\t4000\n")
+    p = (
+        ProcessCpuCollector(tmp_path, 100, collect_uid=True)
+        .collect(owners(batch), 0)[0]
+        .processes[0]
+    )
+    assert p.uid == 2000 and p.start_time_ticks == 42
+    assert ProcessCpuCollector(tmp_path, 100).collect(owners(batch), 0)[0].processes[0].uid is None
+
+
+@pytest.mark.parametrize(
+    "mapping,status",
+    [
+        ("0 1000 1", "Uid: 1000 2000 3000 4000"),
+        ("0 0 4294967295", "Uid: 1 2 3"),
+        ("0 0 4294967295", "Uid: 1 -2 3 4"),
+        ("0 0 4294967295", "Uid: 1 4294967295 3 4"),
+        ("0 0 4294967295", "Uid: private malformed details"),
+    ],
+)
+def test_unverified_uid_mapping_and_bad_status_stay_unknown(tmp_path, batch, mapping, status):
+    host_view(tmp_path)
+    uid_view(tmp_path, mapping)
+    process(tmp_path)
+    (tmp_path / "123/status").write_text(status)
+    p = (
+        ProcessCpuCollector(tmp_path, 100, collect_uid=True)
+        .collect(owners(batch), 0)[0]
+        .processes[0]
+    )
+    assert p.uid is None
+
+
+def test_uid_change_during_read_withholds_identity(tmp_path, batch, monkeypatch):
+    host_view(tmp_path)
+    uid_view(tmp_path)
+    process(tmp_path)
+    collector = ProcessCpuCollector(tmp_path, 100, collect_uid=True)
+    values = iter([1000, 2000])
+    monkeypatch.setattr(collector, "_effective_uid", lambda directory: next(values))
+    assert collector.collect(owners(batch), 0)[0].processes[0].uid is None
+
+
+def test_default_does_not_read_uid_namespace_or_process_uids(tmp_path, batch, monkeypatch):
+    import idlestop.host as module
+
+    host_view(tmp_path)
+    process(tmp_path)
+    original = module._bounded_text
+
+    def guarded(path, limit=16384):
+        assert path.name != "uid_map" and path != tmp_path / "123/status"
+        return original(path, limit)
+
+    monkeypatch.setattr(module, "_bounded_text", guarded)
+    assert ProcessCpuCollector(tmp_path, 100).collect(owners(batch), 0)[0].processes[0].uid is None

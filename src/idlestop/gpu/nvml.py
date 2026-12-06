@@ -50,6 +50,7 @@ class NvmlBackend:
                     except Exception:
                         power = None  # Optional power cannot invalidate utilization.
                     processes: dict[int, GpuProcess] = {}
+                    processes_complete = True
                     for query in (
                         "nvmlDeviceGetComputeRunningProcesses",
                         "nvmlDeviceGetGraphicsRunningProcesses",
@@ -67,6 +68,7 @@ class NvmlBackend:
                                 )
                         except Exception:
                             visible = False
+                            processes_complete = False
                     samples.append(
                         GpuSample(
                             ts,
@@ -79,6 +81,7 @@ class NvmlBackend:
                             int(memory.total) // 1048576,
                             power,
                             list(processes.values()),
+                            processes_complete,
                         )
                     )
                 except Exception as error:

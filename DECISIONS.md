@@ -575,3 +575,14 @@ Implementation note: the window/cadence cross-field constraint retains the exact
 **Why:** A shared-server user can opt into useful ownership evidence without quietly broadening the default privacy footprint.
 **Trade-off:** A UID is scoped to the observed machine/namespace and time, not a permanent person identity. Missing or unverified mappings stay unknown. The real/effective UID convention and observation-window details are confirmed separately before implementation.
 **Interview one-liner:** "Attribution shares observed idle GPU time without turning a guessed username into a bill or a stop signal."
+
+## D-056: Attribute observed minutes to verified effective UIDs
+
+**Date:** 2026-12-06  **Phase:** 5  **Status:** Confirmed by Mithun
+**Context:** Linux exposes several UIDs, and waiting for a five-minute diagnosis would omit shorter idle-holder episodes.
+**Options:** UID: (a) effective UID at observation (b) real UID; evidence: (a) independent observed-minute aggregates (b) only complete five-minute findings.
+**Decision:** Mithun selected (a) for both. Verify effective UID around a stable process start time and conservatively require aligned host PID/UID views. Attribute independently of diagnosis and the thirty-minute enforcement window, including grace/pause time. Flush observed partial minutes on orderly shutdown. Date-boundary proration is explicitly approximate. Split GPU-seconds equally among qualifying memory-holding processes, then group by numeric UID. Incomplete owner enumeration or memory accounting makes the GPU interval unknown rather than guessing a denominator.
+**Why:** Useful ownership reporting should not require enforcement eligibility or silently assign another process's activity.
+**Trade-off:** Effective UID can change; it identifies observed credentials, not a permanent person or launching account. Read `Uid` from process status rather than proc-directory ownership; the latter can change with dumpability and namespace mappings. Require the full identity UID map as a conservative positive check. Missing/denied/remapped identities remain unknown; no new privileges or namespace changes. GPU-seconds can exceed wall time on multi-GPU machines, and this is not a user invoice.
+**Sources checked 2026-12-06:** [Linux `/proc` status UIDs](https://docs.kernel.org/filesystems/proc.html), [Linux user namespaces and UID maps](https://man7.org/linux/man-pages/man7/user_namespaces.7.html), [NVIDIA host PID limitation](https://github.com/NVIDIA/nvidia-docker/issues/1483).
+**Interview one-liner:** "I share only observed idle-holder time, using verified credentials and an unknown bucket whenever the evidence cannot support a user assignment."
