@@ -184,3 +184,7 @@ The [Phase 1 report](phase-1.md#resource-measurements) retains its historical th
 - Vast is the separate planned Phase 3b; diagnosis, exporter/attribution and release/publishing remain later phases. No PyPI/TestPyPI publication occurred.
 
 All Phase 3 product choices raised during implementation are resolved. The remaining user action is live RunPod acceptance and phase review. **Work stops here before Phase 4 until you approve the next phase.**
+
+## Approval record
+
+Mithun approved Phase 3 on 2026-12-06 and authorized Phase 4, with small, frequent commits and a Phase Report before Phase 5. The results above remain the historical Phase 3 record. This approval does not assert a completed real RunPod/GPU/phone acceptance test.

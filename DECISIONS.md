@@ -459,3 +459,13 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 **Why:** Give the user a practical setup check without changing actual enforcement safety.
 **Trade-off:** NOOP is not side-effect-free: the user hook is real. It checks setup rather than proving idle eligibility, actual cloud mutation permission on RunPod, successful shutdown, or phone display. Failed notification/hook/check steps produce a failing result, even if explicit hook-failure continuation permits later dry checks. Test-stop refuses a home whose monitor is already running.
 **Interview one-liner:** "The provider action is a noop, but I make the real hook and skipped test countdown impossible to confuse with a real enforce run."
+
+## D-045: Phase 4 is read-only diagnosis, with a report before Phase 5
+
+**Date:** 2026-12-06  **Phase:** 4  **Status:** Confirmed by Mithun
+**Context:** Mithun approved Phase 3 and explicitly authorized Phase 4, with small, frequent commits and a Phase Report before Phase 5.
+**Options:** (a) add the four specified explainable findings to reports (b) also start the exporter or Linux-user attribution.
+**Decision:** (a). Implement memory-holding, CPU-correlated data-loading, repeated short-burst and partial multi-GPU findings. Diagnosis only observes and reports; it never supplies an enforcement signal or triggers a hook/provider action. Retain the Phase 3 manual RunPod acceptance as pending, rather than inferring a live pass from approval. Vast remains separate Phase 3b.
+**Why:** Findings should explain observed inefficiency without changing the safety policy or starting another phase.
+**Trade-off:** Heuristics suggest possible causes, not proven profiler results. Thresholds, historical process privacy and partial-GPU allocation require explicit product choices before implementation. Phase 5 exporter/attribution and release work remain out of scope.
+**Interview one-liner:** "Diagnosis can suggest a better workload configuration, but it never gets a vote in the stop decision."
