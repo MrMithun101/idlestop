@@ -82,9 +82,12 @@ def test_invalid_measurement_duplicate_gpu_and_multi_gpu(batch):
     b = batch(0)
     assert not warm(d, lambda t: replace(b, ts=t, gpus=b.gpus * 2)).known
     other = replace(b.gpus[0], uuid="GPU-1", index=1, util_gpu=90)
-    make = lambda t: replace(
-        batch(t), gpus=[b.gpus[0], other], expected_uuids=frozenset({"GPU-0", "GPU-1"})
-    )
+
+    def make(t):
+        return replace(
+            batch(t), gpus=[b.gpus[0], other], expected_uuids=frozenset({"GPU-0", "GPU-1"})
+        )
+
     assert not warm(detector(), make).qualified
 
 

@@ -13,6 +13,7 @@ authors = [{name = "Mithun Selvananthan"}]
 dependencies = [
   "nvidia-ml-py>=12.535.133,<14",
   "typer>=0.15,<0.20",
+  "click>=8.1,<8.2",
   "rich>=13.9,<15",
   "PyYAML>=6.0.2,<7",
   "pydantic>=2.9,<2.12",
@@ -35,6 +36,9 @@ line-length = 100
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
 ignore = ["UP045"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["typer.Option"]
 
 [tool.mypy]
 python_version = "3.9"
