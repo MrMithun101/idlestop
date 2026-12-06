@@ -1,0 +1,61 @@
+{
+  "source": "macOS local final-source offline RSS smoke checks; no physical GPU or live cloud actions",
+  "commit": "3902e345d5fcb4f448334253d1b965888a03d5c4",
+  "measurements": [
+    {
+      "check": "diagnosis",
+      "kind": "actual daemon and reports; three accelerated diagnosis scenarios, not a CPU-duration benchmark",
+      "idlestop_version": "0.1.0.dev4",
+      "cli_command_count": 12,
+      "platform": "darwin",
+      "python": "3.12.5 (v3.12.5:ff3bc82f7c9, Aug  7 2024, 05:32:06) [Clang 13.0.0 (clang-1300.0.29.30)]",
+      "peak_rss_bytes": 41222144,
+      "limit_bytes": 60000000,
+      "rss_budget_pass": true,
+      "diagnosis_window_count": 202,
+      "finding_kinds": [
+        "data_loading",
+        "memory_holding",
+        "partial_gpu"
+      ],
+      "estimated_machine_waste_dollars": "8.33",
+      "separate_partial_gpu_allocation_dollars": "5.92",
+      "network": "blocked; synthetic telemetry and no configured provider/channel/hook"
+    },
+    {
+      "check": "notifications",
+      "kind": "startup plus three HTTP-mocked notifications; not a CPU-duration benchmark",
+      "idlestop_version": "0.1.0.dev4",
+      "cli_command_count": 12,
+      "platform": "darwin",
+      "python": "3.12.5 (v3.12.5:ff3bc82f7c9, Aug  7 2024, 05:32:06) [Clang 13.0.0 (clang-1300.0.29.30)]",
+      "peak_rss_bytes": 53952512,
+      "limit_bytes": 60000000,
+      "rss_budget_pass": true,
+      "notification_statuses": {
+        "slack": "sent",
+        "discord": "sent",
+        "ntfy": "sent"
+      },
+      "transport": "mocked transport; ordinary HTTPX client/TLS construction retained"
+    },
+    {
+      "check": "providers",
+      "kind": "offline mock enforce + provider memory smoke; not a CPU-duration benchmark",
+      "idlestop_version": "0.1.0.dev4",
+      "platform": "darwin",
+      "python": "3.12.5 (v3.12.5:ff3bc82f7c9, Aug  7 2024, 05:32:06) [Clang 13.0.0 (clang-1300.0.29.30)]",
+      "cli_command_count": 12,
+      "resident_cli_tls_peak_rss_bytes": 53051392,
+      "resident_workload": "actual daemon/fake clock/real action worker, synthetic stop, CLI/TLS",
+      "aws_helper_sdk_peak_rss_bytes": 77791232,
+      "aws_combined_peak_upper_bound_bytes": 130842624,
+      "gcp_helper_auth_peak_rss_bytes": 47349760,
+      "gcp_combined_peak_upper_bound_bytes": 100401152,
+      "resident_limit_bytes": 60000000,
+      "resident_budget_pass": true,
+      "combined_method": "sum of separately measured parent/helper high-water marks; upper bound, not a sampled simultaneous peak",
+      "network": "blocked; all SDK/HTTP responses synthetic"
+    }
+  ]
+}
