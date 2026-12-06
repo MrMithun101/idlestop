@@ -13,6 +13,7 @@ segments:
   processes:
   - pid: 1234
     name: python train.py
+    cpu_percent: 95
 - duration: 5s
   util_gpu:
     mean: 70
@@ -24,5 +25,6 @@ segments:
   processes:
   - pid: 1234
     name: python train.py
+    cpu_percent: 95
 expect:
   idle: false

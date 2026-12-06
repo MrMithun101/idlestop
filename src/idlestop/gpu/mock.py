@@ -13,6 +13,7 @@ from pydantic import Field, model_validator
 from idlestop.clock import Clock
 from idlestop.config import Duration, StrictModel
 from idlestop.gpu.base import GpuProcess, GpuReading, GpuSample, HostSample, SampleBatch
+from idlestop.host import program_category
 
 SCENARIOS = Path(__file__).resolve().parent.parent / "data" / "scenarios"
 
@@ -27,6 +28,8 @@ class Process(StrictModel):
     name: Optional[str] = None
     user: Optional[str] = None
     mem_used_mb: Optional[int] = Field(None, ge=0)
+    cpu_percent: Optional[float] = Field(None, ge=0)
+    start_time_ticks: int = Field(1, ge=0)
 
 
 class GpuValues(StrictModel):
@@ -154,7 +157,18 @@ class MockBackend:
                     values.mem_used_mb,
                     self.scenario.mem_total_mb,
                     None,
-                    [GpuProcess(p.pid, p.name, p.user, p.mem_used_mb) for p in values.processes],
+                    [
+                        GpuProcess(
+                            p.pid,
+                            p.name,
+                            p.user,
+                            p.mem_used_mb,
+                            p.cpu_percent,
+                            p.start_time_ticks if p.cpu_percent is not None else None,
+                            program_category(p.name),
+                        )
+                        for p in values.processes
+                    ],
                 )
             )
         return GpuReading(samples, self.expected)

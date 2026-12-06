@@ -480,3 +480,34 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 **Trade-off:** The positive host-proc check conservatively requires the genuine `kthreadd` kernel thread at PID 2 (`Name`, `Pid`, `Kthread` fields). This is an implementation inference from the kernel boot sequence, not a general namespace-detection API. Missing/denied/older-kernel fields withhold CPU correlation, including ordinary isolated containers. No elevated privileges, mount changes or host PID sharing are requested. Only fixed program categories can leave the name parser; command arguments and usernames are not new diagnosis evidence. Persistence/privacy choice is recorded separately when confirmed.
 **Sources checked 2026-12-06:** [kernel `/proc` fields](https://docs.kernel.org/filesystems/proc.html), [kernel init/kthreadd creation in `init_pid_ns`](https://raw.githubusercontent.com/torvalds/linux/v6.17/init/main.c), [NVIDIA maintainer explanation of host PIDs](https://github.com/NVIDIA/nvidia-docker/issues/1483), [NVIDIA process-ID/memory struct](https://docs.nvidia.com/deploy/nvml-api/latest/api/structnvmlProcessInfo__t.html), [NVIDIA process/namespace privacy guidance](https://docs.nvidia.com/health-validation/operating/integration).
 **Interview one-liner:** "I measure the GPU owner's CPU, and if I cannot align its PID safely, I report less rather than diagnose the wrong process."
+
+## D-047: Five-minute explainable diagnosis with conservative evidence gates
+
+**Date:** 2026-12-06  **Phase:** 4  **Status:** Confirmed by Mithun
+**Context:** The specification names four heuristics without defining observation windows or confidence thresholds.
+**Options:** (a) configurable five-minute windows with explicit coverage/thresholds (b) fifteen-minute windows (c) user-selected thresholds.
+**Decision:** Mithun selected (a): ≥80% valid coverage; memory holding requires ≥90% GPU-idle time and sustained ≥256 MiB attributed to a process; data loading requires mean GPU utilization ≤40%, at least three repeated short idle/busy cycles and owner CPU ≥80% of one core for at least half the window. Short-burst advice requires three completed idle-bracketed busy bursts ≤60 seconds. Partial-GPU advice requires ≥80% idle time and ≥20% observed time idle alongside a busy peer. CPU-correlated data loading takes precedence over generic short-burst advice. All rule thresholds are configurable under `diagnosis`.
+**Why:** Suggestions should require sustained, inspectable evidence instead of one low-utilization sample.
+**Trade-off:** Nonoverlapping windows use time-weighted observations from consecutive complete GPU readings, not every raw sample. A gap over 1.5×cadence is unobserved and breaks cycles; clock, inventory/index or price changes reset pending evidence. Window boundaries also break cycles. No incomplete shutdown window is promoted to a full finding. Sampling can alias sub-cadence bursts. Grace/pause/keep-alives suppress enforcement, not observation-only diagnosis. CPU worker children are not summed into their parent. Suggestions remain hypotheses, never stop eligibility.
+**Sources checked 2026-12-06:** [PyTorch tuning guidance](https://docs.pytorch.org/tutorials/recipes/recipes/tuning_guide.html), [DataLoader worker/pinned-memory/prefetch contract](https://docs.pytorch.org/docs/2.15/data.html#torch.utils.data.DataLoader). These support possible tuning options, not a claim that utilization alone proves the cause. No PyTorch dependency or automatic workload edits are added.
+**Interview one-liner:** "Each suggestion has a small explainable rule and enough observed time behind it, with a clear distinction between evidence and a possible cause."
+
+## D-048: Partial-GPU dollars are a separate equal-share allocation
+
+**Date:** 2026-12-06  **Phase:** 4  **Status:** Confirmed by Mithun
+**Context:** A whole-machine price does not reveal the actual marginal price of an unused GPU, especially on heterogeneous machines.
+**Options:** (a) divide the recorded machine rate equally among GPUs and label it separately (b) report partial-idle time without dollars.
+**Decision:** Mithun selected (a). Price the observed idle time alongside a busy peer using recorded whole-machine rate / recorded GPU count. Keep this allocation separate from qualified machine waste, dry-run potential and accepted-stop forecasts. Preserve quote provenance; an explicit report `--price` is a labeled what-if. Unknown prices remain unknown, including a separate priced subtotal when only part of a finding is priced.
+**Why:** Show the cost exposure of a larger-than-needed instance without inventing per-GPU billing or double-counting the machine totals.
+**Trade-off:** Equal allocation is a comparison aid, not a provider bill, guaranteed savings, or evidence that the workload fits a smaller instance. It deliberately does not weight heterogeneous GPU models. Report-window clipping of a completed diagnosis window prorates its aggregate statistics, clearly labeled approximate.
+**Interview one-liner:** "I can show what share of the rental an idle GPU represents without pretending that removing it guarantees that saving."
+
+## D-049: Historical diagnosis stores minimal redacted evidence
+
+**Date:** 2026-12-06  **Phase:** 4  **Status:** Confirmed by Mithun
+**Context:** Historical findings need process evidence, but full command arguments can contain credentials and user attribution belongs to Phase 5.
+**Options:** (a) PID, a fixed program category and numeric evidence (b) numeric evidence and PID only.
+**Decision:** Mithun selected (a). Persist only fixed rule kinds/categories, GPU identity, PID/start-time ticks, observed/idle/CPU/memory/cycle statistics, rule snapshots and price provenance. Never persist argv, arbitrary executable names or usernames for diagnosis. CPU correlation requires verified host PID view and stable process start time. Missing mappings remain unknown. Process-memory findings can still name the driver-reported PID with an unknown program category.
+**Why:** Retain useful explanations without storing secrets in command arguments or adding Linux-user attribution early.
+**Trade-off:** Historical reports cannot show the full command. Process identity is scoped to one monitor session to avoid merging reused PIDs across restarts. Accumulation is bounded to 64 GPUs and 128 process identities per GPU/window; truncated owner evidence suppresses process-specific diagnoses. Retention follows the existing daily SQLite cleanup. Legacy databases have no invented historical CPU/burst findings.
+**Interview one-liner:** "I save the evidence needed to explain a finding, not the command line that might contain somebody's token."

@@ -86,6 +86,21 @@ class ActionConfig(StrictModel):
         return value
 
 
+class DiagnosisConfig(StrictModel):
+    enabled: bool = True
+    window: Duration = 300.0
+    min_coverage: float = Field(0.8, gt=0, le=1)
+    holding_idle_fraction: float = Field(0.9, gt=0, le=1)
+    holding_memory_mb: int = Field(256, ge=1, strict=True)
+    low_util_threshold: float = Field(40, ge=0, le=100)
+    cpu_threshold: float = Field(80, gt=0)
+    cpu_high_fraction: float = Field(0.5, gt=0, le=1)
+    min_cycles: int = Field(3, ge=1, strict=True)
+    max_busy_burst: Duration = 60.0
+    partial_idle_fraction: float = Field(0.8, gt=0, le=1)
+    peer_busy_fraction: float = Field(0.2, gt=0, le=1)
+
+
 class NotifyConfig(StrictModel):
     slack_webhook_env: Optional[str] = None
     discord_webhook_env: Optional[str] = None
@@ -158,10 +173,17 @@ class Config(StrictModel):
     price_per_hour: Optional[float] = Field(None, ge=0)
     savings_cap_hours: float = Field(12.0, gt=0)
     detection: DetectionConfig = Field(default_factory=DetectionConfig)
+    diagnosis: DiagnosisConfig = Field(default_factory=DiagnosisConfig)
     action: ActionConfig = Field(default_factory=ActionConfig)
     notify: NotifyConfig = Field(default_factory=NotifyConfig)
     providers: ProviderConfig = Field(default_factory=ProviderConfig)
     storage: StorageConfig = Field(default_factory=StorageConfig)
+
+    @model_validator(mode="after")
+    def diagnosis_window(self) -> Config:
+        if self.diagnosis.enabled and self.diagnosis.window < 2 * self.detection.sample_interval:
+            raise ValueError("diagnosis.window must be at least twice detection.sample_interval")
+        return self
 
 
 def resolve_home(explicit: Path | None = None) -> Path:
