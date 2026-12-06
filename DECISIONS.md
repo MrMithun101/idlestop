@@ -264,3 +264,14 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 **Why:** Multiple local clients must see one completed schema, not attempt the same migration twice.
 **Trade-off:** Initial connections may briefly wait for another initializer. A deterministic two-connection regression test preserves this property. Official contracts reviewed 2026-12-06: [Python executescript transaction behavior](https://docs.python.org/3/library/sqlite3.html#sqlite3.Connection.executescript) and [SQLite WAL contention](https://sqlite.org/wal.html#sometimes_queries_return_sqlite_busy_in_wal_mode); sources are also linked in code comments.
 **Interview one-liner:** "CI caught a race between the daemon and its own readiness check, so I made schema inspection and migration one atomic operation."
+
+
+## D-027: Phase 2 scope and live acceptance boundary
+
+**Date:** 2026-12-06  **Phase:** 2  **Status:** Confirmed by Mithun
+**Context:** Phase 1 is approved; Phase 2 adds costs, reports, and configured notifications. The specification also asks for a real-GPU ntfy acceptance test.
+**Options:** (a) automated mock verification now plus a user-run real-GPU checklist (b) agent-run live acceptance with a supplied test machine.
+**Decision:** Mithun selected (a). Build Phase 2, commit frequently, and stop with a Phase Report before Phase 3. No stop-capable provider or hook flow is authorized in this phase.
+**Why:** Automated evidence can be completed without inventing real hardware or push-delivery success.
+**Trade-off:** Live GPU/phone delivery remains explicitly pending the user's manual test.
+**Interview one-liner:** "I separate what our mocks prove from what still needs a real GPU and phone."

@@ -167,4 +167,4 @@ Mithun approved the Phase 0 recommendations before implementation. The [decision
 
 ## Phase boundary
 
-Stopped after Phase 1. All implementation, tests, documentation, and measurement evidence are committed to the private repository. Phase 2 requires Mithun's next approval. Follow the real-GPU checklist when a suitable machine is available; no hardware success is claimed from mocks.
+Phase 1 was approved by Mithun on 2026-12-06, with authorization to begin Phase 2. The implementation, tests, documentation, and measurement evidence below remain the Phase 1 record. Follow the real-GPU checklist when a suitable machine is available; no hardware success is claimed from mocks.
