@@ -421,3 +421,13 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 **Why:** Distinct state changes must remain communicable without repeated idle spam.
 **Trade-off:** A short flow can send several different messages on a channel. Repeated episodes still respect that kind's cooldown; local warning/countdown does not depend on successful remote delivery, as already approved in D-021.
 **Interview one-liner:** "A warning must not silence the message telling you the stop was cancelled."
+
+## D-042: Attribute capped stop estimates to the acceptance date
+
+**Date:** 2026-12-06  **Phase:** 3  **Status:** Confirmed by Mithun
+**Context:** An unknown restart uses the full cap even immediately after acceptance; splitting that forecast at the current time would contradict the selected cap rule.
+**Options:** (a) attribute each estimate to its accepted request's date (b) distribute an estimated stop interval across report windows.
+**Decision:** Mithun selected (a). Idle waste still clips observed intervals to the selected window. Stop savings use historical action snapshots, are included when acceptance falls inside the report window, and use the recorded cap until a later observed restart supplies a shorter interval. Requests with failed/unknown delivery have no invented savings. JSON schema 2 exposes stop estimates and explicitly says shutdown is unconfirmed.
+**Why:** Today's report can show the capped estimate associated with today's stop request without presenting future hours as observed idle history.
+**Trade-off:** A later restart can revise that estimate, while historical prices stay fixed. These are accepted-request forecasts, not verified billing savings. Schema 3 also persists per-kind notification attempts/cooldowns and action audit records before dispatch.
+**Interview one-liner:** "A stop's forecast belongs to the day it was accepted, and we revise duration when a restart is observed without rewriting its price."

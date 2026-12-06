@@ -66,6 +66,28 @@ CREATE TABLE notification_limits (channel TEXT PRIMARY KEY, last_attempt REAL NO
 CREATE INDEX idle_periods_start ON idle_periods(start);
 """
 
+SCHEMA_3 = """
+ALTER TABLE idle_periods ADD COLUMN enforced INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE notification_attempts RENAME TO notification_attempts_v2;
+CREATE TABLE notification_attempts (
+    id INTEGER PRIMARY KEY, idle_period_id INTEGER NOT NULL, channel TEXT NOT NULL,
+    attempted_at REAL NOT NULL, status TEXT NOT NULL DEFAULT 'pending', detail TEXT,
+    kind TEXT NOT NULL DEFAULT 'dry_run', UNIQUE(idle_period_id,channel,kind)
+);
+INSERT INTO notification_attempts(id,idle_period_id,channel,attempted_at,status,detail)
+SELECT id,idle_period_id,channel,attempted_at,status,detail FROM notification_attempts_v2;
+DROP TABLE notification_attempts_v2;
+UPDATE notification_limits SET channel=channel || ':dry_run';
+CREATE TABLE stop_actions (
+    id INTEGER PRIMARY KEY, idle_period_id INTEGER NOT NULL,
+    provider TEXT NOT NULL, target TEXT NOT NULL, mode TEXT NOT NULL,
+    requested_at REAL NOT NULL, accepted_at REAL, observed_restart REAL,
+    status TEXT NOT NULL, detail TEXT,
+    price_per_hour TEXT, price_metadata TEXT, savings_cap_hours REAL NOT NULL
+);
+CREATE INDEX stop_actions_accepted ON stop_actions(accepted_at);
+"""
+
 
 @dataclass(frozen=True)
 class Controls:
@@ -104,7 +126,7 @@ class Storage:
             )
             row = self.connection.execute("SELECT MAX(version) FROM schema_version").fetchone()
             version = int(row[0] or 0)
-            if version > 2:
+            if version > 3:
                 raise ValueError("Database schema is newer than this idlestop version")
             if version == 0:
                 # https://docs.python.org/3/library/sqlite3.html#sqlite3.Connection.executescript
@@ -119,6 +141,11 @@ class Storage:
                     if statement.strip():
                         self.connection.execute(statement)
                 self.connection.execute("INSERT INTO schema_version VALUES (2)")
+            if version < 3:
+                for statement in SCHEMA_3.split(";"):
+                    if statement.strip():
+                        self.connection.execute(statement)
+                self.connection.execute("INSERT INTO schema_version VALUES (3)")
             self.connection.commit()
         except BaseException:
             self.connection.rollback()
@@ -150,7 +177,8 @@ class Storage:
                 (transition.ts, json.dumps(asdict(transition), allow_nan=False)),
             )
             event_id = int(cursor.lastrowid or 0)
-            if transition.to_state == "IDLE" and transition.from_state != "IDLE":
+            period_states = {"IDLE", "WARNING"}
+            if transition.to_state in period_states and transition.from_state not in period_states:
                 self.connection.execute(
                     "INSERT INTO idle_periods(start,outcome,price_per_hour,price_metadata,provider,"
                     "cancel_window,savings_cap_hours,observed_until) "
@@ -165,7 +193,13 @@ class Storage:
                         transition.ts,
                     ),
                 )
-            elif transition.from_state == "IDLE" and transition.to_state != "IDLE":
+                if transition.to_state == "WARNING":
+                    self.connection.execute(
+                        "UPDATE idle_periods SET outcome='enforce',enforced=1 WHERE end IS NULL"
+                    )
+            elif (
+                transition.from_state in period_states and transition.to_state not in period_states
+            ):
                 self._close_idle(transition.ts if end_at is None else end_at, "resumed")
         self.mirror_events()
         return event_id
@@ -260,32 +294,37 @@ class Storage:
         return [dict(row) for row in rows]
 
     def claim_notification(
-        self, period_id: int, channel: str, ts: float, cooldown: float
+        self, period_id: int, channel: str, ts: float, cooldown: float, kind: str = "dry_run"
     ) -> int | None:
         if channel not in ("slack", "discord", "ntfy"):
             raise ValueError("unknown notification channel")
+        if kind not in {"dry_run", "warning", "cancelled", "stopping", "accepted", "error"}:
+            raise ValueError("unknown notification kind")
+        limit_key = f"{channel}:{kind}"
         self.connection.execute("BEGIN IMMEDIATE")
         try:
             active = self.connection.execute(
-                "SELECT id FROM idle_periods WHERE id=? AND end IS NULL", (period_id,)
+                "SELECT id FROM idle_periods WHERE id=? AND (end IS NULL OR ? != 'dry_run')",
+                (period_id, kind),
             ).fetchone()
             limit = self.connection.execute(
-                "SELECT last_attempt FROM notification_limits WHERE channel=?", (channel,)
+                "SELECT last_attempt FROM notification_limits WHERE channel=?",
+                (limit_key,),
             ).fetchone()
             if active is None or (limit is not None and ts - float(limit[0]) < cooldown):
                 self.connection.commit()
                 return None
             cursor = self.connection.execute(
-                "INSERT OR IGNORE INTO notification_attempts(idle_period_id,channel,attempted_at) "
-                "VALUES (?,?,?)",
-                (period_id, channel, ts),
+                "INSERT OR IGNORE INTO notification_attempts"
+                "(idle_period_id,channel,attempted_at,kind) VALUES (?,?,?,?)",
+                (period_id, channel, ts, kind),
             )
             if cursor.rowcount == 0:
                 self.connection.commit()
                 return None
             attempt = int(cursor.lastrowid or 0)
             self.connection.execute(
-                "INSERT OR REPLACE INTO notification_limits VALUES (?,?)", (channel, ts)
+                "INSERT OR REPLACE INTO notification_limits VALUES (?,?)", (limit_key, ts)
             )
             self.connection.commit()
             return attempt
@@ -306,6 +345,70 @@ class Storage:
                 "UPDATE notification_attempts SET status='interrupted',detail='delivery_unknown' "
                 "WHERE status='pending'"
             )
+
+    def begin_stop_action(
+        self, period_id: int, provider: str, target: str, mode: str, ts: float
+    ) -> int:
+        row = self.connection.execute(
+            "SELECT * FROM idle_periods WHERE id=?", (period_id,)
+        ).fetchone()
+        if row is None:
+            raise ValueError("Stop action requires a recorded idle period")
+        with self.connection:
+            cursor = self.connection.execute(
+                "INSERT INTO stop_actions(idle_period_id,provider,target,mode,requested_at,status,"
+                "price_per_hour,price_metadata,savings_cap_hours) "
+                "VALUES (?,?,?,?,?,'dispatching',?,?,?)",
+                (
+                    period_id,
+                    provider,
+                    target,
+                    mode,
+                    ts,
+                    row["price_per_hour"],
+                    row["price_metadata"],
+                    row["savings_cap_hours"],
+                ),
+            )
+            return int(cursor.lastrowid or 0)
+
+    def finish_stop_action(self, action_id: int, ts: float, success: bool, detail: str) -> None:
+        with self.connection:
+            self.connection.execute(
+                "UPDATE stop_actions SET status=?,accepted_at=?,detail=? WHERE id=?",
+                (
+                    "accepted" if success else "failed_or_unknown",
+                    ts if success else None,
+                    detail,
+                    action_id,
+                ),
+            )
+            if success:
+                self.connection.execute(
+                    "UPDATE idle_periods SET outcome='stop-request-accepted' WHERE id="
+                    "(SELECT idle_period_id FROM stop_actions WHERE id=?)",
+                    (action_id,),
+                )
+
+    def recover_stop_actions(self, ts: float, provider: str, target: str) -> None:
+        with self.connection:
+            self.connection.execute(
+                "UPDATE stop_actions SET status='delivery_unknown',detail='daemon_restarted' "
+                "WHERE status='dispatching'"
+            )
+            self.connection.execute(
+                "UPDATE stop_actions SET observed_restart=? WHERE accepted_at IS NOT NULL "
+                "AND observed_restart IS NULL AND provider=? AND target=? AND mode='stop'",
+                (ts, provider, target),
+            )
+
+    def stop_estimates(self, since: float, until: float) -> list[dict[str, object]]:
+        rows = self.connection.execute(
+            "SELECT * FROM stop_actions WHERE accepted_at>=? AND accepted_at<? "
+            "ORDER BY accepted_at",
+            (since, until),
+        ).fetchall()
+        return [dict(row) for row in rows]
 
     def write_status(self, payload: dict[str, object]) -> None:
         with self.connection:
@@ -464,4 +567,9 @@ class Storage:
                 (before,),
             )
             self.connection.execute("DELETE FROM idle_periods WHERE end<?", (before,))
+            self.connection.execute(
+                "DELETE FROM stop_actions WHERE requested_at<? "
+                "AND COALESCE(accepted_at+savings_cap_hours*3600,requested_at)<?",
+                (before, before),
+            )
             self.connection.execute("DELETE FROM control_requests WHERE acknowledged<?", (before,))

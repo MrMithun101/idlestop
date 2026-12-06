@@ -7,7 +7,15 @@ import math
 import time
 from typing import Literal
 
-from idlestop.cost import ZERO, amount, dollars, overlap, usd, would_have_saved_seconds
+from idlestop.cost import (
+    ZERO,
+    amount,
+    dollars,
+    overlap,
+    saved_seconds,
+    usd,
+    would_have_saved_seconds,
+)
 from idlestop.storage import Storage
 
 Period = Literal["today", "week", "all"]
@@ -52,8 +60,10 @@ def build_report(
         rate = override
         if rate is None and row["price_per_hour"] is not None:
             rate = amount(row["price_per_hour"])
-        hypothetical = would_have_saved_seconds(
-            start, end, float(str(row["cancel_window"])), since, until
+        hypothetical = (
+            would_have_saved_seconds(start, end, float(str(row["cancel_window"])), since, until)
+            if not row["enforced"]
+            else 0.0
         )
         wasted = dollars(seconds, rate)
         potential = dollars(hypothetical, rate)
@@ -89,11 +99,48 @@ def build_report(
                 "hypothetical_stop_at": start + float(str(row["cancel_window"])),
             }
         )
+    stop_rows = [] if database is None else database.stop_estimates(since, until)
+    savings_subtotal = ZERO
+    unpriced_savings_seconds = 0.0
+    total_savings_seconds = 0.0
+    estimates = []
+    for action in stop_rows:
+        accepted = float(str(action["accepted_at"]))
+        restart = (
+            None if action["observed_restart"] is None else float(str(action["observed_restart"]))
+        )
+        seconds = saved_seconds(accepted, restart, float(str(action["savings_cap_hours"])))
+        rate = override
+        if rate is None and action["price_per_hour"] is not None:
+            rate = amount(action["price_per_hour"])
+        value = dollars(seconds, rate)
+        if value is None:
+            unpriced_savings_seconds += seconds
+        else:
+            savings_subtotal += value
+        total_savings_seconds += seconds
+        estimates.append(
+            {
+                "action_id": action["id"],
+                "accepted_at": accepted,
+                "observed_restart": restart,
+                "estimated_saved_seconds": seconds,
+                "estimated_saved_dollars": usd(value),
+                "provider": action["provider"],
+                "mode": action["mode"],
+                "shutdown_confirmed": False,
+                "basis": "capped accepted-request estimate; not verified billing savings",
+            }
+        )
     notes = [
         "Estimated USD amounts are rounded to cents only for presentation.",
-        "Waste counts qualified IDLE time, excluding the earlier idle-qualification window.",
+        "Waste counts qualified IDLE/WARNING time, "
+        "excluding qualification and hook/stop execution.",
         "Would-have-saved starts after the cancel window; assumes hook and stop success.",
-        "Actual savings are zero: Phase 2 has no enforcement or provider stop actions.",
+        "Saved estimates use accepted-request time, not verified shutdown/billing; "
+        "unknown restart uses the cap.",
+        "Stop savings estimates are attributed to acceptance date; "
+        "a later observed restart can revise them.",
         "All means retained observations; unknown telemetry and downtime are excluded.",
     ]
     if unpriced_seconds:
@@ -103,7 +150,7 @@ def build_report(
     if override is not None:
         notes.append("What-if prices do not modify stored historical price snapshots.")
     result: dict[str, object] = {
-        "schema_version": 1,
+        "schema_version": 2,
         "estimated": True,
         "currency": "USD",
         "period": period,
@@ -113,7 +160,11 @@ def build_report(
         "idle_seconds": total_seconds,
         "idle_hours": total_seconds / 3600,
         "estimated_waste_dollars": None if unpriced_seconds else usd(waste_subtotal),
-        "estimated_saved_dollars": "0.00",
+        "estimated_saved_dollars": None if unpriced_savings_seconds else usd(savings_subtotal),
+        "estimated_saved_seconds": total_savings_seconds,
+        "unpriced_saved_seconds": unpriced_savings_seconds,
+        "priced_saved_subtotal_dollars": usd(savings_subtotal),
+        "stop_estimates": estimates,
         "estimated_would_have_saved_dollars": None
         if hypothetical_unpriced
         else usd(hypothetical_subtotal),
