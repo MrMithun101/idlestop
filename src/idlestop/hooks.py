@@ -46,11 +46,13 @@ class Command:
     known environment secrets are redacted, but arbitrary secrets are unknowable.
     """
 
-    def __init__(self, command: str, now: float, timeout: float) -> None:
+    def __init__(
+        self, command: str, now: float, timeout: float, references: list[str] | None = None
+    ) -> None:
         self.deadline = now + timeout
         self.kill_at: float | None = None
         self.detail: str | None = None
-        self.secrets = secret_values()
+        self.secrets = secret_values(references)
         self.buffers = [bytearray(), bytearray()]
         self.streams: list[IO[bytes]] = []
         self.process: subprocess.Popen[bytes] | None = None

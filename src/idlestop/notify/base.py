@@ -101,7 +101,7 @@ class HttpNotifier:
                     content=content,
                     headers={
                         "Content-Type": "text/plain; charset=utf-8",
-                        "Title": "idlestop dry run",
+                        "Title": "idlestop",
                     }
                     if content is not None
                     else None,

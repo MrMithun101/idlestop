@@ -53,7 +53,7 @@ def test_ntfy_posts_utf8_to_only_configured_topic(respx_mock, monkeypatch, caplo
     assert result.success
     assert route.calls[0].request.content == "$1.10 estimated — idle 💤".encode()
     assert "text/plain" in route.calls[0].request.headers["content-type"]
-    assert route.calls[0].request.headers["title"] == "idlestop dry run"
+    assert route.calls[0].request.headers["title"] == "idlestop"
     assert TOPIC not in caplog.text
 
 
