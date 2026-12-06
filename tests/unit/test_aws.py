@@ -1,3 +1,5 @@
+import socket
+
 import boto3
 import pytest
 from botocore.stub import Stubber
@@ -9,6 +11,28 @@ IDENTITY = {
     "region": "us-east-1",
     "instance_type": "g4dn.xlarge",
 }
+
+
+def test_native_sdk_factory_uses_configured_region_and_no_automatic_retries(monkeypatch):
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "synthetic-access")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "synthetic-secret")
+    monkeypatch.setenv("AWS_CONFIG_FILE", "/dev/null")
+    monkeypatch.setenv("AWS_SHARED_CREDENTIALS_FILE", "/dev/null")
+    monkeypatch.delenv("AWS_PROFILE", raising=False)
+    monkeypatch.delenv("AWS_DEFAULT_PROFILE", raising=False)
+    monkeypatch.setattr(
+        socket.socket,
+        "connect",
+        lambda *args: (_ for _ in ()).throw(AssertionError("network forbidden")),
+    )
+    provider = AwsProvider(IDENTITY)
+    client = provider._client()
+    assert client.meta.region_name == IDENTITY["region"]
+    assert client.meta.config.retries["total_max_attempts"] == 1
+    assert client.meta.config.proxies == {}
+    assert provider._client() is client
+
+
 INSTANCE = {
     "InstanceId": IDENTITY["instance_id"],
     "InstanceType": IDENTITY["instance_type"],

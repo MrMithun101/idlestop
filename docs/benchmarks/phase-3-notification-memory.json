@@ -1,0 +1,16 @@
+{
+  "kind": "startup plus three HTTP-mocked notifications; not a CPU-duration benchmark",
+  "idlestop_version": "0.1.0.dev3",
+  "cli_command_count": 12,
+  "platform": "darwin",
+  "python": "3.12.5 (v3.12.5:ff3bc82f7c9, Aug  7 2024, 05:32:06) [Clang 13.0.0 (clang-1300.0.29.30)]",
+  "peak_rss_bytes": 52707328,
+  "limit_bytes": 60000000,
+  "rss_budget_pass": true,
+  "notification_statuses": {
+    "slack": "sent",
+    "discord": "sent",
+    "ntfy": "sent"
+  },
+  "transport": "mocked transport; ordinary HTTPX client/TLS construction retained"
+}

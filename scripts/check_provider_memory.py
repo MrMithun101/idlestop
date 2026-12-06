@@ -9,12 +9,22 @@ import resource
 import socket
 import subprocess
 import sys
+import tempfile
+import time
 from pathlib import Path
 
 
 def peak_bytes() -> int:
     value = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-    return int(value if sys.platform == "darwin" else value * 1024)
+    peak = int(value if sys.platform == "darwin" else value * 1024)
+    if sys.platform.startswith("linux"):
+        high_water = next(
+            line
+            for line in Path("/proc/self/status").read_text().splitlines()
+            if line.startswith("VmHWM:")
+        )
+        peak = max(peak, int(high_water.split()[1]) * 1024)
+    return peak
 
 
 def deny_network(*args, **kwargs):
@@ -24,7 +34,6 @@ def deny_network(*args, **kwargs):
 def child(provider: str) -> None:
     socket.socket.connect = deny_network
     if provider == "aws":
-        import boto3
         from botocore.stub import Stubber
 
         from idlestop.providers.aws import AwsProvider
@@ -34,12 +43,11 @@ def child(provider: str) -> None:
             "instance_type": "g4dn.xlarge",
             "region": "us-east-1",
         }
-        client = boto3.client(
-            "ec2",
-            region_name="us-east-1",
-            aws_access_key_id="synthetic-access",
-            aws_secret_access_key="synthetic-secret",
-        )
+        os.environ["AWS_ACCESS_KEY_ID"] = "synthetic-access"
+        os.environ["AWS_SECRET_ACCESS_KEY"] = "synthetic-secret"
+        os.environ.pop("AWS_SESSION_TOKEN", None)
+        native = AwsProvider(identity)
+        client = native._client()
         with Stubber(client) as stub:
             stub.add_response(
                 "describe_instances",
@@ -74,7 +82,7 @@ def child(provider: str) -> None:
                 "DryRunOperation",
                 expected_params={"InstanceIds": [identity["instance_id"]], "DryRun": True},
             )
-            assert AwsProvider(identity, client=client).stop(dry=True).success
+            assert native.stop(dry=True).success
             stub.assert_no_pending_responses()
     else:
         import google.auth._default
@@ -131,10 +139,57 @@ def main() -> None:
 
     from idlestop import __version__
     from idlestop.cli import app
+    from idlestop.clock import FakeClock
+    from idlestop.config import Config
+    from idlestop.daemon import Daemon
+    from idlestop.providers.base import CheckResult, StopResult
+    from idlestop.storage import Storage
 
     socket.socket.connect = deny_network
     # Keep the full CLI and ordinary HTTPX/TLS construction in the parent baseline.
     client = httpx.Client(trust_env=False)
+
+    class YieldingClock(FakeClock):
+        def sleep(self, seconds):
+            super().sleep(seconds)
+            time.sleep(0.001)
+
+    class SyntheticProvider:
+        name = "aws"
+        stops = 0
+
+        def detect(self):
+            return True
+
+        def describe(self):
+            return "Synthetic memory-check target; never a cloud resource"
+
+        def check_credentials(self):
+            return CheckResult(True, "synthetic", 1)
+
+        def stop(self, dry=False):
+            self.stops += 1
+            return StopResult(True, "synthetic_no_machine_action")
+
+    with tempfile.TemporaryDirectory(prefix="idlestop-phase3-provider-memory-") as directory:
+        home = Path(directory)
+        fake = SyntheticProvider()
+        Daemon(
+            home,
+            Config(
+                enforce=True,
+                provider="aws",
+                price_per_hour=2,
+                detection={"startup_grace": 1, "idle_window": 10},
+                action={"cancel_window": 1},
+            ),
+            YieldingClock(),
+            mock="forgotten_jupyter",
+            provider=fake,
+        ).run(max_samples=100, use_signals=False)
+        db = Storage(home)
+        assert fake.stops == 1 and db.read_status()["state"] == "STOPPED"
+        db.close()
     environment = {
         **os.environ,
         "AWS_EC2_METADATA_DISABLED": "true",
@@ -158,12 +213,14 @@ def main() -> None:
         resident = peak_bytes()
         assert "boto3" not in sys.modules and "google.auth" not in sys.modules
         report = {
-            "kind": "offline configured provider memory smoke; not a CPU-duration benchmark",
+            "kind": "offline mock enforce + provider memory smoke; not a CPU-duration benchmark",
             "idlestop_version": __version__,
             "platform": sys.platform,
             "python": sys.version,
             "cli_command_count": len(app.registered_commands),
             "resident_cli_tls_peak_rss_bytes": resident,
+            "resident_workload": "actual daemon/fake clock/real action worker, "
+            "synthetic stop, CLI/TLS",
             "aws_helper_sdk_peak_rss_bytes": measurements["aws"]["peak_rss_bytes"],
             "aws_combined_peak_upper_bound_bytes": resident + measurements["aws"]["peak_rss_bytes"],
             "gcp_helper_auth_peak_rss_bytes": measurements["gcp"]["peak_rss_bytes"],

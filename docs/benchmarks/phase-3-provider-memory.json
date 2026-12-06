@@ -1,0 +1,17 @@
+{
+  "kind": "offline mock enforce + provider memory smoke; not a CPU-duration benchmark",
+  "idlestop_version": "0.1.0.dev3",
+  "platform": "darwin",
+  "python": "3.12.5 (v3.12.5:ff3bc82f7c9, Aug  7 2024, 05:32:06) [Clang 13.0.0 (clang-1300.0.29.30)]",
+  "cli_command_count": 12,
+  "resident_cli_tls_peak_rss_bytes": 51904512,
+  "resident_workload": "actual daemon/fake clock/real action worker, synthetic stop, CLI/TLS",
+  "aws_helper_sdk_peak_rss_bytes": 76693504,
+  "aws_combined_peak_upper_bound_bytes": 128598016,
+  "gcp_helper_auth_peak_rss_bytes": 47071232,
+  "gcp_combined_peak_upper_bound_bytes": 98975744,
+  "resident_limit_bytes": 60000000,
+  "resident_budget_pass": true,
+  "combined_method": "sum of separately measured parent/helper high-water marks; upper bound, not a sampled simultaneous peak",
+  "network": "blocked; all SDK/HTTP responses synthetic"
+}
