@@ -180,6 +180,7 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 **Decision:** Recommend (a), `providers.allow_metadata_detection: false` by default; explicit provider configuration permits that provider's required traffic (Q5).
 **Why:** Local mock use and default observation should not contact cloud services unexpectedly.
 **Trade-off:** AWS/GCP may need explicit configuration. Exact endpoints, credential scopes, and RunPod/AWS/GCP/Generic/Vast stop methods remain pending official verification in their implementation phases; no adapter choice is accepted by this entry.
+**Phase 1 evidence:** `init` recognizes only the local `RUNPOD_POD_ID` variable, verified in the [official RunPod environment-variable reference](https://docs.runpod.io/pods/templates/environment-variables) on 2026-12-06. It recommends checking `/workspace` persistence before selecting that home directory; no RunPod API call or credential check is implemented.
 **Interview one-liner:** "Automatic detection stays local until the user permits cloud metadata requests."
 
 ## D-019: Prefer a small GCP REST adapter with optional standard authentication

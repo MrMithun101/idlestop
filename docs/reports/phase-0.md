@@ -1,6 +1,6 @@
 # Phase 0 report — plan ready for approval
 
-Date: 2026-12-06. **Phase status: awaiting approval.** Phase 0 is complete only when Mithun approves the plan. Phase 1 has not started.
+Date: 2026-12-06. **Historical report:** this was delivered before plan approval. Mithun subsequently approved the recommended plan and authorized Phase 1 on 2026-12-06; see the [approved plan](../phase-0-plan.md) and [Phase 1 report](phase-1.md). The original planning report below is retained for context.
 
 ## What was built
 
