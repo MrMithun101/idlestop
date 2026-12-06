@@ -361,3 +361,13 @@ Dates use Mithun's America/Toronto calendar. **Confirmed** means explicitly chos
 **Why:** Protect unseen work while making local-only evidence and financial assumptions explicit.
 **Trade-off:** Operator declarations must describe the entire assigned machine, never merely copy a container's restricted visible list. API acceptance cannot establish actual shutdown or billing. Live RunPod acceptance stays pending.
 **Interview one-liner:** "We verify how many GPUs the action would affect, and never confuse an accepted stop request with observed power-off."
+
+## D-036: Use the current RunPod REST v2 contract and pin the local pod
+
+**Date:** 2026-12-06  **Phase:** 3  **Status:** Implemented from verified official documentation
+**Context:** The current [API overview](https://docs.runpod.io/api-reference-v2/overview) marks REST v1 unavailable. Guessing the older stop endpoint would break enforcement.
+**Options:** (a) verified REST v2 with bearer authentication (b) rely on an old REST endpoint or an installed CLI version.
+**Decision:** (a). The public [v2 OpenAPI schema](https://api.runpod.io/v2/openapi.json), fetched 2026-12-06, specifies GET `/v2/pods/{id}`, POST `/v2/pods/{id}/action` with `action: stop`, and DELETE `/v2/pods/{id}` for termination. Only the local `RUNPOD_POD_ID` is targeted. GET validates matching ID, running status, unlocked state, allowed action, and `gpu.count`; responses containing user environment values are never logged. A fresh check is consumed by each real attempt; retries first recheck state. A previously attempted stop observed EXITED is reconciled without another POST.
+**Why:** Stop exactly the locally assigned resource with a current documented contract.
+**Trade-off:** RunPod has no documented stop dry-run/permission-test endpoint: `stop(dry=True)` does GET only and explicitly cannot prove mutation permission. The [environment-variable reference](https://docs.runpod.io/pods/templates/environment-variables) verifies the pod ID and pod-scoped API key. [Pod lifecycle documentation](https://docs.runpod.io/pods/manage-pods) and the schema distinguish preserved billable storage from irreversible pod termination. Live behavior remains a manual acceptance check.
+**Interview one-liner:** "I verified the current API rather than copying an obsolete stop endpoint, and a noop check never sends a stop mutation."
