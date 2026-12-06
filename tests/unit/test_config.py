@@ -78,3 +78,18 @@ def test_fake_clock():
     assert clock.monotonic() == 10
     with pytest.raises(ValueError):
         clock.sleep(-1)
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://example.invalid",
+        "https://user:fake@example.invalid",
+        "https://ntfy.sh?topic=fake",
+        "https://ntfy.sh#fragment",
+    ],
+)
+def test_notification_base_url_cannot_carry_credentials_or_queries(url):
+    with pytest.raises(ValidationError):
+        Config.model_validate({"notify": {"ntfy_base_url": url}})
+    assert Config.model_validate({"notify": {"ntfy_base_url": "http://127.0.0.1:9876"}})

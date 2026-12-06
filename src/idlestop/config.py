@@ -7,6 +7,7 @@ import os
 import re
 from pathlib import Path
 from typing import Annotated, Literal, Optional
+from urllib.parse import urlsplit
 
 import yaml
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, field_validator, model_validator
@@ -82,6 +83,28 @@ class NotifyConfig(StrictModel):
     ntfy_base_url: str = "https://ntfy.sh"
     notify_in_dry_run: bool = True
     cooldown: Duration = 1800.0
+
+    @field_validator("ntfy_base_url")
+    @classmethod
+    def topic_base_url(cls, value: str) -> str:
+        parsed = urlsplit(value)
+        local_http = parsed.scheme == "http" and parsed.hostname in {
+            "localhost",
+            "127.0.0.1",
+            "::1",
+        }
+        if (
+            not parsed.hostname
+            or (parsed.scheme != "https" and not local_http)
+            or parsed.username
+            or parsed.password
+            or parsed.query
+            or parsed.fragment
+        ):
+            raise ValueError(
+                "use a non-secret HTTPS base URL, or explicit loopback HTTP for local testing"
+            )
+        return value.rstrip("/")
 
     @field_validator("slack_webhook_env", "discord_webhook_env", "ntfy_topic_env")
     @classmethod
