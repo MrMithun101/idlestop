@@ -3,7 +3,7 @@
 At a hypothetical $2/hour, eight forgotten GPU hours cost an estimated $16.
 idlestop watches rented GPUs, reports idle waste, and sends configured warnings before more money slips away.
 
-**Phase 3: dry-run detection, estimated costs, notifications, and explicit enforcement for RunPod, AWS EC2, GCP and Generic commands.** Dry run remains the default. `0.1.0.dev3` is a development build and has not been published to PyPI. Real provider/GPU/phone acceptance remains a user-run check; automated tests use mocks.
+**Phase 4: explainable workload findings alongside dry-run detection, estimated costs, notifications, and explicit enforcement for RunPod, AWS EC2, GCP and Generic commands.** Dry run remains the default. `0.1.0.dev4` is a development build and has not been published to PyPI. Real provider/GPU/phone acceptance remains a user-run check; automated tests use mocks.
 
 Try the offline demo on Mac or Linux, without a GPU, from this checkout:
 
@@ -65,6 +65,18 @@ Reports preserve each idle period's price snapshot. `report --price` is a labele
 
 Waste counts observed IDLE/WARNING time after qualification, excluding hook/stop execution. Dry-run would-have-saved begins after the recorded cancel window, assuming hook and stop success. Accepted stop requests receive capped **estimated savings forecasts**, attributed to acceptance date; unknown restart uses the recorded twelve-hour default cap. A later observed restart can revise duration without changing historical prices. These are not verified billing savings. Unknown totals remain unknown, with separate priced subtotals and unpriced time. See [cost math and JSON schema 2](docs/costs.md).
 
+## Workload findings
+
+Reports explain possible forgotten memory-holding processes, CPU-correlated data-loading bottlenecks, repeated short GPU bursts, and partial multi-GPU idleness. Each suggestion includes evidence from completed five-minute windows; it never changes enforcement. Try the positive examples offline:
+
+```sh
+idlestop demo forgotten_jupyter --seconds 0 --price 2
+idlestop demo spiky_dataloader_bound --seconds 0 --price 2
+idlestop demo multi_gpu_partial --seconds 0 --price 2
+```
+
+Partial-GPU dollars are a separate equal-share allocation using recorded prices and verified assigned inventory, never added to machine waste or savings. Unverified containers still get time findings. Historical diagnosis stores PID, fixed program category and numeric evidence, never command arguments or usernames. Missing/unverified owner PID mappings withhold CPU correlation. Short runs, older data and sampling gaps may yield no findings; suggestions are hypotheses, not profiler results. See [diagnosis rules, privacy and JSON fields](docs/diagnosis.md).
+
 ## How idle is detected
 
 - Sample GPU compute and memory-controller utilization every 10 seconds. Both must be at or below 5%; allocated VRAM alone does not establish work.
@@ -107,8 +119,9 @@ mypy --strict src/
 pytest --cov=idlestop --cov-report=term-missing
 ```
 
-CI checks Python 3.9–3.12, individual detector/policy/cost coverage gates, packaging, and non-root containers with runtime networking/capabilities disabled. Provider tests use mocked HTTP/auth, botocore Stubber and fake actions. Memory smoke checks include notifications and isolated SDK/auth; they are not fresh thirty-minute CPU measurements.
+CI checks Python 3.9–3.12, individual detector/policy/cost coverage gates, packaging, and non-root containers with runtime networking/capabilities disabled. Provider tests use mocked HTTP/auth, botocore Stubber and fake actions. Memory smoke checks include diagnosis, notifications and isolated SDK/auth; they are not fresh thirty-minute CPU measurements.
 
+- [Phase 4 report](docs/reports/phase-4.md) and [diagnosis](docs/diagnosis.md)
 - [Phase 3 report](docs/reports/phase-3.md)
 - [Safety](docs/safety.md), [providers](docs/providers.md), [RunPod acceptance](docs/manual-runpod-check.md)
 - [Phase 2 report](docs/reports/phase-2.md)

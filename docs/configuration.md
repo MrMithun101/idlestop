@@ -1,4 +1,4 @@
-# Configuration reference — Phase 3
+# Configuration reference — Phase 4
 
 Run `idlestop init` to write defaults to `$IDLESTOP_HOME/config.yaml`. It refuses to overwrite an existing config. All commands accept `--home PATH`, with command-level > global > environment > `~/.idlestop` precedence.
 
@@ -20,6 +20,20 @@ detection:
   network_keepalive_mbps: 5
   startup_grace: 20m
   keepalive_processes: []
+
+diagnosis:
+  enabled: true
+  window: 5m
+  min_coverage: 0.8
+  holding_idle_fraction: 0.9
+  holding_memory_mb: 256
+  low_util_threshold: 40
+  cpu_threshold: 80
+  cpu_high_fraction: 0.5
+  min_cycles: 3
+  max_busy_burst: 60s
+  partial_idle_fraction: 0.8
+  peer_busy_fraction: 0.2
 
 action:
   cancel_window: 10m
@@ -51,21 +65,22 @@ storage:
   retention_days: 30
 ```
 
-| Group | Phase 3 behavior |
+| Group | Phase 4 behavior |
 | --- | --- |
 | `enforce`, `action.mode` | Dry by default; --enforce is per-run. Terminate needs config plus --i-understand-terminate-deletes-data on every start; the acknowledgement alone does not enable enforce |
 | `detection` | Fully used; idle window must be at least the sample interval |
+| `diagnosis` | Read-only findings; window must be at least twice sample interval. Disabling stops new collection, not reports of retained history. Changes require restart; historical rules stay recorded |
 | `provider` | Pins local action target; explicit AWS/GCP permits its metadata/auth/API traffic; auto metadata requires its opt-in flag; Vast waits for Phase 3b |
 | `price_per_hour` | Whole-machine USD/hour; start --price overrides for the run; historical periods snapshot it |
 | `savings_cap_hours` | Snapshotted accepted-request forecast cap; unknown restart uses it, and estimates are attributed to acceptance date |
 | `action` | Warning window, real safety hook and failure policy in enforce/test-stop; full-machine UUID declaration when independent count is unavailable |
 | `notify` | Explicit environment references; per-channel/per-kind cooldown, one attempt per kind per period. Dry-run opt-out does not disable enforce warnings |
 | `providers` | RunPod env-name reference, standard optional AWS/GCP auth, separate Generic stop/terminate commands; no arbitrary remote target setting |
-| `storage.retention_days` | Daily cleanup of SQLite summaries, periods, events, controls, and per-period notification attempts; bounded channel cooldown state persists |
+| `storage.retention_days` | Daily cleanup of SQLite summaries, diagnosis windows, periods, events, controls, and per-period notification attempts; bounded channel cooldown state persists |
 
 Notification `_env` fields and `api_key_env` hold environment-variable names, never values. The ntfy base URL is intended to be non-secret. Never put credentials, real webhook URLs, or secret-bearing commands in example configs or logs. Remote destinations require HTTPS, with explicit loopback HTTP allowed for local ntfy tests; see [notification setup](notifications.md).
 
-Memory fields ending `_mb` mean MiB (1,048,576 bytes). Network MB/s is decimal (1,000,000 bytes/s); the historical `_mbps` suffix means bytes, not megabits. CPU percentage is host-wide utilization, separate from the daemon's own per-core CPU budget.
+Memory fields ending `_mb` mean MiB (1,048,576 bytes). Network MB/s is decimal (1,000,000 bytes/s); the historical `_mbps` suffix means bytes, not megabits. Host CPU is machine-wide utilization. Diagnosis owner CPU is percent of one core and may exceed 100%; neither is the daemon's own per-core CPU budget.
 
 Linux network accounting reads top-level interfaces from `/proc/net/dev`, excludes loopback, and skips interfaces with a `master` or `upper_*` link in `/sys/class/net`. This avoids normal bond/bridge/VLAN member duplication and retains container Ethernet interfaces. Counter resets or interface-set changes invalidate the interval. Unusual network topologies require manual validation.
 
@@ -73,4 +88,4 @@ Ten-second history stays in bounded memory; persistent samples are minute summar
 
 Keep state on a local filesystem with reliable locking and SQLite WAL support. The tool creates private state files, but existing user-directory permissions remain the user's responsibility. Full process command lines are used in memory for regex matching and are not stored in samples/events.
 
-Schema 3 migrates older databases transactionally, retaining Phase 2 attempts/cooldowns and unknown legacy rates. It adds per-kind notifications and pre-dispatch action records. Historical prices are not inferred from current config. See [costs](costs.md) for JSON schema 2 and [safety](safety.md)/[providers](providers.md) before enabling enforcement. The JSONL audit file remains append-only and needs operational rotation in long deployments.
+Schema 4 migrates older databases transactionally, retaining attempts/cooldowns, action records and unknown legacy rates. It adds bounded-window diagnosis evidence; old minute averages do not invent missing CPU/burst history. Historical prices/rules are not inferred from current config. See [costs](costs.md) for JSON schema 2, [diagnosis](diagnosis.md) for its additive findings contract, and [safety](safety.md)/[providers](providers.md) before enabling enforcement. The JSONL audit file remains append-only and needs operational rotation in long deployments.

@@ -1,4 +1,4 @@
-# Enforcement safety — Phase 3
+# Enforcement safety
 
 Dry run is the default. Review the action target, storage behavior, checkpoint hook and [provider guide](providers.md) before enabling a real stop on a machine you control. Start with a disposable pod and the [manual checklist](manual-runpod-check.md).
 
@@ -60,3 +60,5 @@ The acknowledgement alone does not enable enforcement. Generic has a separate `t
 All dollars are estimated. Waste counts observed IDLE/WARNING time, excluding qualification and hook/stop execution. Accepted-request savings use the recorded price and cap, default twelve hours when restart is unknown. They are attributed to acceptance date and can be revised by a later observed restart; they are **not verified billing savings**. Failed/unknown delivery has no invented savings. See [costs](costs.md).
 
 No telemetry is sent. Only explicitly permitted notification/provider/authentication traffic occurs. The resident monitor and transient helper memory are reported separately; aggregate helper memory can exceed the resident 60 MB limit under the approved interpretation. Hardware/provider/phone acceptance remains a user-run check; mocks do not establish it.
+
+Phase 4 [diagnosis](diagnosis.md) observes and reports only. It never authorizes or cancels a stop, changes thresholds in the detector, runs a fix, sends an additional notification or queries cloud APIs. Missing CPU evidence withholds a possible bottleneck finding; enforcement still follows its independent unknown=active rules. Partial-GPU allocations require verified assigned inventory and remain separate from machine waste/savings. SQLite schema 4 adds redacted diagnosis windows without changing existing action audit records.

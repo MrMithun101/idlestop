@@ -1,4 +1,4 @@
-# Estimated costs and report contract — Phase 3
+# Estimated costs and report contract — Phase 4
 
 Prices are USD/hour. All dollar figures are **estimated**, including values derived from a user-supplied rate. The tool does not inspect your bill, taxes, storage usage, discounts, or future restart plans.
 
@@ -64,3 +64,11 @@ Period rows include `enforced`, their applied rate, provider, outcome, hypotheti
 At a synthetic $2/hour, the default ten-hour forgotten-training replay has 7.5 qualified idle hours: **$15.00 estimated waste** and **$14.67 estimated would-have-saved**. The last unobserved ten-second polling interval is excluded. These are fixture arithmetic, not a claim about a provider's bill.
 
 The fake-provider enforced replay instead records a ten-minute WARNING interval: **$0.33 estimated waste**, **$24.00 capped accepted-request forecast**, and **$0.00 dry-run would-have-saved**. The $24 assumes the full unknown-restart cap, not twelve hours of externally observed shutdown. If that same target is next observed running one hour after acceptance, the estimate becomes $2.00. Real providers are never stopped by replay tests or the accelerated demo.
+
+## Separate partial-GPU allocation
+
+Phase 4 findings price observed GPU-idle time **alongside a busy peer** using the recorded whole-machine hourly rate divided equally by the recorded GPU count. This comparison allocation is separate from all machine totals above; it is not added to waste or saved/potential dollars. It is not guaranteed smaller-instance savings or a marginal provider GPU price, especially for heterogeneous machines.
+
+The divisor requires verified assigned inventory: a current successful enforcement provider check with matching count, or an independently configured full-machine UUID declaration. Diagnosis makes no extra cloud calls. Unverified containers get time findings but no dollar allocation, even under a price override. Verified-but-unpriced and unverified-inventory time remain distinct, with a separate verified priced subtotal. Historical quotes/counts remain recorded under what-if pricing.
+
+At $2/hour, the full six-hour two-GPU partial fixture has **$0.00 machine waste** and **$5.92 separate estimated allocation** for GPU1 across 71 complete diagnosis windows. Unfinished windows contribute no diagnosis allocation. Date boundaries prorate completed-window aggregates and explicitly label the approximation; finding qualification still refers to the original full window. See [diagnosis](diagnosis.md) for the additive report JSON fields, rule snapshots, evidence and allocation provenance.
