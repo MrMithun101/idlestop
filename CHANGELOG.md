@@ -1,0 +1,15 @@
+# Changelog
+
+## 0.1.0 — 2026-12-06
+
+Initial release candidate for TestPyPI acceptance. Production PyPI publication is a separate explicit release action.
+
+- NVIDIA NVML sampling, conservative nvidia-smi fallback, offline scenario demos, and rootless background monitoring without systemd.
+- Configurable all-GPU idle qualification, startup grace, network/process keep-alives, pause/resume/cancel, and unknown-data protection.
+- Historical price snapshots, estimated waste and savings reports, and Slack, Discord and ntfy notifications.
+- Explicit RunPod, AWS EC2, GCP Compute Engine and Generic enforcement, warnings, cancellable countdowns, checkpoint hooks and bounded retries. Stop is the default; termination needs additional acknowledgement.
+- Evidence-based workload findings and opt-in numeric effective-UID idle-holder attribution.
+- Separate read-only Prometheus exporter with persistent counters and a documented metrics contract.
+- Python 3.9–3.12 CI, mocked cloud operations, rootless container checks and a real isolated Prometheus scrape.
+
+Linux with supported NVIDIA GPUs is the production target. macOS supports mock development. MIG utilization, AMD/Intel GPUs, Windows, Vast and Kubernetes are not supported. Live GPU/RunPod/phone acceptance remains pending the documented user-run checks; mocked tests do not establish physical shutdown or billing savings. Stopping can discard ephemeral data and leave storage charges. See the safety and provider guides before enforcement.

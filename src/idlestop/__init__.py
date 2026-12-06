@@ -1,3 +1,3 @@
-"""Local GPU idle detection. No telemetry, no enforcement in Phase 1."""
+"""Local GPU idle detection with explicit provider enforcement and no telemetry."""
 
-__version__ = "0.1.0.dev5"
+__version__ = "0.1.0"
