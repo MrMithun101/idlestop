@@ -123,12 +123,14 @@ def test_concurrent_first_connections_serialize_schema_version_check(tmp_path, m
 
     def initialize():
         database = Storage(tmp_path)
-        version = database.connection.execute("SELECT version FROM schema_version").fetchone()[0]
+        version = database.connection.execute("SELECT MAX(version) FROM schema_version").fetchone()[
+            0
+        ]
         database.close()
         return version
 
     with ThreadPoolExecutor(max_workers=2) as executor:
-        assert list(executor.map(lambda _: initialize(), range(2))) == [1, 1]
+        assert list(executor.map(lambda _: initialize(), range(2))) == [2, 2]
 
 
 def test_restart_in_same_minute_merges_partial_aggregates(tmp_path, batch):

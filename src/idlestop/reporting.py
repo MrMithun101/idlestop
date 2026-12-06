@@ -1,0 +1,126 @@
+"""Report stored observations without repricing history or extending stale heartbeats."""
+
+from __future__ import annotations
+
+import math
+import time
+from typing import Literal
+
+from idlestop.cost import ZERO, amount, dollars, overlap, usd, would_have_saved_seconds
+from idlestop.storage import Storage
+
+Period = Literal["today", "week", "all"]
+
+
+def report_window(period: Period, now: float) -> tuple[float, float]:
+    if not math.isfinite(now) or now < 0:
+        raise ValueError("report time must be a finite Unix timestamp")
+    if period == "all":
+        return 0.0, now
+    if period == "week":
+        return max(0.0, now - 168 * 3600), now
+    local = time.localtime(now)
+    # mktime's -1 DST flag resolves midnight in the host timezone rather than
+    # assuming the current UTC offset also applied before a DST transition.
+    midnight = time.mktime((local.tm_year, local.tm_mon, local.tm_mday, 0, 0, 0, 0, 0, -1))
+    return max(0.0, midnight), now
+
+
+def build_report(
+    database: Storage | None,
+    period: Period = "today",
+    now: float | None = None,
+    price_override: float | None = None,
+) -> dict[str, object]:
+    at = time.time() if now is None else now
+    since, until = report_window(period, at)
+    override = None if price_override is None else amount(price_override)
+    rows = [] if database is None else database.periods(since, until)
+    total_seconds = 0.0
+    hypothetical_seconds = 0.0
+    unpriced_seconds = 0.0
+    waste_subtotal = ZERO
+    hypothetical_subtotal = ZERO
+    hypothetical_unpriced = False
+    periods: list[dict[str, object]] = []
+    for row in rows:
+        start = float(str(row["start"]))
+        end_value = row["end"] if row["end"] is not None else row["observed_until"]
+        end = start if end_value is None else min(at, float(str(end_value)))
+        seconds = overlap(start, end, since, until)
+        rate = override
+        if rate is None and row["price_per_hour"] is not None:
+            rate = amount(row["price_per_hour"])
+        hypothetical = would_have_saved_seconds(
+            start, end, float(str(row["cancel_window"])), since, until
+        )
+        wasted = dollars(seconds, rate)
+        potential = dollars(hypothetical, rate)
+        total_seconds += seconds
+        hypothetical_seconds += hypothetical
+        if wasted is None:
+            unpriced_seconds += seconds
+        else:
+            waste_subtotal += wasted
+        if potential is None:
+            hypothetical_unpriced = True
+        else:
+            hypothetical_subtotal += potential
+        periods.append(
+            {
+                "id": row["id"],
+                "start": max(start, since),
+                "end": min(end, until),
+                "idle_seconds": seconds,
+                "idle_hours": seconds / 3600,
+                "estimated_waste_dollars": usd(wasted),
+                "estimated_would_have_saved_dollars": usd(potential),
+                "price_per_hour": None if rate is None else str(rate),
+                "price_basis": "what-if CLI override"
+                if override is not None
+                else "historical snapshot",
+                "provider": row["provider"],
+                "outcome": row["outcome"],
+                "hypothetical_stop_at": start + float(str(row["cancel_window"])),
+            }
+        )
+    notes = [
+        "Estimated USD amounts are rounded to cents only for presentation.",
+        "Waste counts qualified IDLE time, excluding the earlier idle-qualification window.",
+        "Would-have-saved starts after the cancel window; assumes hook and stop success.",
+        "Actual savings are zero: Phase 2 has no enforcement or provider stop actions.",
+        "All means retained observations; unknown telemetry and downtime are excluded.",
+    ]
+    if unpriced_seconds:
+        notes.append(
+            "Some idle time is unpriced; set report --price for an explicit what-if estimate."
+        )
+    if override is not None:
+        notes.append("What-if prices do not modify stored historical price snapshots.")
+    result: dict[str, object] = {
+        "schema_version": 1,
+        "estimated": True,
+        "currency": "USD",
+        "period": period,
+        "since": since,
+        "until": until,
+        "timezone": time.strftime("%Z", time.localtime(at)),
+        "idle_seconds": total_seconds,
+        "idle_hours": total_seconds / 3600,
+        "estimated_waste_dollars": None if unpriced_seconds else usd(waste_subtotal),
+        "estimated_saved_dollars": "0.00",
+        "estimated_would_have_saved_dollars": None
+        if hypothetical_unpriced
+        else usd(hypothetical_subtotal),
+        "would_have_saved_seconds": hypothetical_seconds,
+        "unpriced_idle_seconds": unpriced_seconds,
+        "priced_waste_subtotal_dollars": usd(waste_subtotal),
+        "is_what_if": override is not None,
+        "price_override_per_hour": None if override is None else str(override),
+        "idle_period_count": len(periods),
+        "biggest_idle_periods": sorted(
+            periods, key=lambda p: float(str(p["idle_seconds"])), reverse=True
+        )[:5],
+        "notes": notes,
+    }
+    return result

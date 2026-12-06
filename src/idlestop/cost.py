@@ -44,7 +44,7 @@ def dollars(seconds: float, hourly: Decimal | None) -> Decimal | None:
     duration = amount(seconds)
     if duration == 0:
         return ZERO
-    return None if hourly is None else duration / HOUR * amount(hourly)
+    return None if hourly is None else duration * amount(hourly) / HOUR
 
 
 def overlap(start: float, end: float, since: float, until: float) -> float:

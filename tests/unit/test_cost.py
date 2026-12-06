@@ -99,6 +99,7 @@ def test_bad_money_rejected(value):
 
 def test_decimal_math_round_only_at_display_and_unknown_distinction():
     assert dollars(7200, Decimal("1.89")) == Decimal("3.78")
+    assert dollars(6600, Decimal("1.89")) == Decimal("3.465")
     assert dollars(10, Decimal("3.6")) == Decimal("0.01")
     assert usd(Decimal("1.005")) == "1.01"
     assert dollars(3600, None) is None and usd(None) is None
