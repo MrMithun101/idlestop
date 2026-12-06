@@ -94,6 +94,7 @@ def build_report(
                 if override is not None
                 else "historical snapshot",
                 "historical_price_quote": historical_quote,
+                "enforced": bool(row["enforced"]),
                 "provider": row["provider"],
                 "outcome": row["outcome"],
                 "hypothetical_stop_at": start + float(str(row["cancel_window"])),
@@ -127,7 +128,16 @@ def build_report(
                 "estimated_saved_seconds": seconds,
                 "estimated_saved_dollars": usd(value),
                 "provider": action["provider"],
+                "target": action["target"],
                 "mode": action["mode"],
+                "price_per_hour": None if rate is None else str(rate),
+                "price_basis": "what-if CLI override"
+                if override is not None
+                else "historical snapshot",
+                "historical_price_quote": None
+                if action["price_metadata"] is None
+                else json.loads(str(action["price_metadata"])),
+                "savings_cap_hours": action["savings_cap_hours"],
                 "shutdown_confirmed": False,
                 "basis": "capped accepted-request estimate; not verified billing savings",
             }

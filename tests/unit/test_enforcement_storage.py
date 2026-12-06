@@ -54,6 +54,9 @@ def test_stop_request_forecast_then_restart_uses_historical_rate(tmp_path):
     db.recover_stop_actions(4320, "runpod", "synthetic-pod")
     assert build_report(db, "all", 5000)["estimated_saved_dollars"] == "2.00"
     assert build_report(db, "all", 5000, 3)["estimated_saved_dollars"] == "3.00"
+    estimate = build_report(db, "all", 5000, 3)["stop_estimates"][0]
+    assert estimate["price_per_hour"] == "3"
+    assert estimate["historical_price_quote"]["hourly_usd"] == "2"
     assert db.connection.execute("SELECT price_per_hour FROM stop_actions").fetchone()[0] == "2"
     db.close()
 
