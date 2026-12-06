@@ -1,6 +1,8 @@
-# Notification setup and real-GPU ntfy acceptance — Phase 2
+# Notification setup and real-GPU ntfy acceptance — Phase 3
 
 The coding agent used **mocked HTTP only**, as requested. Actual GPU detection plus phone delivery remains a user-run acceptance check. HTTP 2xx/Slack `ok` means an endpoint accepted a message; it does not prove a phone displayed a push.
+
+The original dry-run checklist below remains useful; the separate [Phase 3 RunPod checklist](manual-runpod-check.md) covers provider NOOP, the real hook, cancellation and one disposable enforcement stop.
 
 ## Configure only environment-variable names
 
@@ -20,19 +22,21 @@ For an existing configured home:
 idlestop doctor --test-notification
 ```
 
-Normal `doctor`, `report`, `status`, and the accelerated `demo` do not send notifications. `start`, including real-time `start --mock`, uses explicitly configured channels when `notify_in_dry_run: true`. With no channels configured or with that flag false, the daemon sends nothing. Environment changes in another shell do not change a running daemon's inherited environment; restart it after updating secrets.
+Normal `doctor`, `report`, `status`, and the accelerated `demo` do not send notifications. Dry-run `start`, including real-time `start --mock`, uses explicitly configured channels when `notify_in_dry_run: true`. With no channels configured or with that flag false, dry-run monitoring sends nothing. Enforcement uses configured channels regardless of the dry-run flag. Environment changes in another shell do not change a running daemon's inherited environment; restart it after updating secrets.
 
 - Slack uses the incoming webhook URL from the [official setup guide](https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/), referenced by `slack_webhook_env`.
 - Discord uses an incoming webhook URL, `content`, `wait=true`, and disabled mentions per the [execute-webhook contract](https://docs.discord.com/developers/resources/webhook#execute-webhook). Existing thread query parameters are preserved.
 - ntfy POSTs UTF-8 text to the selected topic per the [publishing API](https://docs.ntfy.sh/publish/). Topics are password-like names of up to 64 letters, numbers, dashes, or underscores; choose an unguessable name per the [topic guidance](https://docs.ntfy.sh/publish/#picking-a-topic). This phase supports basic topic publishing, not authenticated ntfy account/token setup.
 
-HTTPS is required. A non-secret `ntfy_base_url` supports self-hosted HTTPS (including a path prefix); explicit loopback HTTP is allowed for local development. User-info, queries, and fragments in the base URL are rejected. Slack/Discord hosts are validated. No redirects, ambient proxies, metadata discovery, retries, or secondary network destinations are used.
+HTTPS is required. A non-secret `ntfy_base_url` supports self-hosted HTTPS (including a path prefix); explicit loopback HTTP is allowed for local development. User-info, queries, and fragments in the base URL are rejected. Slack/Discord hosts are validated. Notification sends use no redirects, ambient proxies, metadata discovery, retries, or secondary network destinations.
 
 ## What messages mean
 
 A dry-run notification leads with the estimated whole-machine USD/hour rate. It separately labels the observation window's rental cost and qualified-idle waste, then explains warning/cancellation before any future stop. At the first qualifying sample, qualified-idle waste is zero; the qualification window already had a rental cost. Unknown prices show time and a prompt to set a rate, with no guessed dollar amount.
 
-A single bounded worker keeps HTTP out of the sampling loop. At most three messages are queued. Cooldowns are per channel and persist across restarts. There is at most one dry-run **attempt** per channel per idle period, including failed attempts. A failed or uncertain request is not automatically retried because it might already have posted. A new period can notify after cooldown expires; if still in cooldown at entry, it can notify later while that period remains IDLE.
+A single bounded worker keeps HTTP out of the sampling loop. At most three messages are queued. Cooldowns are per channel **and message kind**, and persist across restarts, so a warning does not suppress its cancellation or stopping message. There is at most one **attempt** per channel/kind/idle period, including failures. A failed or uncertain request is not automatically retried because it might already have posted. A new dry-run period can notify after cooldown expires; if still in cooldown at entry, it can notify later while that period remains IDLE.
+
+Enforcement sends warning/cancelled/stopping/accepted/error messages as applicable. The dry-run opt-out flag does not disable enforce warnings, and explicit init/doctor/test-stop tests still send selected channels. Every transition logs locally; remote success is not required for enforcement under the approved policy. Before dispatch, a stopping notice gets up to ten seconds to finish an attempt while fresh samples and controls continue. A final accepted message can be lost if the provider immediately shuts down its sender. Neither endpoint acceptance nor local `STOPPED` establishes actual phone delivery or billing savings.
 
 Failures log only channel and categorical outcome (`timeout`, `http_status_429`, etc.), never endpoint values, response bodies, or exception strings. HTTPX/HTTPCore wire logs are suppressed only within notification sends. Shutdown waits at most one second for the worker; interrupted sends are recorded with unknown delivery and not retried. Configured notifications are best-effort and never crash monitoring.
 
@@ -105,4 +109,4 @@ Use a Linux NVIDIA machine you control. The commands below are for **Bash**. Pic
 
    Resume starts a fresh qualification window; the notification cooldown still applies. Restore default 20-minute grace / 30-minute idle window after testing.
 
-Record GPU/driver/backend, observed price source, phone test/idle-push outcomes, and report totals. Share pass/fail notes without topics, webhook URLs, tokens, or environment dumps. This checklist never enables enforcement or tests provider stopping; that waits for Phase 3 approval.
+Record GPU/driver/backend, observed price source, phone test/idle-push outcomes, and report totals. Share pass/fail notes without topics, webhook URLs, tokens, or environment dumps. This checklist never enables enforcement or tests provider stopping; use the separate Phase 3 checklist for that approved scope.

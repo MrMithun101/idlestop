@@ -161,3 +161,7 @@ The [decision log](../../DECISIONS.md) records:
 - Actual savings, enforcement/cancellation, hooks, provider credentials and stopping, and the full provider doctor wait for Phase 3. Diagnosis/exporter/release work remains in later phases. Nothing was published to PyPI or TestPyPI.
 
 No unresolved product choice blocks this Phase Report. The remaining user action is the real-GPU ntfy checklist and phase review. **Work stops here until you approve Phase 3.**
+
+## Approval record
+
+Mithun approved Phase 2 on 2026-12-06 and authorized Phase 3, with frequent commits and a report before Phase 4. The results above remain the historical Phase 2 record. Follow the [Phase 3 report](phase-3.md) for enforcement/provider evidence; real-GPU/phone acceptance is not inferred from this approval.
