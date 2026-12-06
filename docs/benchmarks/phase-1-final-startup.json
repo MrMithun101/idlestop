@@ -1,0 +1,38 @@
+{
+  "wall_start": 1796577024.336641,
+  "elapsed_seconds": 2.3299576670015085,
+  "platform": "macOS-26.3.1-arm64-arm-64bit",
+  "python": "3.12.5 (v3.12.5:ff3bc82f7c9, Aug  7 2024, 05:32:06) [Clang 13.0.0 (clang-1300.0.29.30)]",
+  "scenario": "training_then_forgotten",
+  "gpu_count": 1,
+  "sample_interval_seconds": 10,
+  "cpu_seconds": 0.22785,
+  "cpu_percent_of_one_core": 9.779147631176789,
+  "peak_rss_bytes": 40779776,
+  "steady_rss_mean_bytes": null,
+  "startup_rss_samples": [
+    {
+      "elapsed": 0.05505575000097451,
+      "rss_bytes": 20398080
+    }
+  ],
+  "rss_samples": [
+    {
+      "elapsed": 0.05505575000097451,
+      "rss_bytes": 20398080
+    }
+  ],
+  "versions": {
+    "idlestop": "0.1.0.dev1",
+    "pydantic": "2.11.10",
+    "typer": "0.19.2",
+    "rich": "14.3.4",
+    "PyYAML": "6.0.4",
+    "nvidia-ml-py": "13.615.71"
+  },
+  "qualifies_as_30_minute_measurement": false,
+  "cpu_budget_pass": false,
+  "rss_budget_pass": true,
+  "measurement_kind": "startup-only; not eligible for the 30-minute CPU budget gate",
+  "source_revision": "25bf115"
+}
