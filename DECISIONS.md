@@ -533,3 +533,13 @@ Implementation note: the window/cadence cross-field constraint retains the exact
 **Why:** A known hourly price does not make an unknown GPU divisor trustworthy.
 **Trade-off:** Ordinary dry-run containers can get useful time findings without a dollar allocation. JSON distinguishes unverified-inventory time from verified-but-unpriced time, retains allocation/count/verification snapshots, and exposes only the verified priced subtotal when evidence is mixed.
 **Interview one-liner:** "Before dividing a whole-machine bill among GPUs, I need to know that I can actually see the whole assignment."
+
+## D-052: Phase 5 adds metrics and report-only attribution, then stops
+
+**Date:** 2026-12-06  **Phase:** 5  **Status:** Confirmed by Mithun
+**Context:** Mithun approved Phase 4 and authorized Phase 5 with small, frequent commits and a Phase Report before Phase 6.
+**Options:** (a) build the specified Prometheus endpoint and Linux-user idle-holder reports (b) also start release/publishing work.
+**Decision:** (a). Implement an explicitly invoked exporter and report-only attribution, verify a real local Prometheus scrape, document the metric names as a stable API, and provide a sample scrape config. Neither feature participates in enforcement. Stop with a Phase 5 report before Phase 6. Real GPU/RunPod/phone acceptance from earlier phases remains pending; Vast stays separate Phase 3b.
+**Why:** Make the existing monitor observable without changing the action policy or treating a phase approval as live-provider evidence.
+**Trade-off:** Exporter access, durable counter scope and attribution identity/privacy require explicit product choices before implementation. No release workflow, PyPI/TestPyPI publication or issue creation is authorized in this phase.
+**Interview one-liner:** "Metrics and attribution explain the monitor's work; they cannot initiate a stop or silently publish a release."

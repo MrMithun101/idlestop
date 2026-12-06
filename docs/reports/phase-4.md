@@ -159,3 +159,7 @@ The [Phase 1 report](phase-1.md#resource-measurements) retains historical thirty
 - Vast remains separate Phase 3b. Exporter, Linux-user attribution and release/publishing remain later phases. No PyPI/TestPyPI publication occurred.
 
 All product choices raised in Phase 4 are resolved. **Work stops here before Phase 5 until you approve the next phase.**
+
+## Approval record
+
+Mithun approved Phase 4 on 2026-12-06 and authorized Phase 5, with small, frequent commits and a Phase Report before Phase 6. The results above remain the historical Phase 4 record. This approval does not assert completed physical-GPU, RunPod or phone acceptance.
