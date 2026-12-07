@@ -1,5 +1,6 @@
 import json
 import logging
+import time
 
 import httpx
 import pytest
@@ -137,6 +138,29 @@ def test_failed_destroy_does_not_treat_404_as_confirmed_destruction(provider, re
     respx_mock.get(URL).respond(404, json={"success": False})
     assert not provider.check_credentials().success
     assert not provider.stop().success and action.call_count == 1
+
+
+def test_body_budget_timeout_is_unknown_then_reconciled_without_duplicate_put(
+    provider, respx_mock, monkeypatch
+):
+    elapsed = [0.0]
+    monkeypatch.setattr(time, "monotonic", lambda: elapsed[0])
+
+    class Trickle(httpx.SyncByteStream):
+        def __iter__(self):
+            for chunk in (b'{"success":', b"true", b"}"):
+                elapsed[0] += 1
+                yield chunk
+
+    read = respx_mock.get(URL).respond(200, json={"instances": INSTANCE})
+    assert provider.check_credentials().success
+    action = respx_mock.put(URL).respond(200, stream=Trickle())
+    result = provider.stop()
+    assert not result.success and result.retryable
+    assert result.detail == "response_body_timeout_delivery_unknown"
+    read.respond(200, json={"instances": {**INSTANCE, "intended_status": "stopped"}})
+    assert provider.check_credentials().success
+    assert provider.stop().success and action.call_count == 1
 
 
 @pytest.mark.parametrize(

@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 
 from idlestop.config import NotifyConfig
 from idlestop.cost import PriceQuote, dollars, usd
+from idlestop.network import ResponseBodyError, read_response_body
 
 _SENDING: ContextVar[bool] = ContextVar("idlestop_notification_http", default=False)
 
@@ -109,14 +110,16 @@ class HttpNotifier:
                     if not 200 <= response.status_code < 300:
                         return Delivery(self.name, False, f"http_status_{response.status_code}")
                     if self.name == "slack":
-                        body = b""
-                        for chunk in response.iter_bytes():
-                            body += chunk[:4097]
-                            if len(body) > 4096:
-                                return Delivery(self.name, False, "invalid_response")
+                        body = read_response_body(response, 4096)
                         if body.strip() != b"ok":
                             return Delivery(self.name, False, "invalid_response")
                     return Delivery(self.name, True, "accepted")
+        except ResponseBodyError as error:
+            return Delivery(
+                self.name,
+                False,
+                "body_read_timeout" if error.reason == "timeout" else "invalid_response",
+            )
         except httpx.TimeoutException:
             return Delivery(self.name, False, "timeout")
         except httpx.HTTPError:

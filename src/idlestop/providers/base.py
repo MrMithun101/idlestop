@@ -7,7 +7,7 @@ import re
 from dataclasses import dataclass
 from typing import Protocol
 
-from idlestop.network import private_network
+from idlestop.network import ResponseBodyError, private_network, read_response_body
 
 
 @dataclass(frozen=True)
@@ -66,15 +66,18 @@ def request_json(
                         raise ProviderError(
                             f"http_status_{code}", code in (408, 409, 429) or code >= 500
                         )
-                    data = bytearray()
-                    for chunk in response.iter_bytes():
-                        if len(data) + len(chunk) > 1_048_576:
-                            raise ProviderError("response_too_large")
-                        data.extend(chunk)
+                    data = read_response_body(response, 1_048_576)
                     result: object = json.loads(data) if data else {}
                     if not isinstance(result, dict):
                         raise ProviderError("invalid_response")
                     return code, result
+    except ResponseBodyError as error:
+        raise ProviderError(
+            "response_body_timeout_delivery_unknown"
+            if error.reason == "timeout"
+            else "response_too_large",
+            error.reason == "timeout",
+        ) from None
     except httpx.TimeoutException:
         raise ProviderError("timeout_delivery_unknown", True) from None
     except httpx.HTTPError:

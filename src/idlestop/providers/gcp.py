@@ -16,7 +16,7 @@ import uuid
 from dataclasses import dataclass
 from typing import Any, cast
 
-from idlestop.network import private_network
+from idlestop.network import ResponseBodyError, private_network, read_response_body
 from idlestop.providers.base import CheckResult, ProviderError, StopResult, request_json
 
 
@@ -48,12 +48,16 @@ class AuthRequest:
             ) as client,
         ):
             with client.stream(method, url, content=body, headers=headers) as response:
-                data = bytearray()
-                for chunk in response.iter_bytes():
-                    if len(data) + len(chunk) > 1_048_576:
-                        raise ProviderError("auth_response_too_large")
-                    data.extend(chunk)
-                return AuthResponse(response.status_code, bytes(data), dict(response.headers))
+                try:
+                    data = read_response_body(response, 1_048_576)
+                except ResponseBodyError as error:
+                    raise ProviderError(
+                        "auth_response_body_timeout"
+                        if error.reason == "timeout"
+                        else "auth_response_too_large",
+                        error.reason == "timeout",
+                    ) from None
+                return AuthResponse(response.status_code, data, dict(response.headers))
 
 
 class GcpProvider:
