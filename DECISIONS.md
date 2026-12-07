@@ -723,3 +723,13 @@ Implementation note: the window/cadence cross-field constraint retains the exact
 **Trade-off:** A valid but slow body can fail. This is not a hard total request deadline: it cannot interrupt DNS, headers, decoding already in progress or an in-progress socket read. SDK helpers retain their independent parent timeout. Discord/ntfy do not consume response bodies, so this change adds no body wait to those sends.
 **Sources checked 2026-12-07:** [HTTPX timeouts](https://www.python-httpx.org/advanced/timeouts/) distinguishes connect/read/write/pool inactivity limits and per-chunk read waits. Shared body-reader code links this source.
 **Interview one-liner:** "I bounded progress through a response body while stating exactly which blocking phases that clock check cannot interrupt."
+
+## D-071: Phase 10 prepares and publishes stable 0.1.1 to TestPyPI
+**Date:** 2026-12-07  **Phase:** 10  **Status:** Confirmed by Mithun
+**Context:** Phase 9 is approved. Its final runtime has ten-minute resource evidence; the earlier thirty-minute checkpoint predates some repairs. The release installer still pins historical 0.1.0.
+**Options:** (a) stable 0.1.1, final-runtime benchmark and TestPyPI publication (b) stable release preparation/benchmark without upload (c) unpublished resource verification only.
+**Decision:** Mithun chose (a), explicitly authorizing the publicly downloadable TestPyPI 0.1.1 package while GitHub stays private. Prepare reviewed artifacts, make acceptance version-aware, measure the final installed runtime for thirty real minutes, publish through the existing trusted publisher only after checks pass, and verify a fresh-container TestPyPI install. No production PyPI or live provider action. Keep frequent small commits and stop with a Phase Report before Phase 11.
+**Why:** This verifies the actual release artifact and installation path after the provider and reliability work.
+**Trade-off:** TestPyPI contents are public and uploaded versions cannot be replaced. Synthetic telemetry/HTTP still cannot prove hardware compatibility, mutation permissions, storage, shutdown or billing outcomes.
+**Sources checked 2026-12-07:** [trusted publishing](https://docs.pypi.org/trusted-publishers/using-a-publisher/), [TestPyPI dependency isolation](https://packaging.python.org/en/latest/guides/using-testpypi/).
+**Interview one-liner:** "I release the reviewed artifact only after its installed runtime passes, and then independently verify the package downloaded from the test index."

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.1 — 2026-12-07
+
+TestPyPI release preparation; production PyPI remains a separate explicit action.
+
+- Vast.ai Docker-instance support with pinned local identity, read-only setup checks and conservative stop/destroy handling.
+- Guarded systemd example, staggered multi-GPU scenario, JSONL rotation guidance and validated PromQL examples.
+- Strict shared GPU/inventory validation, fail-closed GCP disk checks, byte-level hook-secret redaction and bounded response-body progress.
+- Version-aware release installation checks and a thirty-minute installed-wheel resource gate before publication.
+
+The development entries below record the changes incorporated in this release.
+Live GPU/provider/phone acceptance remains pending the documented user-run checks.
+
 ## 0.1.1.dev9 — unreleased
 
 - Strict assigned-count validation and shared finite GPU evidence checks across setup, detection, diagnosis and attribution.
