@@ -110,3 +110,7 @@ CI checks Python 3.9–3.12, individual detector/policy/cost coverage gates, pac
 - [Decision log](../DECISIONS.md), [approved plan](phase-0-plan.md), [original specification](build-spec.md)
 
 [MIT License](../LICENSE).
+
+## Optional VM service
+
+See the [user-level systemd example](systemd.md) for a dry-run foreground service on Linux VMs. Containers keep using the ordinary background process; no service is installed automatically.

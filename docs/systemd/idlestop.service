@@ -1,0 +1,21 @@
+# Optional user unit for a Linux VM; install paths must match your own venv.
+# https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html
+# https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html
+# https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html
+[Unit]
+Description=idlestop GPU idle monitoring (dry run)
+Documentation=https://github.com/MrMithun101/idlestop/blob/main/docs/systemd.md
+
+[Service]
+Type=simple
+WorkingDirectory=%h
+UMask=0077
+# Refuse an enforcing/terminate config rather than silently changing it.
+ExecStartPre=%h/.local/share/idlestop/venv/bin/python -c "from pathlib import Path; import sys; from idlestop.config import load_config; c=load_config(Path(sys.argv[1])); sys.exit('Example unit requires dry-run stop-mode config' if c.enforce or c.action.mode != 'stop' else 0)" %h/.local/state/idlestop
+ExecStart=%h/.local/share/idlestop/venv/bin/idlestop start --foreground --home %h/.local/state/idlestop
+Restart=on-failure
+RestartSec=10s
+TimeoutStopSec=30s
+
+[Install]
+WantedBy=default.target
