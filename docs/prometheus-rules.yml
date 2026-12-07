@@ -1,0 +1,37 @@
+# Optional recording rules for the job name in docs/prometheus.yml.
+# No exporter API changes. job/instance are Prometheus target labels, not user IDs.
+# https://prometheus.io/docs/prometheus/latest/querying/functions/#rate
+# https://prometheus.io/docs/prometheus/latest/querying/operators/#logical-set-binary-operators
+# https://prometheus.io/docs/prometheus/latest/configuration/recording_rules/
+groups:
+- name: idlestop_examples
+  interval: 1m
+  rules:
+  - record: idlestop:monitor_unhealthy
+    expr: >-
+      (1 - ((up{job="idlestop"} == bool 1)
+      * on(job, instance) (idlestop_snapshot_fresh{job="idlestop"} == bool 1)
+      * on(job, instance) (idlestop_telemetry_known{job="idlestop"} == bool 1)))
+      or on(job, instance) (up{job="idlestop"} * 0 + 1)
+  - record: idlestop:cost_unpriced
+    expr: idlestop_unpriced_idle_seconds_total{job="idlestop"} > bool 0
+  - record: idlestop:priced_waste_dollars:rate5m
+    expr: >-
+      rate(idlestop_priced_waste_dollars_total{job="idlestop"}[5m])
+      and on(job, instance) (idlestop:monitor_unhealthy == 0)
+      and on(job, instance) (changes(idlestop_counter_epoch_seconds{job="idlestop"}[5m]) == 0)
+      and on(job, instance) idlestop_counter_epoch_seconds{job="idlestop"}
+  - record: idlestop:full_waste_dollars:rate5m
+    expr: >-
+      rate(idlestop_estimated_waste_dollars_total{job="idlestop"}[5m])
+      and on(job, instance) idlestop_estimated_waste_dollars_total{job="idlestop"}
+      and on(job, instance) (idlestop_unpriced_idle_seconds_total{job="idlestop"} == 0)
+      and on(job, instance) (idlestop:monitor_unhealthy == 0)
+      and on(job, instance) (changes(idlestop_counter_epoch_seconds{job="idlestop"}[5m]) == 0)
+      and on(job, instance) idlestop_counter_epoch_seconds{job="idlestop"}
+  - record: idlestop:accepted_requests:rate5m
+    expr: >-
+      rate(idlestop_stops_total{job="idlestop"}[5m])
+      and on(job, instance) (idlestop:monitor_unhealthy == 0)
+      and on(job, instance) (changes(idlestop_counter_epoch_seconds{job="idlestop"}[5m]) == 0)
+      and on(job, instance) idlestop_counter_epoch_seconds{job="idlestop"}

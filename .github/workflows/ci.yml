@@ -97,3 +97,7 @@ jobs:
         run: docker build -f tests/integration/Prometheus.Dockerfile -t idlestop-prometheus-test .
       - name: Real local Prometheus scrape (rootless, loopback only)
         run: docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges idlestop-prometheus-test
+      - name: Validate optional recording rules (same official promtool, rootless and offline)
+        run: docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges idlestop-prometheus-test promtool check rules /app/docs/prometheus-rules.yml
+      - name: Exercise fresh, stale, unknown, unpriced and reset rule fixtures
+        run: docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges idlestop-prometheus-test promtool test rules /app/tests/prometheus/rules.test.yml

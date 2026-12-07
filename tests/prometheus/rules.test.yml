@@ -1,0 +1,270 @@
+# Synthetic fixtures only; no scrape targets or network.
+# https://prometheus.io/docs/prometheus/latest/configuration/unit_testing_rules/
+rule_files:
+- ../../docs/prometheus-rules.yml
+evaluation_interval: 1m
+tests:
+- name: fresh priced target
+  interval: 1m
+  input_series:
+  - series: up{job="idlestop",instance="synthetic:9877"}
+    values: 1+0x5
+  - series: idlestop_snapshot_fresh{job="idlestop",instance="synthetic:9877"}
+    values: 1+0x5
+  - series: idlestop_telemetry_known{job="idlestop",instance="synthetic:9877"}
+    values: 1+0x5
+  - series: idlestop_counter_epoch_seconds{job="idlestop",instance="synthetic:9877"}
+    values: 100+0x5
+  - series: idlestop_priced_waste_dollars_total{job="idlestop",instance="synthetic:9877"}
+    values: 0+1x5
+  - series: idlestop_estimated_waste_dollars_total{job="idlestop",instance="synthetic:9877"}
+    values: 0+1x5
+  - series: idlestop_unpriced_idle_seconds_total{job="idlestop",instance="synthetic:9877"}
+    values: 0+0x5
+  - series: idlestop_stops_total{job="idlestop",instance="synthetic:9877"}
+    values: 0+1x5
+  promql_expr_test:
+  - expr: idlestop:monitor_unhealthy
+    eval_time: 5m
+    exp_samples:
+    - labels: idlestop:monitor_unhealthy{job="idlestop",instance="synthetic:9877"}
+      value: 0
+  - expr: idlestop:cost_unpriced
+    eval_time: 5m
+    exp_samples:
+    - labels: idlestop:cost_unpriced{job="idlestop",instance="synthetic:9877"}
+      value: 0
+  - expr: idlestop:priced_waste_dollars:rate5m * 300
+    eval_time: 5m
+    exp_samples:
+    - labels: '{job="idlestop",instance="synthetic:9877"}'
+      value: 5
+  - expr: idlestop:full_waste_dollars:rate5m * 300
+    eval_time: 5m
+    exp_samples:
+    - labels: '{job="idlestop",instance="synthetic:9877"}'
+      value: 5
+  - expr: idlestop:accepted_requests:rate5m * 300
+    eval_time: 5m
+    exp_samples:
+    - labels: '{job="idlestop",instance="synthetic:9877"}'
+      value: 5
+- name: stale monitor with scrape still available
+  interval: 1m
+  input_series:
+  - series: up{job="idlestop",instance="synthetic:9877"}
+    values: 1+0x5
+  - series: idlestop_snapshot_fresh{job="idlestop",instance="synthetic:9877"}
+    values: 0+0x5
+  - series: idlestop_telemetry_known{job="idlestop",instance="synthetic:9877"}
+    values: 0+0x5
+  - series: idlestop_counter_epoch_seconds{job="idlestop",instance="synthetic:9877"}
+    values: 100+0x5
+  - series: idlestop_priced_waste_dollars_total{job="idlestop",instance="synthetic:9877"}
+    values: 0+1x5
+  - series: idlestop_estimated_waste_dollars_total{job="idlestop",instance="synthetic:9877"}
+    values: 0+1x5
+  - series: idlestop_unpriced_idle_seconds_total{job="idlestop",instance="synthetic:9877"}
+    values: 0+0x5
+  - series: idlestop_stops_total{job="idlestop",instance="synthetic:9877"}
+    values: 0+1x5
+  promql_expr_test:
+  - expr: idlestop:monitor_unhealthy
+    eval_time: 5m
+    exp_samples:
+    - labels: idlestop:monitor_unhealthy{job="idlestop",instance="synthetic:9877"}
+      value: 1
+  - expr: idlestop:priced_waste_dollars:rate5m * 300
+    eval_time: 5m
+    exp_samples: []
+  - expr: idlestop:full_waste_dollars:rate5m * 300
+    eval_time: 5m
+    exp_samples: []
+  - expr: idlestop:accepted_requests:rate5m * 300
+    eval_time: 5m
+    exp_samples: []
+- name: fresh heartbeat but unknown telemetry
+  interval: 1m
+  input_series:
+  - series: up{job="idlestop",instance="synthetic:9877"}
+    values: 1+0x5
+  - series: idlestop_snapshot_fresh{job="idlestop",instance="synthetic:9877"}
+    values: 1+0x5
+  - series: idlestop_telemetry_known{job="idlestop",instance="synthetic:9877"}
+    values: 0+0x5
+  - series: idlestop_counter_epoch_seconds{job="idlestop",instance="synthetic:9877"}
+    values: 100+0x5
+  - series: idlestop_priced_waste_dollars_total{job="idlestop",instance="synthetic:9877"}
+    values: 0+1x5
+  - series: idlestop_estimated_waste_dollars_total{job="idlestop",instance="synthetic:9877"}
+    values: 0+1x5
+  - series: idlestop_unpriced_idle_seconds_total{job="idlestop",instance="synthetic:9877"}
+    values: 0+0x5
+  - series: idlestop_stops_total{job="idlestop",instance="synthetic:9877"}
+    values: 0+1x5
+  promql_expr_test:
+  - expr: idlestop:monitor_unhealthy
+    eval_time: 5m
+    exp_samples:
+    - labels: idlestop:monitor_unhealthy{job="idlestop",instance="synthetic:9877"}
+      value: 1
+  - expr: idlestop:priced_waste_dollars:rate5m * 300
+    eval_time: 5m
+    exp_samples: []
+  - expr: idlestop:full_waste_dollars:rate5m * 300
+    eval_time: 5m
+    exp_samples: []
+  - expr: idlestop:accepted_requests:rate5m * 300
+    eval_time: 5m
+    exp_samples: []
+- name: unpriced time omits full cost even with old samples in lookback
+  interval: 1m
+  input_series:
+  - series: up{job="idlestop",instance="synthetic:9877"}
+    values: 1+0x5
+  - series: idlestop_snapshot_fresh{job="idlestop",instance="synthetic:9877"}
+    values: 1+0x5
+  - series: idlestop_telemetry_known{job="idlestop",instance="synthetic:9877"}
+    values: 1+0x5
+  - series: idlestop_counter_epoch_seconds{job="idlestop",instance="synthetic:9877"}
+    values: 100+0x5
+  - series: idlestop_priced_waste_dollars_total{job="idlestop",instance="synthetic:9877"}
+    values: 0+1x5
+  - series: idlestop_estimated_waste_dollars_total{job="idlestop",instance="synthetic:9877"}
+    values: 0 1 2 3 4 stale
+  - series: idlestop_unpriced_idle_seconds_total{job="idlestop",instance="synthetic:9877"}
+    values: 0 0 0 0 0 60
+  - series: idlestop_stops_total{job="idlestop",instance="synthetic:9877"}
+    values: 0+1x5
+  promql_expr_test:
+  - expr: idlestop:monitor_unhealthy
+    eval_time: 5m
+    exp_samples:
+    - labels: idlestop:monitor_unhealthy{job="idlestop",instance="synthetic:9877"}
+      value: 0
+  - expr: idlestop:cost_unpriced
+    eval_time: 5m
+    exp_samples:
+    - labels: idlestop:cost_unpriced{job="idlestop",instance="synthetic:9877"}
+      value: 1
+  - expr: idlestop:priced_waste_dollars:rate5m * 300
+    eval_time: 5m
+    exp_samples:
+    - labels: '{job="idlestop",instance="synthetic:9877"}'
+      value: 5
+  - expr: idlestop:full_waste_dollars:rate5m * 300
+    eval_time: 5m
+    exp_samples: []
+  - expr: idlestop:accepted_requests:rate5m * 300
+    eval_time: 5m
+    exp_samples:
+    - labels: '{job="idlestop",instance="synthetic:9877"}'
+      value: 5
+  - expr: rate(idlestop_estimated_waste_dollars_total[5m]) * 300
+    eval_time: 5m
+    exp_samples:
+    - labels: '{job="idlestop",instance="synthetic:9877"}'
+      value: 5
+- name: scrape down and exporter families stale
+  interval: 1m
+  input_series:
+  - series: up{job="idlestop",instance="synthetic:9877"}
+    values: 0+0x5
+  - series: idlestop_snapshot_fresh{job="idlestop",instance="synthetic:9877"}
+    values: stale _ _ _ _ _
+  - series: idlestop_telemetry_known{job="idlestop",instance="synthetic:9877"}
+    values: stale _ _ _ _ _
+  - series: idlestop_counter_epoch_seconds{job="idlestop",instance="synthetic:9877"}
+    values: stale _ _ _ _ _
+  - series: idlestop_priced_waste_dollars_total{job="idlestop",instance="synthetic:9877"}
+    values: stale _ _ _ _ _
+  - series: idlestop_estimated_waste_dollars_total{job="idlestop",instance="synthetic:9877"}
+    values: stale _ _ _ _ _
+  - series: idlestop_unpriced_idle_seconds_total{job="idlestop",instance="synthetic:9877"}
+    values: stale _ _ _ _ _
+  - series: idlestop_stops_total{job="idlestop",instance="synthetic:9877"}
+    values: stale _ _ _ _ _
+  promql_expr_test:
+  - expr: idlestop:monitor_unhealthy
+    eval_time: 5m
+    exp_samples:
+    - labels: idlestop:monitor_unhealthy{job="idlestop",instance="synthetic:9877"}
+      value: 1
+  - expr: idlestop:priced_waste_dollars:rate5m * 300
+    eval_time: 5m
+    exp_samples: []
+  - expr: idlestop:full_waste_dollars:rate5m * 300
+    eval_time: 5m
+    exp_samples: []
+  - expr: idlestop:accepted_requests:rate5m * 300
+    eval_time: 5m
+    exp_samples: []
+- name: HTTP success with missing health families is unhealthy
+  interval: 1m
+  input_series:
+  - series: up{job="idlestop",instance="synthetic:9877"}
+    values: 1+0x5
+  - series: idlestop_counter_epoch_seconds{job="idlestop",instance="synthetic:9877"}
+    values: 100+0x5
+  - series: idlestop_priced_waste_dollars_total{job="idlestop",instance="synthetic:9877"}
+    values: 0+1x5
+  - series: idlestop_estimated_waste_dollars_total{job="idlestop",instance="synthetic:9877"}
+    values: 0+1x5
+  - series: idlestop_unpriced_idle_seconds_total{job="idlestop",instance="synthetic:9877"}
+    values: 0+0x5
+  - series: idlestop_stops_total{job="idlestop",instance="synthetic:9877"}
+    values: 0+1x5
+  promql_expr_test:
+  - expr: idlestop:monitor_unhealthy
+    eval_time: 5m
+    exp_samples:
+    - labels: idlestop:monitor_unhealthy{job="idlestop",instance="synthetic:9877"}
+      value: 1
+  - expr: idlestop:priced_waste_dollars:rate5m * 300
+    eval_time: 5m
+    exp_samples: []
+  - expr: idlestop:full_waste_dollars:rate5m * 300
+    eval_time: 5m
+    exp_samples: []
+  - expr: idlestop:accepted_requests:rate5m * 300
+    eval_time: 5m
+    exp_samples: []
+- name: database epoch changes and counters reset; withhold cross-epoch windows
+  interval: 1m
+  input_series:
+  - series: up{job="idlestop",instance="synthetic:9877"}
+    values: 1+0x5
+  - series: idlestop_snapshot_fresh{job="idlestop",instance="synthetic:9877"}
+    values: 1+0x5
+  - series: idlestop_telemetry_known{job="idlestop",instance="synthetic:9877"}
+    values: 1+0x5
+  - series: idlestop_counter_epoch_seconds{job="idlestop",instance="synthetic:9877"}
+    values: 100 100 100 200 200 200
+  - series: idlestop_priced_waste_dollars_total{job="idlestop",instance="synthetic:9877"}
+    values: 0 1 2 0 1 2
+  - series: idlestop_estimated_waste_dollars_total{job="idlestop",instance="synthetic:9877"}
+    values: 0 1 2 0 1 2
+  - series: idlestop_unpriced_idle_seconds_total{job="idlestop",instance="synthetic:9877"}
+    values: 0+0x5
+  - series: idlestop_stops_total{job="idlestop",instance="synthetic:9877"}
+    values: 0 1 2 0 1 2
+  promql_expr_test:
+  - expr: idlestop:monitor_unhealthy
+    eval_time: 5m
+    exp_samples:
+    - labels: idlestop:monitor_unhealthy{job="idlestop",instance="synthetic:9877"}
+      value: 0
+  - expr: idlestop:priced_waste_dollars:rate5m * 300
+    eval_time: 5m
+    exp_samples: []
+  - expr: idlestop:full_waste_dollars:rate5m * 300
+    eval_time: 5m
+    exp_samples: []
+  - expr: idlestop:accepted_requests:rate5m * 300
+    eval_time: 5m
+    exp_samples: []
+  - expr: increase(idlestop_stops_total[5m])
+    eval_time: 5m
+    exp_samples:
+    - labels: '{job="idlestop",instance="synthetic:9877"}'
+      value: 3.75

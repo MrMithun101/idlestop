@@ -61,3 +61,5 @@ Contributions use the repository's [MIT license](LICENSE). [CHANGELOG.md](CHANGE
 Optional operator examples have their own verification: [user systemd service](docs/systemd.md#offline-verification). These checks never install or enable a service.
 
 [JSONL rotation verification](docs/log-rotation.md#verify-the-boundary-without-real-resources) exercises real appends and CLI descriptor behavior. Linux CI also runs the real logrotate tool as an ordinary container user.
+
+[PromQL rule verification](docs/promql.md#what-is-actually-tested) uses official promtool and synthetic time series, including unknown prices, stale data and counter epochs. It adds no runtime Python dependency.

@@ -6,4 +6,5 @@ FROM idlestop-test
 COPY --from=prometheus /bin/prometheus /usr/local/bin/prometheus
 COPY --from=prometheus /bin/promtool /usr/local/bin/promtool
 COPY docs/prometheus.yml /app/docs/prometheus.yml
+COPY docs/prometheus-rules.yml /app/docs/prometheus-rules.yml
 CMD ["python", "scripts/verify_prometheus_scrape.py"]
