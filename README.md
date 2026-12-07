@@ -8,7 +8,7 @@ The demo uses synthetic telemetry and an explicit hypothetical price. It shows *
 
 **0.1.0 is a TestPyPI release; production PyPI publication is pending.** Linux with NVIDIA GPUs is the production target. macOS runs offline demos without a GPU. Python 3.9–3.12 are tested. Live GPU, RunPod shutdown and phone delivery still need the [manual checks](docs/manual-runpod-check.md); automated tests use mocked cloud operations. The GitHub repository is private, so linked guides and the GIF currently require repository access.
 
-This checkout is the unpublished **0.1.1.dev8** development version, including the Phase 7 operator examples and Phase 8 Vast.ai adapter. Install this checkout using [CONTRIBUTING.md](CONTRIBUTING.md) to try them. The TestPyPI instructions below install the published **0.1.0** release, which does not include Vast support.
+This checkout is the unpublished **0.1.1.dev9** development version, including the Phase 7 operator examples, Phase 8 Vast.ai adapter and Phase 9 safety/reliability work. Install this checkout using [CONTRIBUTING.md](CONTRIBUTING.md) to try them. The TestPyPI instructions below install the published **0.1.0** release, which does not include Vast support.
 
 ## Install and try it
 

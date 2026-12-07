@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1.dev9 — unreleased
+
+Phase 9 audits safety/reliability, fixes confirmed issues, adds regression checks
+and verifies resource limits. No package upload or live cloud action is included.
+
 ## 0.1.1.dev8 — unreleased
 
 Phase 8 adds Vast.ai support with official API research, mocked safety checks,

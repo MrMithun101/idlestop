@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "idlestop"
-version = "0.1.1.dev8"
+version = "0.1.1.dev9"
 description = "Monitor rented GPU idle waste with warnings and explicitly enabled provider stops."
 readme = "README.md"
 requires-python = ">=3.9"

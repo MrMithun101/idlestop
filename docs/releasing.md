@@ -1,6 +1,6 @@
 # Releasing idlestop
 
-Version 0.1.0 is published on TestPyPI. The current 0.1.1.dev8 checkout is unpublished; no Phase 8 upload is authorized. The repository stays private. Uploading a distribution makes its contents publicly downloadable; it does not grant access to this repository. Production PyPI is a separate explicit dispatch and is not implied by TestPyPI acceptance. Repository documentation/images linked from an index may require GitHub access while this repository is private.
+Version 0.1.0 is published on TestPyPI. The current 0.1.1.dev9 checkout is unpublished; no Phase 9 upload is authorized. The repository stays private. Uploading a distribution makes its contents publicly downloadable; it does not grant access to this repository. Production PyPI is a separate explicit dispatch and is not implied by TestPyPI acceptance. Repository documentation/images linked from an index may require GitHub access while this repository is private.
 
 ## One-time TestPyPI account setup
 

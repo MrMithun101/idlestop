@@ -694,3 +694,12 @@ Implementation note: the window/cadence cross-field constraint retains the exact
 **Trade-off:** Conservative lifecycle checks may block unfamiliar valid provider states. Read checks cannot establish mutation permission; real identity, permissions, storage, restart and billing need the pending user-run checklist. Container scope does not claim VM/serverless support. Accepted estimates retain the approved cap and acceptance-date attribution; none is measured savings.
 **Sources checked 2026-12-07:** [show](https://docs.vast.ai/api-reference/instances/show-instance), [manage](https://docs.vast.ai/api-reference/instances/manage-instance), [destroy](https://docs.vast.ai/api-reference/instances/destroy-instance), [official CLI instance operations](https://github.com/vast-ai/vast-cli/blob/fbbe4c2b6058dc0908a0681bc593b62ae609133c/vastai/api/instances.py), [official CLI HTTP client](https://github.com/vast-ai/vast-cli/blob/fbbe4c2b6058dc0908a0681bc593b62ae609133c/vastai/api/client.py), [storage/lifecycle](https://docs.vast.ai/guides/instances/manage-instances).
 **Interview one-liner:** "A provider acknowledgement tells me the request was accepted; I keep identity, inventory and billing evidence separate from that acknowledgement."
+
+## D-068: Phase 9 audits safety and reliability before another release
+**Date:** 2026-12-07  **Phase:** 9  **Status:** Confirmed by Mithun
+**Context:** Phase 8 is approved, the original specification ends at Phase 6, and all four starter issues are closed.
+**Options:** (a) safety/reliability audit, confirmed fixes, regression tests and resource verification (b) stable 0.1.1/TestPyPI release (c) live disposable-GPU acceptance.
+**Decision:** Mithun selected (a), with unpublished `0.1.1.dev9`. Audit enforcement/provider/process boundaries, fix reproducible issues and verify the applicable resource limits. No real cloud actions or package uploads. Keep small, frequent commits and stop with a Phase Report before Phase 10.
+**Why:** Existing acceptance covers many normal and failure paths; a focused audit can test the boundaries before preparing another public package.
+**Trade-off:** Automated/mocked verification still cannot establish real GPU compatibility, permissions, shutdown, storage or billing. Existing user-run live checklists remain pending.
+**Interview one-liner:** "I chose a bounded reliability review before another release, with regression evidence for every confirmed fix."
