@@ -20,6 +20,12 @@ def main() -> None:
     parser.add_argument("--seconds", type=float, default=1800)
     parser.add_argument("--output", type=Path, required=True)
     options = parser.parse_args()
+    from idlestop import __version__
+
+    # Editable metadata can lag the source checkout after a development version bump.
+    # Record the code version actually loaded, separately from installed metadata.
+    source_version = __version__
+    distribution_version = importlib.metadata.version("idlestop")
     with tempfile.TemporaryDirectory(prefix="idlestop-benchmark-") as temporary:
         home = Path(temporary)
         command = [
@@ -97,9 +103,10 @@ def main() -> None:
             "startup_rss_samples": rss[:6],
             "rss_samples": rss,
             "versions": {
-                name: importlib.metadata.version(name)
+                name: source_version if name == "idlestop" else importlib.metadata.version(name)
                 for name in ("idlestop", "pydantic", "typer", "rich", "PyYAML", "nvidia-ml-py")
             },
+            "installed_distribution_version": distribution_version,
             "qualifies_as_30_minute_measurement": elapsed >= 1800,
             "cpu_budget_pass": cpu < 1,
             "rss_budget_pass": peak < 60_000_000,
