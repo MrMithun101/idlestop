@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.2b1 — supervised beta candidate
+
+- Includes the Phase 11 event-log recovery fixes.
+- Bundled self-contained beta documentation and a shareable wheel/source/docs bundle.
+- Pinned RunPod trial, normal-default observation plan and supervised dry-run feedback records.
+
+RunPod live acceptance and independent beta feedback remain pending user-run observations.
+TestPyPI publication is authorized after checks; production PyPI is not included.
+
 ## 0.1.2.dev11 — unreleased
 
 - Preserve torn JSONL tails while replaying committed events on separate lines; tolerate invalid UTF-8 when reading logs.

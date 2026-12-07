@@ -90,3 +90,8 @@ SQLite behavior and backup choices are grounded in its official [transactions](h
 - Local Docker was not restarted or pruned. GitHub runners provide actual Linux/rootless-container evidence. The short synthetic resource smoke cannot establish worst-case scaling, real NVML overhead or combined helper/exporter memory.
 
 **Phase 11 complete. Stopped before Phase 12.**
+
+
+## Approval and next scope
+
+Mithun requested RunPod-first live validation and a supervised dry-run beta on 2026-12-07. They chose TestPyPI 0.1.2b1 with bundled docs while retaining private GitHub, and will run the live trial and return sanitized results. [D-076](../../DECISIONS.md#d-076-phase-12-prepares-a-runpod-first-supervised-beta) records that boundary.

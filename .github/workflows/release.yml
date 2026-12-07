@@ -16,7 +16,7 @@ on:
         description: Exact package version to publish
         required: true
         type: string
-        default: '0.1.1'
+        default: '0.1.2b1'
 
 permissions:
   contents: read
