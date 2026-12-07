@@ -122,3 +122,7 @@ Helpers/exporter remain separately disclosed: local AWS parent-plus-helper upper
 - The private repository and unpublished development checkout remain in scope. Existing TestPyPI 0.1.0 artifacts are unchanged; no package upload, production release, visibility change, real cloud action or Phase 10 work occurred.
 
 All Phase 9 choices are resolved. Fourteen small phase commits, including the approval record and this handoff, follow the approved Phase 8 baseline. **Work stops with this Phase Report before Phase 10.**
+
+## Approval record
+
+Mithun approved Phase 9 and requested Phase 10 in chat on 2026-12-07, with small, frequent commits and a Phase Report before any Phase 11 work. Phase 10 scope needs a separate choice because the original specification ends at Phase 6.
