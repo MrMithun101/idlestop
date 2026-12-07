@@ -1,0 +1,179 @@
+{
+  "phase": 8,
+  "date": "2026-12-07",
+  "version": "0.1.1.dev8",
+  "implementation_commit": "429053b760838b42223872f37380becfc55f16a1",
+  "official_cli_contract_commit": "fbbe4c2b6058dc0908a0681bc593b62ae609133c",
+  "local_verification": {
+    "python": "3.12.5",
+    "platform": "darwin",
+    "pytest_summary": "553 passed in 49.12s",
+    "coverage_percent": 92.0,
+    "focused_suite_passed": 93,
+    "ruff_formatted_files": 100,
+    "mypy_source_files": 43,
+    "core_coverage_percent": {
+      "detector": 100,
+      "policy": 100,
+      "cost": 99,
+      "vast": 100
+    },
+    "vast_peak_rss_bytes": 53411840,
+    "resident_limit_bytes": 60000000,
+    "cpu_duration_benchmark": false,
+    "config_example_matches_default": true,
+    "manual_bash_and_embedded_python_parse": true,
+    "build_and_strict_twine": "passed",
+    "local_markdown_targets_passed": 257
+  },
+  "ci": {
+    "url": "https://github.com/MrMithun101/idlestop/actions/runs/47758165743",
+    "database_id": 47758165743,
+    "conclusion": "success",
+    "jobs": [
+      {
+        "name": "rootless-container",
+        "conclusion": "success",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47758165743/job/146426166024"
+      },
+      {
+        "name": "tests (3.11)",
+        "conclusion": "success",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47758165743/job/146426166387"
+      },
+      {
+        "name": "operator-examples",
+        "conclusion": "success",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47758165743/job/146426166425"
+      },
+      {
+        "name": "quality",
+        "conclusion": "success",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47758165743/job/146426166501"
+      },
+      {
+        "name": "tests (3.9)",
+        "conclusion": "success",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47758165743/job/146426166517"
+      },
+      {
+        "name": "tests (3.12)",
+        "conclusion": "success",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47758165743/job/146426166522"
+      },
+      {
+        "name": "release-install",
+        "conclusion": "success",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47758165743/job/146426166568"
+      },
+      {
+        "name": "tests (3.10)",
+        "conclusion": "success",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47758165743/job/146426166593"
+      }
+    ],
+    "python_matrix": {
+      "tests (3.11)": {
+        "summary": "553 passed in 59.10s",
+        "coverage_percent": 93.26
+      },
+      "tests (3.9)": {
+        "summary": "553 passed in 121.07s (0:02:01)",
+        "coverage_percent": 93.24
+      },
+      "tests (3.12)": {
+        "summary": "553 passed in 109.50s (0:01:49)",
+        "coverage_percent": 93.24
+      },
+      "tests (3.10)": {
+        "summary": "553 passed in 102.07s (0:01:42)",
+        "coverage_percent": 93.24
+      }
+    }
+  },
+  "linux_rootless_vast_memory": {
+    "kind": "full CLI import + daemon/action worker; synthetic Vast HTTP/telemetry",
+    "version": "0.1.1.dev8",
+    "platform": "linux",
+    "python": "3.12.16 (main, Nov 24 2026, 05:00:06) [GCC 14.2.0]",
+    "cli_command_count": 13,
+    "peak_rss_bytes": 52953088,
+    "resident_limit_bytes": 60000000,
+    "resident_budget_pass": true,
+    "http_methods": [
+      "GET",
+      "GET",
+      "PUT"
+    ],
+    "network": "blocked; no live cloud request",
+    "cpu_duration_benchmark": false,
+    "live_acceptance": false
+  },
+  "linux_existing_provider_memory": {
+    "kind": "offline mock enforce + provider memory smoke; not a CPU-duration benchmark",
+    "idlestop_version": "0.1.1.dev8",
+    "platform": "linux",
+    "python": "3.12.16 (main, Nov 24 2026, 05:00:06) [GCC 14.2.0]",
+    "cli_command_count": 13,
+    "resident_cli_tls_peak_rss_bytes": 52408320,
+    "resident_workload": "actual daemon/fake clock/real action worker, synthetic stop, CLI/TLS",
+    "aws_helper_sdk_peak_rss_bytes": 64389120,
+    "aws_combined_peak_upper_bound_bytes": 116797440,
+    "gcp_helper_auth_peak_rss_bytes": 52187136,
+    "gcp_combined_peak_upper_bound_bytes": 104595456,
+    "resident_limit_bytes": 60000000,
+    "resident_budget_pass": true,
+    "combined_method": "sum of separately measured parent/helper high-water marks; upper bound, not a sampled simultaneous peak",
+    "network": "blocked; all SDK/HTTP responses synthetic"
+  },
+  "installed_wheel_acceptance": {
+    "version": "0.1.1.dev8",
+    "uid": 10001,
+    "installed_package": "/usr/local/lib/python3.12/site-packages/idlestop",
+    "wheel_sha256": "e178a4fbf42dd67d7ea659df2a476cd2444d0b7960fb618fc543bee3dc665af2",
+    "installed_files_match_reviewed_wheel": true,
+    "source_commit": "429053b760838b42223872f37380becfc55f16a1",
+    "checks": {
+      "vast_installed_adapter": {
+        "kind": "full CLI import + daemon/action worker; synthetic Vast HTTP/telemetry",
+        "version": "0.1.1.dev8",
+        "platform": "linux",
+        "python": "3.12.16 (main, Nov 24 2026, 05:00:06) [GCC 14.2.0]",
+        "cli_command_count": 13,
+        "peak_rss_bytes": 51814400,
+        "resident_limit_bytes": 60000000,
+        "resident_budget_pass": true,
+        "http_methods": [
+          "GET",
+          "GET",
+          "PUT"
+        ],
+        "network": "blocked; no live cloud request",
+        "cpu_duration_benchmark": false,
+        "live_acceptance": false
+      },
+      "offline": "literal README commands; $15.00 / $14.67 estimates",
+      "staggered_gpu_demo": "bundled fixture; exact zero machine waste and savings",
+      "runpod": "literal README block; SYNTHETIC GPU/provider prerequisites",
+      "aws": "literal README block; SYNTHETIC GPU/provider prerequisites",
+      "linux": "literal README block; SYNTHETIC GPU/provider prerequisites",
+      "startup_wrapper": "argv preserved; enforcing config refused; monitor cleaned up"
+    },
+    "live_gpu_or_provider_verified": false
+  },
+  "development_artifacts": {
+    "version": "0.1.1.dev8",
+    "wheel": "idlestop-0.1.1.dev8-py3-none-any.whl",
+    "wheel_sha256": "e178a4fbf42dd67d7ea659df2a476cd2444d0b7960fb618fc543bee3dc665af2",
+    "sdist_sha256": "fdf1faecf3103808dd2a8b290dd9ac6b3284d909643bc15d92f11b971afe6a80",
+    "source_commit": "429053b760838b42223872f37380becfc55f16a1"
+  },
+  "live_vast_acceptance": false,
+  "published": false,
+  "limitations": [
+    "Synthetic HTTP, GPU telemetry and credentials only; no live cloud action or phone delivery.",
+    "RSS checks are short smoke measurements, not a fresh 30-minute CPU benchmark or worst-case memory guarantee.",
+    "Fresh rootless runtime has external network/capabilities disabled; build-time dependencies came from PyPI.",
+    "Earlier live GPU, RunPod, ntfy and Linux UID acceptance remains user-run."
+  ]
+}
