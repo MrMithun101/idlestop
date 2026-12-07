@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1.dev7 — unreleased
+
+Phase 7 development: completing the four starter issues. No package upload is part of this phase. The published 0.1.0 release remains available on TestPyPI.
+
 ## 0.1.0 — 2026-12-06
 
 Initial release candidate for TestPyPI acceptance. Production PyPI publication is a separate explicit release action.

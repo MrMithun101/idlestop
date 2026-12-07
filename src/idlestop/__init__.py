@@ -1,3 +1,3 @@
 """Local GPU idle detection with explicit provider enforcement and no telemetry."""
 
-__version__ = "0.1.0"
+__version__ = "0.1.1.dev7"

@@ -646,3 +646,12 @@ Implementation note: the window/cadence cross-field constraint retains the exact
 **Trade-off:** This grants the specified workflow publishing authority for the TestPyPI project. Account activation and the explicit grant required owner involvement. TestPyPI upload acceptance remains separate from real GPU/provider validation and from any production PyPI release.
 **Sources:** [Creating a project with a pending publisher](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/), [token-minting errors](https://docs.pypi.org/trusted-publishers/troubleshooting/#token-minting), and the authenticated TestPyPI publisher page (private account details are not stored).
 **Interview one-liner:** "I traced a valid-token failure to a missing trust registration, then retried the same reviewed package after the owner approved that exact grant."
+
+## D-063: Phase 7 completes the four bounded starter issues
+**Date:** 2026-12-06  **Phase:** 7
+**Context:** The original specification ends at Phase 6. Mithun approved Phase 6 and selected a new Phase 7 scope before implementation.
+**Options:** (a) complete starter issues #1–#4 (b) add the deferred Vast adapter (c) prepare production publication and live acceptance.
+**Decision:** Mithun chose (a): optional user-level systemd example, staggered two-GPU scenario, safe JSONL rotation guidance, and validated PromQL examples. He also chose unpublished version `0.1.1.dev7` over preparing stable `0.1.1`. No upload, production release or live provider action is included. Stop with a Phase Report before Phase 8.
+**Why:** These are bounded improvements with existing observable acceptance criteria and no need for cloud credentials.
+**Trade-off:** New examples need platform/tool-specific verification, while real GPU/provider acceptance and Vast remain separate. The existing published 0.1.0 artifacts are unchanged.
+**Interview one-liner:** "After the original release plan ended, I got an explicit scope for the next phase and finished four independently verifiable improvements."
