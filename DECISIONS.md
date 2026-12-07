@@ -754,3 +754,13 @@ Implementation note: the window/cadence cross-field constraint retains the exact
 **Why:** A successful fresh install does not establish that retained history and pending work survive upgrades or interruptions safely.
 **Trade-off:** Controlled process failures and synthetic histories cannot prove resilience to every filesystem, hardware failure or provider outcome. Existing live acceptance remains pending. Published 0.1.0 and 0.1.1 artifacts stay unchanged.
 **Interview one-liner:** "After verifying a clean install, I tested the state users already have and what happens when a run stops unexpectedly."
+
+## D-074: Replay committed events after an interrupted JSONL append
+**Date:** 2026-12-07  **Phase:** 11  **Status:** Implemented within the approved recovery scope
+**Context:** Regression tests reproduced a pending SQLite event being joined to an unterminated JSONL tail, then marked mirrored although the resulting line could not be decoded. Invalid UTF-8 in an existing log also aborted the log reader.
+**Options:** (a) preserve existing bytes, separate the next event and serialize outbox batches (b) truncate or rewrite the event file during recovery.
+**Decision:** Implement (a). Take SQLite's write reservation before selecting pending events, preserve a torn tail and add a newline before appending full UTF-8 records. Flush/fsync before acknowledging the batch. The log reader replaces invalid UTF-8 and skips structurally incomplete records with its existing categorical message. Do not rewrite old log evidence. No schema change, external file cleanup, provider call or notification retry is added.
+**Why:** A committed database event must remain independently readable when replayed, and simultaneous cooperating connections must not select the same pending batch before either acknowledges it.
+**Trade-off:** The mirror remains at least once: a crash after the append/fsync and before acknowledgement can produce duplicate complete records. SQLite remains the retained event source; partial JSONL lines are not reconstructed. Write reservation spans fsync and can block other writers up to their existing timeout. Older binaries and arbitrary external writers do not follow this serialization.
+**Sources checked 2026-12-07:** [SQLite IMMEDIATE transactions](https://www.sqlite.org/lang_transaction.html#immediate) documents the single writer and early write reservation. The original and repaired byte-boundary failures were exercised locally; no atomicity across SQLite and a separate file is claimed.
+**Interview one-liner:** "I keep the damaged fragment as evidence and replay the committed event on its own line, while acknowledging the unavoidable duplicate-delivery window."

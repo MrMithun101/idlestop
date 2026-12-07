@@ -619,7 +619,7 @@ def logs(
         console.print("No events yet.")
         return
     try:
-        with path.open() as stream:
+        with path.open(encoding="utf-8", errors="replace") as stream:
             for line in deque(stream, maxlen=count):
                 _print_event(line)
             while follow:

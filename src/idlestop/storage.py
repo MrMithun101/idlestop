@@ -258,21 +258,32 @@ class Storage:
         self.record_transition(Transition(ts, state, state, reason, 0, 0, None))
 
     def mirror_events(self) -> None:
-        rows = self.connection.execute(
-            "SELECT id,payload FROM events WHERE mirrored=0 ORDER BY id"
-        ).fetchall()
-        if not rows:
-            return
-        path = self.home / "events.jsonl"
-        with path.open("a") as stream:
-            path.chmod(0o600)
-            for row in rows:
-                payload = json.loads(row["payload"])
-                payload["event_id"] = row["id"]
-                stream.write(json.dumps(payload, allow_nan=False) + "\n")
-            stream.flush()
-            os.fsync(stream.fileno())
         with self.connection:
+            # Serialize outbox readers as well as acknowledgements. Otherwise two
+            # CLI/daemon connections can append the same batch concurrently.
+            # https://www.sqlite.org/lang_transaction.html#immediate
+            self.connection.execute("BEGIN IMMEDIATE")
+            rows = self.connection.execute(
+                "SELECT id,payload FROM events WHERE mirrored=0 ORDER BY id"
+            ).fetchall()
+            if not rows:
+                return
+            path = self.home / "events.jsonl"
+            with path.open("a+b") as stream:
+                path.chmod(0o600)
+                stream.seek(0, os.SEEK_END)
+                if stream.tell():
+                    stream.seek(-1, os.SEEK_END)
+                    if stream.read(1) != b"\n":
+                        # Preserve a crash-torn tail, but do not join a replayed
+                        # event to it and then falsely acknowledge that event.
+                        stream.write(b"\n")
+                for row in rows:
+                    payload = json.loads(row["payload"])
+                    payload["event_id"] = row["id"]
+                    stream.write((json.dumps(payload, allow_nan=False) + "\n").encode("utf-8"))
+                stream.flush()
+                os.fsync(stream.fileno())
             self.connection.executemany(
                 "UPDATE events SET mirrored=1 WHERE id=?", [(row["id"],) for row in rows]
             )
