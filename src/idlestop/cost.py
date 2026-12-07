@@ -124,14 +124,15 @@ class PriceEntry(StrictModel):
 
 
 def local_provider(setting: str, environ: Mapping[str, str] | None = None) -> str:
-    """No metadata probing. The documented RunPod signal is local-only.
-
-    https://docs.runpod.io/pods/templates/environment-variables
-    """
+    """Resolve local runtime markers only; no metadata or credential traffic."""
     if setting != "auto":
         return setting
     env = os.environ if environ is None else environ
-    return "runpod" if env.get("RUNPOD_POD_ID") else "none"
+    if env.get("RUNPOD_POD_ID"):
+        return "runpod"
+    from idlestop.providers.vast import locally_detected
+
+    return "vast" if locally_detected(env) else "none"
 
 
 class PriceCatalog:

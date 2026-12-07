@@ -352,7 +352,10 @@ class Enforcement:
                 self.db.record_message(
                     wall, self.state.value, "Starting configured safety hook; command omitted"
                 )
-                references = [self.config.providers.runpod.api_key_env]
+                references = [
+                    self.config.providers.runpod.api_key_env,
+                    self.config.providers.vast.api_key_env,
+                ]
                 references.extend(
                     value
                     for name, value in self.config.notify.model_dump().items()

@@ -8,17 +8,19 @@ from idlestop.config import Config
 from idlestop.providers.base import NoProvider, Provider, ProviderError
 from idlestop.providers.generic import GenericProvider
 from idlestop.providers.runpod import RunpodProvider
+from idlestop.providers.vast import VastProvider
 
 
 def select_provider(config: Config) -> Provider:
     choice = config.provider
     if choice == "none":
         return NoProvider()
-    if choice == "vast":
-        raise ProviderError("vast_requires_separate_phase_3b")
     runpod = RunpodProvider(config.providers.runpod.api_key_env, config.action.mode)
     if choice == "runpod" or (choice == "auto" and runpod.detect()):
         return runpod
+    vast = VastProvider(config.providers.vast.api_key_env, config.action.mode)
+    if choice == "vast" or (choice == "auto" and vast.detect()):
+        return vast
     if choice in ("auto", "aws", "gcp") and (
         choice != "auto" or config.providers.allow_metadata_detection
     ):

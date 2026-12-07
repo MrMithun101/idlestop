@@ -132,7 +132,7 @@ def noop_check(
             step("NOOP cancelled before hook", False)
             return False
         if config.action.pre_stop_hook:
-            references = [config.providers.runpod.api_key_env]
+            references = [config.providers.runpod.api_key_env, config.providers.vast.api_key_env]
             references.extend(
                 value
                 for name, value in config.notify.model_dump().items()

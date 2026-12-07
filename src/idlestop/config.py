@@ -167,9 +167,14 @@ class GenericConfig(StrictModel):
     terminate_command: Optional[str] = None
 
 
+class VastConfig(RunpodConfig):
+    api_key_env: str = "CONTAINER_API_KEY"
+
+
 class ProviderConfig(StrictModel):
     allow_metadata_detection: bool = False
     runpod: RunpodConfig = Field(default_factory=RunpodConfig)
+    vast: VastConfig = Field(default_factory=VastConfig)
     aws: StrictModel = Field(default_factory=StrictModel)
     gcp: StrictModel = Field(default_factory=StrictModel)
     generic: GenericConfig = Field(default_factory=GenericConfig)

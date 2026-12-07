@@ -140,6 +140,9 @@ def initialize(
         console.print(
             "RunPod detected. Check storage, then consider IDLESTOP_HOME=/workspace/.idlestop."
         )
+    elif local_provider("auto") == "vast":
+        config.provider = "vast"
+        console.print("Vast.ai detected. Verify persistent storage for IDLESTOP_HOME and backups.")
     data = config.model_dump()
     data["provider"] = provider or config.provider
     data["price_per_hour"] = _validated_price(price)

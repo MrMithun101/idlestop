@@ -3,6 +3,7 @@ import pytest
 from pydantic import ValidationError
 
 from idlestop.config import Config
+from idlestop.cost import PriceCatalog, local_provider
 from idlestop.providers.base import ProviderError
 from idlestop.providers.metadata import aws_identity, gcp_identity
 from idlestop.providers.select import inventory_check, select_provider
@@ -10,12 +11,41 @@ from idlestop.providers.select import inventory_check, select_provider
 
 def test_auto_default_is_local_only_and_none_always_offline(monkeypatch, respx_mock):
     monkeypatch.delenv("RUNPOD_POD_ID", raising=False)
+    monkeypatch.delenv("CONTAINER_ID", raising=False)
     assert select_provider(Config()).name == "none"
     assert select_provider(Config(provider="none")).name == "none"
     assert len(respx_mock.calls) == 0
     monkeypatch.setenv("RUNPOD_POD_ID", "synthetic-pod")
     assert select_provider(Config()).name == "runpod"
     assert len(respx_mock.calls) == 0
+
+
+def test_vast_local_detection_order_explicit_identity_and_unpriced_default(monkeypatch, respx_mock):
+    monkeypatch.delenv("RUNPOD_POD_ID", raising=False)
+    monkeypatch.setenv("CONTAINER_ID", "123456")
+    monkeypatch.delenv("VAST_CONTAINERLABEL", raising=False)
+    assert select_provider(Config()).name == local_provider("auto") == "none"
+    assert select_provider(Config(provider="vast")).name == "vast"
+    monkeypatch.setenv("VAST_CONTAINERLABEL", "synthetic-marker")
+    assert select_provider(Config()).name == local_provider("auto") == "vast"
+    assert select_provider(Config(providers={"allow_metadata_detection": True})).name == "vast"
+    monkeypatch.setenv("RUNPOD_POD_ID", "synthetic-pod")
+    assert select_provider(Config()).name == local_provider("auto") == "runpod"
+    assert select_provider(Config(provider="vast")).name == "vast"
+    assert select_provider(Config(provider="none")).name == "none"
+    assert not respx_mock.calls  # Selection never contacts a cloud API.
+    assert local_provider("auto", {"CONTAINER_ID": "0", "VAST_CONTAINERLABEL": "x"}) == "none"
+    assert local_provider("auto", {"CONTAINER_ID": "123456", "VAST_CONTAINERLABEL": "  "}) == "none"
+    assert PriceCatalog.bundled().resolve(["NVIDIA A100 80GB"], "vast").hourly is None
+
+
+def test_vast_environment_name_only_config():
+    assert Config().providers.vast.api_key_env == "CONTAINER_API_KEY"
+    for value in ("secret-value", "Bearer synthetic", "", "1BAD"):
+        with pytest.raises(ValidationError):
+            Config(providers={"vast": {"api_key_env": value}})
+    with pytest.raises(ValidationError):
+        Config(providers={"vast": {"instance_id": "123456"}})
 
 
 def test_aws_imdsv2_no_v1_fallback(respx_mock):
@@ -67,8 +97,8 @@ def test_explicit_provider_failure_does_not_select_another_target(monkeypatch, r
     )
     with pytest.raises(ProviderError, match="aws_local"):
         select_provider(Config(provider="aws"))
-    with pytest.raises(ProviderError, match="phase_3b"):
-        select_provider(Config(provider="vast"))
+    vast = select_provider(Config(provider="vast"))
+    assert vast.name == "vast" and not vast.check_credentials().success
     monkeypatch.setattr(
         "idlestop.providers.metadata.aws_identity",
         lambda **kwargs: {

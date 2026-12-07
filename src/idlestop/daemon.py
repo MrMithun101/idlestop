@@ -140,8 +140,8 @@ def validate_start(
         raise ValueError(
             "Enforcement with --mock is refused; mock telemetry cannot authorize a real action"
         )
-    if enabled and config.provider in {"none", "vast"}:
-        raise ValueError("Enforcement requires runpod/aws/gcp/generic; Vast waits for Phase 3b")
+    if enabled and config.provider == "none":
+        raise ValueError("Enforcement requires runpod/aws/gcp/vast/generic")
     return enabled
 
 
