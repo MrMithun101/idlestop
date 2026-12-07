@@ -1,6 +1,6 @@
 # Phase 6 report — release
 
-Date: 2026-12-06. **Implementation and local/CI checks are ready; Phase 6 TestPyPI acceptance remains pending: attempt 2 still returned `invalid-publisher` after the owner reported correcting the saved settings. No package was uploaded, and the fresh-container TestPyPI job was skipped.** Phase 5 was approved and Phase 6 authorized in chat; scope and publisher setup are recorded in [D-058](../../DECISIONS.md#d-058-prepare-010-with-testpypi-acceptance-before-stopping). No Phase 7 work is authorized or included.
+Date: 2026-12-06. **Implementation and local/CI checks are ready; Phase 6 TestPyPI acceptance remains pending. Authenticated inspection is now blocked by TestPyPI primary-email verification; attempt 2 previously returned `invalid-publisher`. No package was uploaded, and the fresh-container TestPyPI job was skipped.** Phase 5 was approved and Phase 6 authorized in chat; scope and publisher setup are recorded in [D-058](../../DECISIONS.md#d-058-prepare-010-with-testpypi-acceptance-before-stopping). No Phase 7 work is authorized or included.
 
 ## What was built
 
@@ -84,7 +84,13 @@ The owner explicitly requested a retry after correcting and saving the TestPyPI 
 
 At **2026-12-06 23:14:36 America/Toronto** (2026-12-07 04:14:36 UTC), publish job **146393605362** again failed with `invalid-publisher`: the registry accepted the token as valid but found no matching publisher. The reported claims still matched the expected owner, repository, workflow filename, environment and main ref. Dependent fresh-container job **146393720131** was skipped, so installation from TestPyPI is **not verified**. The project's JSON endpoint still returned 404 after the retry.
 
-Read-only browser inspection reached the TestPyPI login page rather than saved account settings. The saved publisher row therefore could not be compared with the workflow claims without the owner's sign-in. No password or token was requested in chat, no credential fallback was added, and no publisher permissions or repository settings were changed. The next step is to sign into the retained TestPyPI tab, inspect the saved registration, and resolve the actual mismatch before another retry. All earlier local/CI results below remain valid; they are not presented as a successful TestPyPI install.
+Read-only browser inspection reached the TestPyPI login page rather than saved account settings. The saved publisher row therefore could not be compared with the workflow claims without the owner's sign-in. No password or token was requested in chat, no credential fallback was added, and no publisher permissions or repository settings were changed. At that point, account sign-in was needed before inspecting the registration. All earlier local/CI results remain valid; they are not presented as a successful TestPyPI install.
+
+### Authenticated account inspection
+
+After the owner signed in and returned browser control, the account's **Publishing** page redirected to **Activate your account**. TestPyPI explicitly stated that the primary email address must be verified before this action is allowed. The visible account status was **PRIMARY UNVERIFIED**. The saved publisher fields could not be inspected through this gate, so no registration mismatch has yet been diagnosed or corrected in the account UI.
+
+The required next step is for the owner to follow the already-sent TestPyPI email-verification link, then return control. After activation, inspect the saved publisher row against the expected fields below and resolve any concrete mismatch before another publishing retry. No additional retry was dispatched while the account remained gated. No email address, verification token, password, or private account history is stored in this report or the release evidence. No publisher permissions or account settings were changed.
 
 ### Remaining account-side step
 
