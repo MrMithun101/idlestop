@@ -6,7 +6,7 @@ Read [Vast provider behavior](providers.md#vastai), [safety](safety.md) and the 
 
 ## Prepare a private dry run
 
-These commands use **Bash** inside the disposable instance. Start from an authenticated, reviewed Phase 8 checkout; the private repository needs your normal GitHub access. The published TestPyPI 0.1.0 package has no Vast adapter. Choose a writable path whose instance-storage persistence and SQLite/file-lock support you have independently verified; there is no assumed `/workspace` mount.
+These commands use **Bash** inside the disposable instance. Start from an authenticated, reviewed 0.1.1 checkout; the private repository needs your normal GitHub access. Historical TestPyPI 0.1.0 has no Vast adapter. Choose a writable path whose instance-storage persistence and SQLite/file-lock support you have independently verified; there is no assumed `/workspace` mount.
 
 ```sh
 read -r -p 'Absolute path on verified persistent instance storage: ' trial_storage
@@ -20,7 +20,7 @@ idlestop --version
 export IDLESTOP_HOME="$IDLESTOP_TRIAL_ROOT/state"
 ```
 
-For the current audited checkout, expect `0.1.1.dev9`; the historical Phase 8 checkout reports `0.1.1.dev8`. Independently match the local `CONTAINER_ID` to the console instance ID, GPU assignment and disposable workload. Do not replace it with another instance's ID. The documented runtime normally supplies `CONTAINER_API_KEY`; ensure the monitor's shell inherits it without printing/copying its value. Explicit Vast selection below does not need a label; auto detection needs both numeric ID and `VAST_CONTAINERLABEL`. Missing variables require targeted setup from a trusted source, not an environment dump or account-wide key fallback.
+Expect `0.1.1`; historical Phase 8/9 checkouts report their respective development versions. Independently match the local `CONTAINER_ID` to the console instance ID, GPU assignment and disposable workload. Do not replace it with another instance's ID. The documented runtime normally supplies `CONTAINER_API_KEY`; ensure the monitor's shell inherits it without printing/copying its value. Explicit Vast selection below does not need a label; auto detection needs both numeric ID and `VAST_CONTAINERLABEL`. Missing variables require targeted setup from a trusted source, not an environment dump or account-wide key fallback.
 
 ```sh
 test -n "${CONTAINER_ID:-}" || { printf 'Local identity missing\n'; exit 1; }

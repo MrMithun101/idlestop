@@ -2,7 +2,7 @@
 
 ## 0.1.1 — 2026-12-07
 
-TestPyPI release preparation; production PyPI remains a separate explicit action.
+TestPyPI distribution; production PyPI remains a separate explicit action.
 
 - Vast.ai Docker-instance support with pinned local identity, read-only setup checks and conservative stop/destroy handling.
 - Guarded systemd example, staggered multi-GPU scenario, JSONL rotation guidance and validated PromQL examples.

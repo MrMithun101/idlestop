@@ -75,7 +75,7 @@ Returned Operations are validated for target, status and immediate errors. Pendi
 
 ## Vast.ai
 
-Introduced in **0.1.1.dev8** and available in the current unpublished development checkout, not TestPyPI 0.1.0. No Vast SDK/extra is required.
+Available in **0.1.1**, following development in `0.1.1.dev8`. Historical TestPyPI 0.1.0 has no Vast adapter. No Vast SDK/extra is required.
 
 ```yaml
 provider: vast

@@ -1,10 +1,10 @@
 # Releasing idlestop
 
-Version 0.1.0 is published on TestPyPI. The current 0.1.1.dev9 checkout is unpublished; no Phase 9 upload is authorized. The repository stays private. Uploading a distribution makes its contents publicly downloadable; it does not grant access to this repository. Production PyPI is a separate explicit dispatch and is not implied by TestPyPI acceptance. Repository documentation/images linked from an index may require GitHub access while this repository is private.
+The release target is **0.1.1 on TestPyPI**, including the operator examples, Vast adapter and reliability repairs. Phase 10 authorizes publication after installed-wheel checks and the thirty-minute resource gate pass, followed by a fresh-container TestPyPI install. Record the actual run, source revision and artifact hashes in the Phase Report. Historical 0.1.0 is a separate immutable release. GitHub stays private; TestPyPI distributions are publicly downloadable. Production PyPI requires a separate explicit action. Repository documentation/images linked from an index may require GitHub access.
 
-## One-time TestPyPI account setup
+## Trusted publisher identity
 
-Sign into your own [TestPyPI account](https://test.pypi.org/account/login/); it is separate from PyPI. Configure a [pending trusted publisher](https://test.pypi.org/manage/account/publishing/) with these exact settings:
+The publisher registered for 0.1.0 uses these settings. A version bump uses that same authority. If registration needs repair, sign into your own [TestPyPI account](https://test.pypi.org/account/login/) and inspect the existing project's Publishing settings before creating anything:
 
 | Field | Value |
 | --- | --- |
@@ -14,9 +14,7 @@ Sign into your own [TestPyPI account](https://test.pypi.org/account/login/); it 
 | Workflow name (filename) | `release.yml` |
 | Environment name | `testpypi` |
 
-The workflow filename is **not** `.github/workflows/release.yml`. Use your own account email if the form requests it. No API token or password belongs in GitHub secrets, chat, YAML or a command. If the project already exists under your account, add the same publisher through that project's Publishing settings instead. Name availability is not reserved until the first successful upload.
-
-The repository's `testpypi` GitHub environment restricts deployments to `main`. Pending publishers become normal project publishers on their first successful upload. TestPyPI can prune projects/accounts; re-check registration if a later run is rejected.
+The workflow filename is **not** `.github/workflows/release.yml`. No API token or password belongs in GitHub secrets, chat, YAML or a command. For a genuinely new project, the [pending publisher form](https://test.pypi.org/manage/account/publishing/) uses the same settings and the owner's account email if requested. Existing projects use project Publishing settings. TestPyPI can prune projects/accounts; inspect registration if a later run is rejected. The GitHub `testpypi` environment restricts deployments to `main`.
 
 ## Prepare and review
 
@@ -31,27 +29,35 @@ python -m build
 python -m twine check --strict dist/*
 ```
 
-Use a clean `dist/` containing only the intended version's wheel and source archive. Review `tar -tzf dist/idlestop-0.1.0.tar.gz` and `unzip -l dist/idlestop-0.1.0-py3-none-any.whl` before upload. The wheel contains runtime source, bundled scenarios/prices and license metadata. The source archive additionally includes tests, scripts and user-facing guides, but excludes internal build specifications, phase reports, decision logs, benchmark records and GitHub configuration. No runtime home, credentials, database or environment file belongs in either archive.
+Use a clean `dist/` with exactly the intended wheel and source archive. Review `tar -tzf dist/idlestop-0.1.1.tar.gz` and `unzip -l dist/idlestop-0.1.1-py3-none-any.whl`. The wheel includes runtime source, bundled scenarios/prices and license metadata. The source archive also includes tests, scripts and public guides, but excludes internal build specifications, phase reports, decision logs, benchmark records and GitHub configuration. No runtime home, credential, database or environment file belongs in either archive.
 
-Check the four-version CI and rootless acceptance on the exact commit. The explicit release workflow independently runs lint, types, tests, core coverage, build and strict metadata checks, then uploads those artifacts in a separate OIDC-enabled job. No normal push, pull request or tag triggers publication. Only the publish job receives `id-token: write`; no permanent index credential is used. Immutable publisher-action revision is recorded in the workflow. Existing versions are not silently skipped or overwritten.
+Check four-version CI and rootless acceptance on the exact commit. The explicit release workflow independently runs lint, types, tests, core coverage, build, strict metadata checks, installed commands and the resource gate below. Its separate OIDC-enabled job can publish only after that build succeeds. Normal pushes, pull requests and tags never publish. Only the publish job receives `id-token: write`; no permanent index credential is used. The publisher action has an immutable revision. Existing versions are not skipped or overwritten.
+
+## Thirty-minute installed-wheel resource gate
+
+Before publishing, the same prepared release image runs the **actual installed wheel** for 1800 real seconds as UID 10001, with external networking/capabilities disabled. Every reviewed wheel file is verified before and after measurement. The benchmark uses a fresh temporary home, one synthetic GPU, RealClock, ten-second sampling and default diagnosis, without configured notifications or a live provider. The external benchmark sampler is separate from the measured CLI child.
+
+`verify_release_benchmark.py` checks version, duration, workload and raw CPU/RSS evidence: CPU below 1% of one core and monitor peak RSS below 60,000,000 bytes. It recomputes CPU percentage and checks the high-water mark against the RSS trace. Missing, short, inconsistent or over-budget evidence blocks publication. The build job allows fifty minutes for preparation, measurement and artifacts. The `release-resource-benchmark` artifact preserves full JSON, manifest, source revision, wheel hash and driver hash; failed validation still records available evidence.
+
+Normal CI runs a ten-second `--smoke`. That output has `release_gate_pass: false` and cannot replace the explicit release's thirty-minute gate. Measurements cover the stated synthetic workload, not every GPU/process count or real NVML behavior. Helpers/exporter retain their separately disclosed aggregate-memory limits.
 
 ## TestPyPI publish
 
-After registering the publisher and reviewing the distribution:
+After confirming publisher identity and reviewing the distributions:
 
 ```sh
-gh workflow run release.yml --ref main -f target=testpypi -f version=0.1.0
+gh workflow run release.yml --ref main -f target=testpypi -f version=0.1.1
 gh run list --workflow release.yml --limit 1
 gh run watch RUN_ID --exit-status
 ```
 
-Use the actual returned run ID in the last command. Successful upload is not fresh-install acceptance: run the isolated TestPyPI container check documented below. Record the source commit, release run, downloaded file hashes and actual result in the Phase Report. Do not upload a modified 0.1.0 after acceptance; index files cannot be replaced. A subsequent code change needs a new version.
+Use the actual returned run ID. Successful upload is not installation acceptance: the dependent TestPyPI job must pass too. Record source revision, run, hashes, resource trace and acceptance result in the Phase Report. Do not upload modified artifacts under an accepted version; index files cannot be replaced. A subsequent package change needs a new version.
 
 ## Fresh-container TestPyPI installation
 
-TestPyPI does not contain a reliable copy of every dependency. Install declared runtime dependencies **separately from production PyPI**, then install the idlestop wheel from TestPyPI with `--no-deps --only-binary=:all:`. Do not combine indexes with `--extra-index-url`. The release acceptance script checks the downloaded artifact against the locally reviewed wheel before executing it, then exercises installed commands in an unprivileged container.
+Install runtime dependencies **separately from production PyPI**; fetch only idlestop from TestPyPI with `--no-deps --only-binary=:all:`. Do not combine indexes with `--extra-index-url`.
 
-For the published 0.1.0 acceptance, use the original reviewed release checkout `12de1f5949384fbfed3fa72c78327cea43180269` and its clean 0.1.0 `dist/`. The current unpublished development checkout uses `PACKAGE_SOURCE=local`; its wheel must not be compared with the published 0.1.0 artifact. Build a minimal context containing only the reviewed wheel, its dependency list, the README and explicit acceptance fixtures:
+Use the exact reviewed release checkout and its clean artifacts. The manifest supplies the version/filename. The installer downloads that wheel once, rejects hash or metadata mismatches, then installs the **same verified local file** with index access disabled. It clears ambient pip index/config overrides. `PACKAGE_SOURCE=local` verifies the local wheel before upload with the same runtime checks. Build a minimal context containing the reviewed wheel, dependency list, README, verification drivers and synthetic fixtures:
 
 ```sh
 python scripts/prepare_release_check.py dist /tmp/idlestop-release-context
@@ -59,14 +65,16 @@ docker build --build-arg PACKAGE_SOURCE=testpypi -f tests/integration/Release.Do
 docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges idlestop-testpypi-check
 ```
 
-Choose a new context directory or remove only your previous generated context before repeating. Use `PACKAGE_SOURCE=local` before uploading to verify the built wheel with the same runtime checks. The explicit release workflow automatically performs both checks, with TestPyPI acceptance after publishing, and uploads the acceptance JSON plus SHA-256 manifest.
+Choose a fresh context path when repeating. The release workflow performs local acceptance before upload and TestPyPI acceptance afterward, saving JSON and the SHA-256 manifest. Runtime uses UID 10001, an ordinary wheel install and no source/editable paths. Reviewed-file hashes are checked before package code imports. The actual offline demo reports $15.00 / $14.67 at hypothetical $2/hour and creates no runtime home. RunPod/AWS/Linux README commands use **explicit synthetic GPU/provider prerequisites**, normal config, a real local daemon/SQLite/status/report/stop and a provider-action sentinel. The wrapper preserves application arguments and refuses enforcing config. Vast uses intercepted HTTP. No live provider action is permitted.
 
-The container runs as UID 10001 from an ordinary wheel install, without the source checkout or editable import paths. The actual offline README demo must report $15.00 / $14.67 at its hypothetical $2/hour rate and create no runtime home. RunPod/AWS/Linux blocks run verbatim against **explicit synthetic GPU/provider prerequisites**, with normal config, real background daemon, SQLite, status/report and stop. The RunPod startup wrapper must preserve application arguments and refuse an enforcing config. External runtime networking and every provider action are forbidden. AWS's pip command finds its separately installed dependency without accessing an index.
+Physical GPU/provider checks remain separate: mocks cannot establish NVML compatibility, credentials/permissions, storage, template services, phone delivery, shutdown or billing. Use the [GPU](manual-gpu-check.md), [ntfy](notifications.md), [RunPod](manual-runpod-check.md) and [Vast](manual-vast-check.md) checklists in the intended environment.
 
-Physical GPU/provider checks remain separate: synthetic prerequisites do not establish actual NVML compatibility, metadata/credentials, mount persistence, template services, phone delivery or cloud shutdown. Repeat the [GPU checklist](manual-gpu-check.md), [ntfy checklist](notifications.md) and [RunPod checklist](manual-runpod-check.md) in the intended environment.
+## Reproduce historical 0.1.0 acceptance
+
+Use original reviewed checkout `12de1f5949384fbfed3fa72c78327cea43180269` and its clean 0.1.0 artifacts. Its driver predates Vast and the new resource gate. Do not compare a current 0.1.1 wheel/context with historical 0.1.0. Historical versions are not overwritten.
 
 ## Production PyPI (later, explicit action)
 
-Register a publisher on **pypi.org**, with the same owner/repository/workflow and environment **`pypi`**. Create a GitHub environment with that name and suitable deployment restrictions for your account plan. Confirm the live GPU/RunPod checklist, storage semantics, public documentation access and TestPyPI acceptance before choosing to release. Create the version's tag on the reviewed commit, then explicitly dispatch the workflow on that tag with `target=pypi` and matching `version`. The workflow rejects a production publish from a branch or a mismatched tag. This guide does not create that tag or dispatch production publication.
+Production requires its own publisher on **pypi.org**, the `pypi` GitHub environment and appropriate deployment restrictions. Complete live provider/storage checks and choose public documentation access before choosing production publication. It additionally requires the matching reviewed `vVERSION` tag and explicit workflow dispatch with `target=pypi`; the workflow rejects branch/mismatched-tag attempts. Phase 10 does not create that tag, register production authority or dispatch production publication.
 
-Sources checked 2026-12-06: [TestPyPI and dependency isolation](https://packaging.python.org/en/latest/guides/using-testpypi/), [creating a pending publisher](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/), [using trusted publishing](https://docs.pypi.org/trusted-publishers/using-a-publisher/), [official publishing action](https://github.com/pypa/gh-action-pypi-publish), [GitHub OIDC](https://docs.github.com/en/actions/reference/security/oidc), [private-repository environment availability](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments).
+Sources checked 2026-12-07: [TestPyPI dependency isolation](https://packaging.python.org/en/latest/guides/using-testpypi/), [trusted publishing](https://docs.pypi.org/trusted-publishers/using-a-publisher/). The existing publisher registration/release baseline is recorded in the historical Phase 6 report; only the approved TestPyPI version changes here.

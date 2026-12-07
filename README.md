@@ -6,9 +6,9 @@ At a hypothetical **$2/hour, eight forgotten GPU hours cost an estimated $16**.
 
 The demo uses synthetic telemetry and an explicit hypothetical price. It shows **$15.00 estimated qualified-idle waste** and **$14.67 estimated would-have-saved** because billing estimates begin after the idle window and cancellation rules. It never stops a machine or sends a notification.
 
-**0.1.0 is a TestPyPI release; production PyPI publication is pending.** Linux with NVIDIA GPUs is the production target. macOS runs offline demos without a GPU. Python 3.9–3.12 are tested. Live GPU, RunPod shutdown and phone delivery still need the [manual checks](docs/manual-runpod-check.md); automated tests use mocked cloud operations. The GitHub repository is private, so linked guides and the GIF currently require repository access.
+**TestPyPI version: 0.1.1; production PyPI publication is pending.** Linux with NVIDIA GPUs is the production target. macOS runs offline demos without a GPU. Python 3.9–3.12 are tested. Live GPU, provider shutdown and phone delivery still need the [manual checks](docs/providers.md); automated tests use mocked cloud operations. The GitHub repository is private, so linked guides and the GIF currently require repository access.
 
-This checkout is the unpublished **0.1.1.dev9** development version, including the Phase 7 operator examples, Phase 8 Vast.ai adapter and Phase 9 safety/reliability work. Install this checkout using [CONTRIBUTING.md](CONTRIBUTING.md) to try them. The TestPyPI instructions below install the published **0.1.0** release, which does not include Vast support.
+Version **0.1.1** includes Vast.ai support, the operator examples and the safety/reliability repairs. Install this checkout using [CONTRIBUTING.md](CONTRIBUTING.md), or use the TestPyPI instructions below. Historical **0.1.0** does not include those additions. TestPyPI is a test index; the release's benchmark and simulated installation checks do not establish live GPU/provider acceptance.
 
 ## Install and try it
 
@@ -24,7 +24,7 @@ For **TestPyPI**, install runtime dependencies from PyPI, then idlestop alone fr
 <!-- install:testpypi -->
 ```sh
 python -m pip install 'nvidia-ml-py>=12.535.133,<14' 'typer>=0.15,<0.20' 'click>=8.1,<8.2' 'rich>=13.9,<15' 'PyYAML>=6.0.2,<7' 'pydantic>=2.9,<2.12' 'httpx>=0.27,<0.29' 'anyio>=4,<4.13'
-python -m pip install --index-url https://test.pypi.org/simple/ --no-deps --only-binary=:all: idlestop==0.1.0
+python -m pip install --index-url https://test.pypi.org/simple/ --no-deps --only-binary=:all: idlestop==0.1.1
 ```
 
 <!-- quickstart:offline -->
@@ -114,7 +114,7 @@ idlestop cancel
 
 Read [safety](docs/safety.md) and the [disposable RunPod checklist](docs/manual-runpod-check.md) before `idlestop start --enforce`. `idlestop test-stop` makes no provider mutation but **runs your real hook**. Default mode is stop; termination also requires `action.mode: terminate` and `--i-understand-terminate-deletes-data`. Stopping can discard ephemeral data and retain billable storage/IPs. An accepted request does not prove shutdown or ended billing. Cancellation cannot recall an already dispatched request.
 
-This development checkout supports RunPod, AWS EC2, GCP Compute Engine, Vast.ai Docker instances and operator-configured Generic commands. Vast uses the local `CONTAINER_ID` and a named environment credential; read [provider behavior](docs/providers.md#vastai) and the [disposable Vast checklist](docs/manual-vast-check.md). Vast acceptance is mocked so far. MIG utilization, AMD/Intel GPUs, Windows and Kubernetes orchestration are unsupported. Partial GPU visibility blocks enforcement unless it exactly matches independently verified assigned inventory.
+Version 0.1.1 supports RunPod, AWS EC2, GCP Compute Engine, Vast.ai Docker instances and operator-configured Generic commands. Vast uses the local `CONTAINER_ID` and a named environment credential; read [provider behavior](docs/providers.md#vastai) and the [disposable Vast checklist](docs/manual-vast-check.md). Vast acceptance is mocked so far. MIG utilization, AMD/Intel GPUs, Windows and Kubernetes orchestration are unsupported. Partial GPU visibility blocks enforcement unless it exactly matches independently verified assigned inventory.
 
 ## Configuration and reports
 
