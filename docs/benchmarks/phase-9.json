@@ -1,0 +1,406 @@
+{
+  "phase": 9,
+  "date": "2026-12-07",
+  "version": "0.1.1.dev9",
+  "runtime_commit": "4c9e15f7059bacc326881863edff40916b170f64",
+  "tooling_commit": "62b015752b6bf2f44e32781223c6a6fa872b2ab3",
+  "local_verification": {
+    "python": "3.12.5",
+    "pytest_summary": "606 passed in 50.46s",
+    "coverage_percent": 92.23,
+    "added_cases_since_phase8": 53,
+    "ruff_formatted_files": 101,
+    "mypy_source_files": 43,
+    "core_coverage_percent": {
+      "detector": 100,
+      "policy": 100,
+      "cost": 99,
+      "vast": 100,
+      "gpu_base": 100,
+      "network": 100
+    },
+    "config_example_matches_default": true,
+    "manual_and_report_command_blocks_parse": true,
+    "stale_metadata_provenance_experiment": "source 0.1.1.dev9 retained when installed metadata was deliberately 0.0.stale",
+    "local_markdown_targets_passed": 266
+  },
+  "runtime_ci": {
+    "url": "https://github.com/MrMithun101/idlestop/actions/runs/47762715861",
+    "id": 47762715861,
+    "conclusion": "success",
+    "jobs": [
+      {
+        "name": "operator-examples",
+        "conclusion": "success",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47762715861/job/146440716541"
+      },
+      {
+        "name": "quality",
+        "conclusion": "success",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47762715861/job/146440716820"
+      },
+      {
+        "name": "tests (3.9)",
+        "conclusion": "success",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47762715861/job/146440716828"
+      },
+      {
+        "name": "tests (3.12)",
+        "conclusion": "success",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47762715861/job/146440716843"
+      },
+      {
+        "name": "rootless-container",
+        "conclusion": "success",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47762715861/job/146440716887"
+      },
+      {
+        "name": "release-install",
+        "conclusion": "success",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47762715861/job/146440716909"
+      },
+      {
+        "name": "tests (3.11)",
+        "conclusion": "success",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47762715861/job/146440716994"
+      },
+      {
+        "name": "tests (3.10)",
+        "conclusion": "success",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47762715861/job/146440717033"
+      }
+    ],
+    "python_matrix": {
+      "tests (3.9)": {
+        "summary": "606 passed in 72.97s (0:01:12)",
+        "coverage_percent": 93.53
+      },
+      "tests (3.12)": {
+        "summary": "606 passed in 67.72s (0:01:07)",
+        "coverage_percent": 93.53
+      },
+      "tests (3.11)": {
+        "summary": "606 passed in 102.91s (0:01:42)",
+        "coverage_percent": 93.48
+      },
+      "tests (3.10)": {
+        "summary": "606 passed in 71.40s (0:01:11)",
+        "coverage_percent": 93.46
+      }
+    }
+  },
+  "tooling_ci": {
+    "url": "https://github.com/MrMithun101/idlestop/actions/runs/47763242954",
+    "id": 47763242954,
+    "conclusion": "success",
+    "jobs": [
+      {
+        "name": "quality",
+        "conclusion": "success",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47763242954/job/146442418975"
+      },
+      {
+        "name": "tests (3.10)",
+        "conclusion": "success",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47763242954/job/146442419139"
+      },
+      {
+        "name": "rootless-container",
+        "conclusion": "success",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47763242954/job/146442419239"
+      },
+      {
+        "name": "release-install",
+        "conclusion": "success",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47763242954/job/146442419251"
+      },
+      {
+        "name": "tests (3.11)",
+        "conclusion": "success",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47763242954/job/146442419260"
+      },
+      {
+        "name": "tests (3.12)",
+        "conclusion": "success",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47763242954/job/146442419273"
+      },
+      {
+        "name": "operator-examples",
+        "conclusion": "success",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47763242954/job/146442419292"
+      },
+      {
+        "name": "tests (3.9)",
+        "conclusion": "success",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47763242954/job/146442419407"
+      }
+    ]
+  },
+  "local_rss_smokes": {
+    "notification": {
+      "kind": "startup plus three HTTP-mocked notifications; not a CPU-duration benchmark",
+      "idlestop_version": "0.1.1.dev9",
+      "cli_command_count": 13,
+      "platform": "darwin",
+      "python": "3.12.5 (v3.12.5:ff3bc82f7c9, Aug  7 2024, 05:32:06) [Clang 13.0.0 (clang-1300.0.29.30)]",
+      "peak_rss_bytes": 54476800,
+      "limit_bytes": 60000000,
+      "rss_budget_pass": true,
+      "notification_statuses": {
+        "slack": "sent",
+        "discord": "sent",
+        "ntfy": "sent"
+      },
+      "transport": "mocked transport; ordinary HTTPX client/TLS construction retained"
+    },
+    "provider": {
+      "kind": "offline mock enforce + provider memory smoke; not a CPU-duration benchmark",
+      "idlestop_version": "0.1.1.dev9",
+      "platform": "darwin",
+      "python": "3.12.5 (v3.12.5:ff3bc82f7c9, Aug  7 2024, 05:32:06) [Clang 13.0.0 (clang-1300.0.29.30)]",
+      "cli_command_count": 13,
+      "resident_cli_tls_peak_rss_bytes": 54673408,
+      "resident_workload": "actual daemon/fake clock/real action worker, synthetic stop, CLI/TLS",
+      "aws_helper_sdk_peak_rss_bytes": 76611584,
+      "aws_combined_peak_upper_bound_bytes": 131284992,
+      "gcp_helper_auth_peak_rss_bytes": 46841856,
+      "gcp_combined_peak_upper_bound_bytes": 101515264,
+      "resident_limit_bytes": 60000000,
+      "resident_budget_pass": true,
+      "combined_method": "sum of separately measured parent/helper high-water marks; upper bound, not a sampled simultaneous peak",
+      "network": "blocked; all SDK/HTTP responses synthetic"
+    },
+    "vast": {
+      "kind": "full CLI import + daemon/action worker; synthetic Vast HTTP/telemetry",
+      "version": "0.1.1.dev9",
+      "platform": "darwin",
+      "python": "3.12.5 (v3.12.5:ff3bc82f7c9, Aug  7 2024, 05:32:06) [Clang 13.0.0 (clang-1300.0.29.30)]",
+      "cli_command_count": 13,
+      "peak_rss_bytes": 54116352,
+      "resident_limit_bytes": 60000000,
+      "resident_budget_pass": true,
+      "http_methods": [
+        "GET",
+        "GET",
+        "PUT"
+      ],
+      "network": "blocked; no live cloud request",
+      "cpu_duration_benchmark": false,
+      "live_acceptance": false
+    },
+    "diagnosis": {
+      "kind": "actual daemon and reports; three accelerated diagnosis scenarios, not a CPU-duration benchmark",
+      "idlestop_version": "0.1.1.dev9",
+      "cli_command_count": 13,
+      "platform": "darwin",
+      "python": "3.12.5 (v3.12.5:ff3bc82f7c9, Aug  7 2024, 05:32:06) [Clang 13.0.0 (clang-1300.0.29.30)]",
+      "peak_rss_bytes": 44482560,
+      "limit_bytes": 60000000,
+      "rss_budget_pass": true,
+      "diagnosis_window_count": 202,
+      "finding_kinds": [
+        "data_loading",
+        "memory_holding",
+        "partial_gpu"
+      ],
+      "estimated_machine_waste_dollars": "8.33",
+      "separate_partial_gpu_allocation_dollars": "5.92",
+      "network": "blocked; synthetic telemetry and no configured provider/channel/hook"
+    },
+    "observability": {
+      "kind": "actual attributed mock daemon and real exporter child; RSS smoke, not CPU-duration benchmark",
+      "idlestop_version": "0.1.1.dev9",
+      "cli_command_count": 13,
+      "platform": "darwin",
+      "python": "3.12.5 (v3.12.5:ff3bc82f7c9, Aug  7 2024, 05:32:06) [Clang 13.0.0 (clang-1300.0.29.30)]",
+      "monitor_peak_rss_bytes": 48840704,
+      "exporter_child_peak_rss_bytes": 46055424,
+      "resident_limit_bytes": 60000000,
+      "monitor_budget_pass": true,
+      "exporter_budget_pass": true,
+      "combined_peak_upper_bound_bytes": 94896128,
+      "combined_method": "sum of separately observed monitor and child high-water marks, not simultaneous PSS",
+      "child_measurement": "RUSAGE_CHILDREN maximum; exporter dominates short process-identity helper on Mac",
+      "synthetic_uid_gpu_seconds": {
+        "1000": 1800.0,
+        "2000": 1800.0
+      },
+      "metric_counters_unchanged": true,
+      "network": "only one allowed loopback exporter port; no configured provider, notifications or hooks"
+    }
+  },
+  "linux_rss_smokes": {
+    "notification": {
+      "kind": "startup plus three HTTP-mocked notifications; not a CPU-duration benchmark",
+      "idlestop_version": "0.1.1.dev9",
+      "cli_command_count": 13,
+      "platform": "linux",
+      "python": "3.12.16 (main, Nov 24 2026, 05:00:06) [GCC 14.2.0]",
+      "peak_rss_bytes": 52760576,
+      "limit_bytes": 60000000,
+      "rss_budget_pass": true,
+      "notification_statuses": {
+        "slack": "sent",
+        "discord": "sent",
+        "ntfy": "sent"
+      },
+      "transport": "mocked transport; ordinary HTTPX client/TLS construction retained"
+    },
+    "provider": {
+      "kind": "offline mock enforce + provider memory smoke; not a CPU-duration benchmark",
+      "idlestop_version": "0.1.1.dev9",
+      "platform": "linux",
+      "python": "3.12.16 (main, Nov 24 2026, 05:00:06) [GCC 14.2.0]",
+      "cli_command_count": 13,
+      "resident_cli_tls_peak_rss_bytes": 52420608,
+      "resident_workload": "actual daemon/fake clock/real action worker, synthetic stop, CLI/TLS",
+      "aws_helper_sdk_peak_rss_bytes": 64192512,
+      "aws_combined_peak_upper_bound_bytes": 116613120,
+      "gcp_helper_auth_peak_rss_bytes": 52322304,
+      "gcp_combined_peak_upper_bound_bytes": 104742912,
+      "resident_limit_bytes": 60000000,
+      "resident_budget_pass": true,
+      "combined_method": "sum of separately measured parent/helper high-water marks; upper bound, not a sampled simultaneous peak",
+      "network": "blocked; all SDK/HTTP responses synthetic"
+    },
+    "vast": {
+      "kind": "full CLI import + daemon/action worker; synthetic Vast HTTP/telemetry",
+      "version": "0.1.1.dev9",
+      "platform": "linux",
+      "python": "3.12.16 (main, Nov 24 2026, 05:00:06) [GCC 14.2.0]",
+      "cli_command_count": 13,
+      "peak_rss_bytes": 52891648,
+      "resident_limit_bytes": 60000000,
+      "resident_budget_pass": true,
+      "http_methods": [
+        "GET",
+        "GET",
+        "PUT"
+      ],
+      "network": "blocked; no live cloud request",
+      "cpu_duration_benchmark": false,
+      "live_acceptance": false
+    },
+    "diagnosis": {
+      "kind": "actual daemon and reports; three accelerated diagnosis scenarios, not a CPU-duration benchmark",
+      "idlestop_version": "0.1.1.dev9",
+      "cli_command_count": 13,
+      "platform": "linux",
+      "python": "3.12.16 (main, Nov 24 2026, 05:00:06) [GCC 14.2.0]",
+      "peak_rss_bytes": 42627072,
+      "limit_bytes": 60000000,
+      "rss_budget_pass": true,
+      "diagnosis_window_count": 202,
+      "finding_kinds": [
+        "data_loading",
+        "memory_holding",
+        "partial_gpu"
+      ],
+      "estimated_machine_waste_dollars": "8.33",
+      "separate_partial_gpu_allocation_dollars": "5.92",
+      "network": "blocked; synthetic telemetry and no configured provider/channel/hook"
+    },
+    "observability": {
+      "kind": "actual attributed mock daemon and real exporter child; RSS smoke, not CPU-duration benchmark",
+      "idlestop_version": "0.1.1.dev9",
+      "cli_command_count": 13,
+      "platform": "linux",
+      "python": "3.12.16 (main, Nov 24 2026, 05:00:06) [GCC 14.2.0]",
+      "monitor_peak_rss_bytes": 48750592,
+      "exporter_child_peak_rss_bytes": 48578560,
+      "resident_limit_bytes": 60000000,
+      "monitor_budget_pass": true,
+      "exporter_budget_pass": true,
+      "combined_peak_upper_bound_bytes": 97329152,
+      "combined_method": "sum of separately observed monitor and child high-water marks, not simultaneous PSS",
+      "child_measurement": "RUSAGE_CHILDREN maximum; exporter dominates short process-identity helper on Mac",
+      "synthetic_uid_gpu_seconds": {
+        "1000": 1800.0,
+        "2000": 1800.0
+      },
+      "metric_counters_unchanged": true,
+      "network": "only one allowed loopback exporter port; no configured provider, notifications or hooks"
+    }
+  },
+  "installed_wheel_acceptance": {
+    "version": "0.1.1.dev9",
+    "uid": 10001,
+    "installed_package": "/usr/local/lib/python3.12/site-packages/idlestop",
+    "wheel_sha256": "5a1cd26033a376fad9ab6c96a816c66026cec7eedcb8d9395dcf12a1f7e019f5",
+    "installed_files_match_reviewed_wheel": true,
+    "source_commit": "4c9e15f7059bacc326881863edff40916b170f64",
+    "checks": {
+      "vast_installed_adapter": {
+        "kind": "full CLI import + daemon/action worker; synthetic Vast HTTP/telemetry",
+        "version": "0.1.1.dev9",
+        "platform": "linux",
+        "python": "3.12.16 (main, Nov 24 2026, 05:00:06) [GCC 14.2.0]",
+        "cli_command_count": 13,
+        "peak_rss_bytes": 52047872,
+        "resident_limit_bytes": 60000000,
+        "resident_budget_pass": true,
+        "http_methods": [
+          "GET",
+          "GET",
+          "PUT"
+        ],
+        "network": "blocked; no live cloud request",
+        "cpu_duration_benchmark": false,
+        "live_acceptance": false
+      },
+      "offline": "literal README commands; $15.00 / $14.67 estimates",
+      "staggered_gpu_demo": "bundled fixture; exact zero machine waste and savings",
+      "runpod": "literal README block; SYNTHETIC GPU/provider prerequisites",
+      "aws": "literal README block; SYNTHETIC GPU/provider prerequisites",
+      "linux": "literal README block; SYNTHETIC GPU/provider prerequisites",
+      "startup_wrapper": "argv preserved; enforcing config refused; monitor cleaned up"
+    },
+    "live_gpu_or_provider_verified": false
+  },
+  "development_artifacts": {
+    "version": "0.1.1.dev9",
+    "wheel": "idlestop-0.1.1.dev9-py3-none-any.whl",
+    "wheel_sha256": "5a1cd26033a376fad9ab6c96a816c66026cec7eedcb8d9395dcf12a1f7e019f5",
+    "sdist_sha256": "fe742af0a061e0cd8fdc7770e1197510640b955f90c164c5caefc162ec8a0b41",
+    "source_commit": "62b015752b6bf2f44e32781223c6a6fa872b2ab3"
+  },
+  "body_read_budget_seconds": 3,
+  "hard_total_http_deadline": false,
+  "intermediate_ci_failure": {
+    "id": 47761742029,
+    "summary": "601 passed, one failed: existing process-group child-state assertion raced asynchronous SIGKILL delivery",
+    "resolution_commit": "4c9e15f7059bacc326881863edff40916b170f64",
+    "test_not_skipped": true
+  },
+  "live_cloud_actions": false,
+  "published": false,
+  "phase10_started": false,
+  "timed_monitor_runs": [
+    {
+      "source_commit_at_launch": "52b14ca1e959aaa71b342504bcaf03c9a2778f43",
+      "trace_file": "phase-9-checkpoint-30min.json",
+      "elapsed_seconds": 1800.6793440420006,
+      "cpu_seconds": 0.5952759999999999,
+      "cpu_percent_of_one_core": 0.033058412202573426,
+      "peak_rss_bytes": 43106304,
+      "steady_rss_mean_bytes": 23975818.298850574,
+      "qualifies_as_30_minute_measurement": true,
+      "cpu_budget_pass": true,
+      "rss_budget_pass": true
+    },
+    {
+      "source_commit_at_launch": "4c9e15f7059bacc326881863edff40916b170f64",
+      "trace_file": "phase-9-final-10min.json",
+      "elapsed_seconds": 600.6440022500028,
+      "cpu_seconds": 0.358986,
+      "cpu_percent_of_one_core": 0.059766850023515464,
+      "peak_rss_bytes": 42614784,
+      "steady_rss_mean_bytes": 27839753.48148148,
+      "qualifies_as_30_minute_measurement": false,
+      "cpu_budget_pass": true,
+      "rss_budget_pass": true
+    }
+  ],
+  "timed_measurement_scope": "30-minute run at an earlier audit checkpoint; separate 10-minute final-runtime run. Neither is relabeled as another revision/duration.",
+  "no_runtime_changes_after_final_measurement_launch": true
+}

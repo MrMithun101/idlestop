@@ -1,0 +1,294 @@
+{
+  "wall_start": 1796624356.8887858,
+  "elapsed_seconds": 600.6440022500028,
+  "platform": "macOS-26.3.1-arm64-arm-64bit",
+  "python": "3.12.5 (v3.12.5:ff3bc82f7c9, Aug  7 2024, 05:32:06) [Clang 13.0.0 (clang-1300.0.29.30)]",
+  "scenario": "training_then_forgotten",
+  "gpu_count": 1,
+  "sample_interval_seconds": 10,
+  "cpu_seconds": 0.358986,
+  "cpu_percent_of_one_core": 0.059766850023515464,
+  "peak_rss_bytes": 42614784,
+  "rusage_peak_rss_bytes": 42614784,
+  "steady_rss_mean_bytes": 27839753.48148148,
+  "startup_rss_samples": [
+    {
+      "elapsed": 0.004925665998598561,
+      "rss_bytes": 5308416
+    },
+    {
+      "elapsed": 10.020142958004726,
+      "rss_bytes": 42434560
+    },
+    {
+      "elapsed": 20.031467250002606,
+      "rss_bytes": 42500096
+    },
+    {
+      "elapsed": 30.04836079099914,
+      "rss_bytes": 42516480
+    },
+    {
+      "elapsed": 40.068099541000265,
+      "rss_bytes": 40058880
+    },
+    {
+      "elapsed": 50.07766187500238,
+      "rss_bytes": 34209792
+    }
+  ],
+  "rss_samples": [
+    {
+      "elapsed": 0.004925665998598561,
+      "rss_bytes": 5308416
+    },
+    {
+      "elapsed": 10.020142958004726,
+      "rss_bytes": 42434560
+    },
+    {
+      "elapsed": 20.031467250002606,
+      "rss_bytes": 42500096
+    },
+    {
+      "elapsed": 30.04836079099914,
+      "rss_bytes": 42516480
+    },
+    {
+      "elapsed": 40.068099541000265,
+      "rss_bytes": 40058880
+    },
+    {
+      "elapsed": 50.07766187500238,
+      "rss_bytes": 34209792
+    },
+    {
+      "elapsed": 60.09667108300346,
+      "rss_bytes": 34275328
+    },
+    {
+      "elapsed": 70.10325895799906,
+      "rss_bytes": 34390016
+    },
+    {
+      "elapsed": 80.12321308300307,
+      "rss_bytes": 34439168
+    },
+    {
+      "elapsed": 90.14428045800014,
+      "rss_bytes": 34439168
+    },
+    {
+      "elapsed": 100.1563187080028,
+      "rss_bytes": 34439168
+    },
+    {
+      "elapsed": 110.17398716600292,
+      "rss_bytes": 34471936
+    },
+    {
+      "elapsed": 120.19073900000512,
+      "rss_bytes": 34340864
+    },
+    {
+      "elapsed": 130.20736070800194,
+      "rss_bytes": 34340864
+    },
+    {
+      "elapsed": 140.2144222499992,
+      "rss_bytes": 34357248
+    },
+    {
+      "elapsed": 150.2325590410037,
+      "rss_bytes": 34357248
+    },
+    {
+      "elapsed": 160.25097358300263,
+      "rss_bytes": 34357248
+    },
+    {
+      "elapsed": 170.2707270000028,
+      "rss_bytes": 34357248
+    },
+    {
+      "elapsed": 180.2873455000008,
+      "rss_bytes": 34357248
+    },
+    {
+      "elapsed": 190.30396050000127,
+      "rss_bytes": 34390016
+    },
+    {
+      "elapsed": 200.32091129100445,
+      "rss_bytes": 34390016
+    },
+    {
+      "elapsed": 210.33332599999994,
+      "rss_bytes": 34390016
+    },
+    {
+      "elapsed": 220.3534492079998,
+      "rss_bytes": 34390016
+    },
+    {
+      "elapsed": 230.372658666005,
+      "rss_bytes": 34390016
+    },
+    {
+      "elapsed": 240.3893994579994,
+      "rss_bytes": 34390016
+    },
+    {
+      "elapsed": 250.40866033299972,
+      "rss_bytes": 34390016
+    },
+    {
+      "elapsed": 260.4233527079996,
+      "rss_bytes": 34390016
+    },
+    {
+      "elapsed": 270.4426745410019,
+      "rss_bytes": 34390016
+    },
+    {
+      "elapsed": 280.4515196249995,
+      "rss_bytes": 34390016
+    },
+    {
+      "elapsed": 290.4715137500025,
+      "rss_bytes": 34406400
+    },
+    {
+      "elapsed": 300.4898009160024,
+      "rss_bytes": 34766848
+    },
+    {
+      "elapsed": 310.51030958300544,
+      "rss_bytes": 22446080
+    },
+    {
+      "elapsed": 320.51827079099894,
+      "rss_bytes": 22446080
+    },
+    {
+      "elapsed": 330.5382063750003,
+      "rss_bytes": 22347776
+    },
+    {
+      "elapsed": 340.55743995800003,
+      "rss_bytes": 22347776
+    },
+    {
+      "elapsed": 350.57720125000196,
+      "rss_bytes": 22396928
+    },
+    {
+      "elapsed": 360.5959550830012,
+      "rss_bytes": 22396928
+    },
+    {
+      "elapsed": 370.61464879100095,
+      "rss_bytes": 22462464
+    },
+    {
+      "elapsed": 380.6302232080052,
+      "rss_bytes": 22577152
+    },
+    {
+      "elapsed": 390.65087866600516,
+      "rss_bytes": 22577152
+    },
+    {
+      "elapsed": 400.6695263330039,
+      "rss_bytes": 22577152
+    },
+    {
+      "elapsed": 410.6883534580047,
+      "rss_bytes": 22577152
+    },
+    {
+      "elapsed": 420.706528540999,
+      "rss_bytes": 22577152
+    },
+    {
+      "elapsed": 430.72419712500414,
+      "rss_bytes": 22577152
+    },
+    {
+      "elapsed": 440.7451666660054,
+      "rss_bytes": 22577152
+    },
+    {
+      "elapsed": 450.7638829159987,
+      "rss_bytes": 22577152
+    },
+    {
+      "elapsed": 460.78327858300327,
+      "rss_bytes": 22577152
+    },
+    {
+      "elapsed": 470.8014867910024,
+      "rss_bytes": 22577152
+    },
+    {
+      "elapsed": 480.82104295799945,
+      "rss_bytes": 22577152
+    },
+    {
+      "elapsed": 490.8399770830001,
+      "rss_bytes": 22577152
+    },
+    {
+      "elapsed": 500.8624931250015,
+      "rss_bytes": 22577152
+    },
+    {
+      "elapsed": 510.8835495000021,
+      "rss_bytes": 22577152
+    },
+    {
+      "elapsed": 520.8986272500042,
+      "rss_bytes": 22577152
+    },
+    {
+      "elapsed": 530.9183964160038,
+      "rss_bytes": 22200320
+    },
+    {
+      "elapsed": 540.9370962910034,
+      "rss_bytes": 20971520
+    },
+    {
+      "elapsed": 550.9574278750006,
+      "rss_bytes": 20971520
+    },
+    {
+      "elapsed": 560.9780999580034,
+      "rss_bytes": 20938752
+    },
+    {
+      "elapsed": 570.9967510409988,
+      "rss_bytes": 20922368
+    },
+    {
+      "elapsed": 581.0170297500008,
+      "rss_bytes": 20922368
+    },
+    {
+      "elapsed": 591.0229055410018,
+      "rss_bytes": 20922368
+    }
+  ],
+  "versions": {
+    "idlestop": "0.1.1.dev9",
+    "pydantic": "2.11.10",
+    "typer": "0.19.2",
+    "rich": "14.3.4",
+    "PyYAML": "6.0.4",
+    "nvidia-ml-py": "13.615.71"
+  },
+  "installed_distribution_version": "0.1.1.dev9",
+  "qualifies_as_30_minute_measurement": false,
+  "cpu_budget_pass": true,
+  "rss_budget_pass": true
+}
