@@ -745,3 +745,12 @@ Implementation note: the window/cadence cross-field constraint retains the exact
 **Trade-off:** Publication waits for thirty real minutes, and valid resource failure blocks the upload. The measured workload is one synthetic GPU with default diagnosis, not real driver/provider acceptance or a worst-case scaling guarantee. The benchmark sampler and optional helpers/exporter are separate from the monitor budget. The publisher's existing project/owner/repository/workflow/environment identity stays unchanged.
 **Sources checked 2026-12-07:** [TestPyPI installation/dependency isolation](https://packaging.python.org/en/latest/guides/using-testpypi/), [isolated trusted publishing](https://docs.pypi.org/trusted-publishers/using-a-publisher/). The image and release scripts preserve these source links and explicit index boundaries.
 **Interview one-liner:** "I prove the installed wheel matches what I reviewed, measure it, publish those bytes, and verify the index download matches again."
+
+## D-073: Phase 11 verifies upgrades and interrupted-run recovery
+**Date:** 2026-12-07  **Phase:** 11  **Status:** Confirmed by Mithun
+**Context:** Stable 0.1.1 is published on TestPyPI; the original specification ends at Phase 6 and no Phase 11 scope was recorded.
+**Options:** (a) upgrade/recovery verification and fixes (b) disposable live GPU/provider acceptance (c) production-release readiness review without publication.
+**Decision:** Mithun chose (a), with unpublished `0.1.2.dev11`. Verify upgrading existing databases, exercise interrupted runs, fix confirmed failures with regressions, and document backups and rollback. Keep small, frequent commits and deliver a Phase Report before any Phase 12 work. No package upload or live cloud action.
+**Why:** A successful fresh install does not establish that retained history and pending work survive upgrades or interruptions safely.
+**Trade-off:** Controlled process failures and synthetic histories cannot prove resilience to every filesystem, hardware failure or provider outcome. Existing live acceptance remains pending. Published 0.1.0 and 0.1.1 artifacts stay unchanged.
+**Interview one-liner:** "After verifying a clean install, I tested the state users already have and what happens when a run stops unexpectedly."

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2.dev11 — unreleased
+
+Phase 11 verifies existing-database upgrades, interrupted-run recovery and rollback,
+with regression fixes for confirmed failures. No package upload or live cloud action.
+
 ## 0.1.1 — 2026-12-07
 
 TestPyPI distribution; production PyPI remains a separate explicit action.

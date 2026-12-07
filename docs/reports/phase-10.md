@@ -111,3 +111,8 @@ Independent TLS-verified public downloads of both artifacts matched the reviewed
 - Local Docker was not restarted or pruned. Actual fresh Linux/container evidence comes from GitHub runners. No production service, credential configuration, repository visibility or live provider state was changed.
 
 **Phase 10 complete. Stopped before Phase 11.**
+
+
+## Approval and next scope
+
+Mithun approved Phase 10 and requested Phase 11 on 2026-12-07, then chose upgrade/recovery verification and fixes in unpublished `0.1.2.dev11`. [D-073](../../DECISIONS.md#d-073-phase-11-verifies-upgrades-and-interrupted-run-recovery) records the scope. No upload or live cloud action is included.
