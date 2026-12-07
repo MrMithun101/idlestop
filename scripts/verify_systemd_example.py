@@ -94,6 +94,12 @@ def main() -> None:
             assert refused.returncode != 0 and "dry-run" in refused.stderr
             assert config.read_text() == rejected
             assert not (home / "idlestop.pid").exists()
+        invalid = baseline + "price_per_hour: SYNTHETIC_PRIVATE_VALUE\n"
+        config.write_text(invalid)
+        refused = subprocess.run(guard, capture_output=True, text=True)
+        assert refused.returncode != 0
+        assert "Cannot validate example config" in refused.stderr
+        assert "SYNTHETIC_PRIVATE_VALUE" not in refused.stderr + refused.stdout
         user_bus = subprocess.run(
             ["systemctl", "--user", "show-environment"], capture_output=True, timeout=5
         )
@@ -108,6 +114,7 @@ def main() -> None:
                     "sigterm_cleanup": True,
                     "enforcing_config_refused": True,
                     "terminate_mode_refused": True,
+                    "invalid_config_values_not_logged": True,
                     "user_bus_available": user_bus.returncode == 0,
                     "service_installed_or_enabled": False,
                     "provider_called": False,

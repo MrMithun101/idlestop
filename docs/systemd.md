@@ -30,7 +30,7 @@ journalctl --user -u idlestop.service -n 50
 "$HOME/.local/share/idlestop/venv/bin/idlestop" status --home "$HOME/.local/state/idlestop"
 ```
 
-`Type=simple` tracks the foreground monitor, so no forking service or systemd PIDFile directive is needed. idlestop still owns its normal pidfile/lock. The pre-start check refuses enforcing or terminate-mode config. `Restart=on-failure` restarts unexpected failures after ten seconds; deliberate service stop does not restart it. Every monitor restart reapplies startup grace and requires fresh idle qualification.
+`Type=simple` tracks the foreground monitor, so no forking service or systemd PIDFile directive is needed. idlestop still owns its normal pidfile/lock. The pre-start check refuses enforcing or terminate-mode config and emits a fixed error for malformed config rather than writing invalid field values into the journal. `Restart=on-failure` restarts unexpected failures after ten seconds; deliberate service stop does not restart it. Every monitor restart reapplies startup grace and requires fresh idle qualification.
 
 For optional start when your user manager starts:
 

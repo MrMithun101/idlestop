@@ -10,8 +10,8 @@ Documentation=https://github.com/MrMithun101/idlestop/blob/main/docs/systemd.md
 Type=simple
 WorkingDirectory=%h
 UMask=0077
-# Refuse an enforcing/terminate config rather than silently changing it.
-ExecStartPre=%h/.local/share/idlestop/venv/bin/python -c "from pathlib import Path; import sys; from idlestop.config import load_config; c=load_config(Path(sys.argv[1])); sys.exit('Example unit requires dry-run stop-mode config' if c.enforce or c.action.mode != 'stop' else 0)" %h/.local/state/idlestop
+# Refuse an enforcing/terminate config. Keep malformed config values out of the journal.
+ExecStartPre=%h/.local/share/idlestop/venv/bin/python -c "from pathlib import Path; import sys; sys.excepthook=lambda *_: print('Cannot validate example config; inspect it locally.', file=sys.stderr); from idlestop.config import load_config; c=load_config(Path(sys.argv[1])); sys.exit('Example unit requires dry-run stop-mode config' if c.enforce or c.action.mode != 'stop' else 0)" %h/.local/state/idlestop
 ExecStart=%h/.local/share/idlestop/venv/bin/idlestop start --foreground --home %h/.local/state/idlestop
 Restart=on-failure
 RestartSec=10s
