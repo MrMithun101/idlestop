@@ -16,7 +16,7 @@ idlestop pause 2h
 
 `test-stop` calls the provider with `dry=True`, but **runs your real configured safety hook**. It shows/skips the configured countdown by default; `--wait-cancel-window` can also test the wait. It never executes a Generic stop/terminate command. Real enforcement requires complete assigned GPU visibility, idle qualification, a warning, the full ten-minute cancel window, a successful hook by default, and fresh telemetry/controls before each attempt. Activity, unknown data, cancel or pause resets qualification. At most three cloud attempts use 1/2-second backoff with state reconciliation; Generic commands are not blindly retried.
 
-Termination additionally needs `action.mode: terminate` and `--i-understand-terminate-deletes-data` on every start. That acknowledgement alone does not enable enforcement. Generic uses separate stop/terminate commands. `start --mock --enforce` is refused. Vast remains the separate planned Phase 3b.
+Termination additionally needs `action.mode: terminate` and `--i-understand-terminate-deletes-data` on every start. That acknowledgement alone does not enable enforcement. Generic uses separate stop/terminate commands. `start --mock --enforce` is refused. Vast is available in the development checkout; use its separate [manual acceptance checklist](manual-vast-check.md).
 
 RunPod stop clears container disk and retains billable volume/network storage; keep checkpoints on verified persistent storage. AWS/GCP can retain billable disks/IPs, and storage semantics differ. A local `STOPPED` state means **request accepted**, not externally confirmed shutdown. Remote notifications are best-effort; sampling cannot eliminate all between-sample races.
 
@@ -102,7 +102,7 @@ CI checks Python 3.9–3.12, individual detector/policy/cost coverage gates, pac
 - [Phase 5 report](reports/phase-5.md), [metrics](exporter.md), [attribution](attribution.md)
 - [Phase 4 report](reports/phase-4.md) and [diagnosis](diagnosis.md)
 - [Phase 3 report](reports/phase-3.md)
-- [Safety](safety.md), [providers](providers.md), [RunPod acceptance](manual-runpod-check.md)
+- [Safety](safety.md), [providers](providers.md), [RunPod acceptance](manual-runpod-check.md), [Vast acceptance](manual-vast-check.md)
 - [Phase 2 report](reports/phase-2.md)
 - [Notification setup and live ntfy checklist](notifications.md)
 - [Costs and report JSON](costs.md)

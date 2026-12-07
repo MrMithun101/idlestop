@@ -1,6 +1,6 @@
 # Enforcement safety
 
-Dry run is the default. Review the action target, storage behavior, checkpoint hook and [provider guide](providers.md) before enabling a real stop on a machine you control. Start with a disposable pod and the [manual checklist](manual-runpod-check.md).
+Dry run is the default. Review the action target, storage behavior, checkpoint hook and [provider guide](providers.md) before enabling a real stop on a machine you control. Start with a disposable instance and its manual checklist: [RunPod](manual-runpod-check.md) or [Vast](manual-vast-check.md). Vast stop preserves instance data but retains storage charges; destroy deletes data. Never infer shutdown or ended billing from SSH loss or an accepted request.
 
 ```sh
 idlestop doctor

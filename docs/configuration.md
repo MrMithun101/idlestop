@@ -58,6 +58,8 @@ providers:
   allow_metadata_detection: false
   runpod:
     api_key_env: RUNPOD_API_KEY
+  vast:
+    api_key_env: CONTAINER_API_KEY
   aws: {}
   gcp: {}
   generic:
@@ -68,18 +70,18 @@ storage:
   retention_days: 30
 ```
 
-| Group | Phase 5 behavior |
+| Group | Current behavior |
 | --- | --- |
 | `enforce`, `action.mode` | Dry by default; --enforce is per-run. Terminate needs config plus --i-understand-terminate-deletes-data on every start; the acknowledgement alone does not enable enforce |
 | `detection` | Fully used; idle window must be at least the sample interval |
 | `diagnosis` | Read-only findings; window must be at least twice sample interval. Disabling stops new collection, not reports of retained history. Changes require restart; historical rules stay recorded |
 | `attribution` | Opt-in numeric effective UID aggregates; default off. Uses `diagnosis.holding_memory_mb` as the minimum holder allocation, independently of diagnosis/enforcement eligibility. Disabling stops new collection, not retained reports |
-| `provider` | Pins local action target; explicit AWS/GCP permits its metadata/auth/API traffic; auto metadata requires its opt-in flag; Vast waits for Phase 3b |
+| `provider` | Pins local action target; RunPod/Vast auto discovery uses local runtime markers; explicit AWS/GCP permits metadata/auth/API traffic; auto metadata requires its opt-in flag |
 | `price_per_hour` | Whole-machine USD/hour; start --price overrides for the run; historical periods snapshot it |
 | `savings_cap_hours` | Snapshotted accepted-request forecast cap; unknown restart uses it, and estimates are attributed to acceptance date |
 | `action` | Warning window, real safety hook and failure policy in enforce/test-stop; full-machine UUID declaration when independent count is unavailable |
 | `notify` | Explicit environment references; per-channel/per-kind cooldown, one attempt per kind per period. Dry-run opt-out does not disable enforce warnings |
-| `providers` | RunPod env-name reference, standard optional AWS/GCP auth, separate Generic stop/terminate commands; no arbitrary remote target setting |
+| `providers` | RunPod/Vast env-name references, standard optional AWS/GCP auth, separate Generic stop/terminate commands; no arbitrary remote target setting |
 | `storage.retention_days` | Daily cleanup of SQLite summaries, diagnosis windows, periods, events, controls, and per-period notification attempts; bounded channel cooldown state persists |
 
 Notification `_env` fields and `api_key_env` hold environment-variable names, never values. The ntfy base URL is intended to be non-secret. Never put credentials, real webhook URLs, or secret-bearing commands in example configs or logs. Remote destinations require HTTPS, with explicit loopback HTTP allowed for local ntfy tests; see [notification setup](notifications.md).
