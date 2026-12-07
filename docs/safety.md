@@ -70,3 +70,7 @@ Phase 5 [metrics](exporter.md) and [UID attribution](attribution.md) also have n
 ## Event log archives
 
 [JSONL rotation](log-rotation.md) is an operator-owned filesystem operation. It does not rotate SQLite/WAL, reset controls or change the idle policy. Restart a `logs --follow` reader after rename; the writer reopens the current path on its next batch. Archives retain potentially sensitive event/hook evidence.
+
+## Upgrades and recovery
+
+Use [verified snapshots and a separate restoration home](upgrading.md). Preserve the current home and previous environment; never delete WAL files or edit schema-version rows to force a downgrade. The restored example disables provider actions and dry-run notifications. A restarted monitor reapplies grace and does not replay uncertain pre-crash external work.

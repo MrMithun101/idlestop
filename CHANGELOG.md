@@ -2,8 +2,12 @@
 
 ## 0.1.2.dev11 — unreleased
 
-Phase 11 verifies existing-database upgrades, interrupted-run recovery and rollback,
-with regression fixes for confirmed failures. No package upload or live cloud action.
+- Preserve torn JSONL tails while replaying committed events on separate lines; tolerate invalid UTF-8 when reading logs.
+- Serialize cooperating outbox writers and retain pending claims after fsync failure.
+- Verify historical-schema upgrades, transaction rollback, real SIGKILL boundaries and offline daemon restart.
+- Tested consistent WAL snapshot/restore examples and rollback guidance that preserve the current home.
+
+No package upload or live cloud action.
 
 ## 0.1.1 — 2026-12-07
 

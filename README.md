@@ -95,6 +95,7 @@ An idle boot first qualifies after about 50 minutes with defaults. Ten-second sa
 
 - [User-level systemd service](docs/systemd.md): guarded dry-run foreground monitoring on Linux VMs.
 - [Event log rotation](docs/log-rotation.md): user-operated rename/create and follower restart behavior.
+- [Upgrades and recovery](docs/upgrading.md): verified snapshots, isolated upgrade checks and rollback into a new home.
 - [PromQL rules](docs/promql.md): priced subtotal/full cost, monitoring health and counter epochs.
 
 The new offline staggered workload alternates busy GPUs, keeping machine-wide waste at zero:

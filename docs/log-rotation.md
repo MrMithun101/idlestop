@@ -37,3 +37,7 @@ python scripts/verify_log_rotation.py
 The script uses a disposable user-owned home, real Storage appends and a real CLI follower. It rotates using installed logrotate, or manual rename/exclusive create when unavailable. It demonstrates an old in-flight writer finishing in the archive, the old follower staying there, and a restarted reader seeing the new event. It checks mode 0600, retained database events, and untouched database inode/config/pid markers. No monitor, provider or external network is involved. CI requires the real logrotate path with `--require-logrotate`.
 
 Official reference checked 2026-12-06: [logrotate manual](https://github.com/logrotate/logrotate/blob/main/logrotate.8.in), including `create`, `rotate`, `nocompress`, `copytruncate`, debug/state and delayed compression behavior. Writer/follower behavior is verified against this repository's `Storage.mirror_events` and CLI `logs`; no follower reopen behavior is assumed.
+
+## Interrupted appends
+
+Unpublished 0.1.2.dev11 serializes cooperating outbox writers and separates a replayed event from an unterminated tail with a newline, preserving the original bytes. The log reader skips incomplete lines and tolerates invalid UTF-8. A crash between fsync and the database acknowledgement can still duplicate a complete event; the mirror is at least once. These repairs are not in published 0.1.1. See [recovery and backup boundaries](upgrading.md); rotation does not reconstruct damaged records or back up SQLite.

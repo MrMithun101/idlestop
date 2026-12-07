@@ -1,6 +1,6 @@
 # CLI operations and behavior
 
-Details for the 0.1.0 CLI. Start with the [README](../README.md) for installation and first use.
+Current CLI operations; the published stable package is 0.1.1. Start with the [README](../README.md) for installation and first use.
 
 ## Explicit enforcement
 
@@ -118,3 +118,7 @@ See the [user-level systemd example](systemd.md) for a dry-run foreground servic
 ## Event archive operations
 
 SQLite retention does not rotate `events.jsonl`. See [user-operated log rotation](log-rotation.md) for rename/create, permissions, archive sizing and the required `logs --follow` restart after a rename.
+
+## Upgrade and recovery
+
+Back up before any new-version command opens retained state. Follow [the tested snapshot, isolated upgrade and rollback guide](upgrading.md). Rollback restores a pre-upgrade snapshot into a new home; it does not reverse migrations or merge later history. Interrupted external claims remain delivery unknown and are not replayed.
