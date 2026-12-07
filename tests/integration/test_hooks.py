@@ -88,17 +88,27 @@ def test_timeout_kills_children_in_process_group(tmp_path):
     command.poll(2)
     wait_result(command, 4)
     command.close()
-    # Linux can retain an orphan zombie briefly; a zombie is not executing work.
+    # SIGKILL sends a signal; Popen.wait reaps only the direct shell, not its child.
+    # https://docs.python.org/3/library/subprocess.html#subprocess.Popen.kill
+    # Wait for the observable child exit instead of assuming synchronous delivery.
+    # Linux may retain an orphan zombie, which is no longer executing work.
     path = f"/proc/{child}/stat"
-    if os.path.exists(path):
-        assert open(path).read().split()[2] == "Z"
-    else:
+    deadline = time.monotonic() + 2
+    while time.monotonic() < deadline:
+        if os.path.exists(path):
+            try:
+                with open(path) as stream:
+                    state = stream.read().rsplit(")", 1)[1].split()[0]
+                if state == "Z":
+                    return
+            except FileNotFoundError:
+                return
         try:
             os.kill(child, 0)
         except ProcessLookupError:
-            pass
-        else:
-            raise AssertionError("Child still running")
+            return
+        time.sleep(0.005)
+    raise AssertionError("Child still executing after process-group timeout cleanup")
 
 
 def test_zero_exit_shell_with_background_child_is_not_hook_success(tmp_path):
