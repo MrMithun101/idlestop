@@ -1,6 +1,6 @@
 # Releasing idlestop
 
-The release target is **0.1.1 on TestPyPI**, including the operator examples, Vast adapter and reliability repairs. Phase 10 authorizes publication after installed-wheel checks and the thirty-minute resource gate pass, followed by a fresh-container TestPyPI install. Record the actual run, source revision and artifact hashes in the Phase Report. Historical 0.1.0 is a separate immutable release. GitHub stays private; TestPyPI distributions are publicly downloadable. Production PyPI requires a separate explicit action. Repository documentation/images linked from an index may require GitHub access.
+The authorized supervised beta candidate is **0.1.2b1 on TestPyPI**, including Phase 11 recovery fixes and self-contained beta docs. Phase 12 uses the existing installed-wheel checks, thirty-minute gate, trusted publisher and fresh TestPyPI install. The user will run the live RunPod trial and return sanitized results; publication does not complete live acceptance or independent-user feedback. GitHub remains private; TestPyPI wheel/source contents are public. No production PyPI action is included. Historical 0.1.0/0.1.1 files are immutable.
 
 ## Trusted publisher identity
 
@@ -46,7 +46,7 @@ Normal CI runs a ten-second `--smoke`. That output has `release_gate_pass: false
 After confirming publisher identity and reviewing the distributions:
 
 ```sh
-gh workflow run release.yml --ref main -f target=testpypi -f version=0.1.1
+gh workflow run release.yml --ref main -f target=testpypi -f version=0.1.2b1
 gh run list --workflow release.yml --limit 1
 gh run watch RUN_ID --exit-status
 ```
@@ -69,9 +69,25 @@ Choose a fresh context path when repeating. The release workflow performs local 
 
 Physical GPU/provider checks remain separate: mocks cannot establish NVML compatibility, credentials/permissions, storage, template services, phone delivery, shutdown or billing. Use the [GPU](manual-gpu-check.md), [ntfy](notifications.md), [RunPod](manual-runpod-check.md) and [Vast](manual-vast-check.md) checklists in the intended environment.
 
+## Offline beta manual and shareable bundle
+
+Run `python scripts/build_beta_docs.py --check` before building. The checked HTML, Markdown entry guide and source-hash manifest under `idlestop/data/beta` are included in the wheel. No documentation server, account or runtime renderer is needed. The generator uses a pinned development-only Markdown renderer, embeds styles, omits remote images/scripts and rewrites local guide links internally. Internal reports/plans/decisions are excluded; optional repository-only references are clearly labeled.
+
+After the artifact is reviewed:
+
+```sh
+python scripts/prepare_beta_bundle.py dist /tmp/idlestop-beta-0.1.2b1.zip
+```
+
+Use a fresh output path. The ZIP contains the exact reviewed wheel/source archive, standalone manual, runtime requirements, checksums and a local verifier. Forward it through the agreed tester channel with its separately recorded ZIP hash; private GitHub artifacts alone are not accessible to unauthenticated testers. The public wheel also provides the manual before installation through download/extraction. Do not send private reports, credentials or raw trial state in the bundle.
+
+## Reproduce historical 0.1.1 acceptance
+
+Use reviewed release checkout `11e4f6222ba907a11cefb0910719be8fd983bed3` and its matching 0.1.1 artifacts. That version predates the Phase 11 recovery repairs and the beta manual; it is not this supervised beta.
+
 ## Reproduce historical 0.1.0 acceptance
 
-Use original reviewed checkout `12de1f5949384fbfed3fa72c78327cea43180269` and its clean 0.1.0 artifacts. Its driver predates Vast and the new resource gate. Do not compare a current 0.1.1 wheel/context with historical 0.1.0. Historical versions are not overwritten.
+Use original reviewed checkout `12de1f5949384fbfed3fa72c78327cea43180269` and its clean 0.1.0 artifacts. Its driver predates Vast and the new resource gate. Do not compare a current beta wheel/context with historical 0.1.0. Historical versions are not overwritten.
 
 ## Production PyPI (later, explicit action)
 

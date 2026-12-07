@@ -1,6 +1,6 @@
-# Manual RunPod acceptance — Phase 3
+# Disposable RunPod acceptance — 0.1.2b1 supervised beta
 
-**Pending user-run acceptance.** The coding agent used mocked APIs, fake providers and harmless subprocesses. No real pod was stopped or terminated, and no actual phone delivery was claimed. This checklist is for a disposable RunPod pod you control, with no valuable workload and independent backups.
+**Pending owner-run Phase 12 acceptance.** The coding agent used mocked APIs, fake providers and harmless subprocesses. No real pod was stopped or terminated, and no actual phone delivery was claimed. This checklist is for a disposable RunPod pod you control, with no valuable workload and independent backups.
 
 Stopping clears container disk. Put the checkout/venv, monitor state and checkpoint on verified persistent storage; `/workspace` is typical, but confirm the actual mount and SQLite/file-lock behavior. Retained storage still bills. Keep the RunPod console open to verify the target and recover it; a lost SSH session alone is not proof of stopping. Review [provider semantics](providers.md) first. Do not enable termination in this trial.
 
@@ -8,19 +8,37 @@ The following commands use **Bash**. Use a fresh home; never point a second moni
 
 ## Install and configure a dry run
 
-From an authenticated checkout on the test pod (or clone the private repository with your normal GitHub authentication):
+Use the reviewed **0.1.2b1** wheel containing the Phase 11 recovery fixes. Keep the console open, disable any startup supervisor that could relaunch an enforcing monitor, and confirm this is the disposable pod with no valuable workload. Verify `/workspace` is the intended **local persistent volume disk**, not an unverified network/global mount, and has sufficient space. If your persistent path differs, adapt every path consistently before starting. This trial does not provision/delete pods or test termination.
+
+Create a fresh environment and download directory:
 
 ```sh
 cd /workspace
-git clone https://github.com/MrMithun101/idlestop.git
-cd idlestop
-python3 -m venv /workspace/idlestop-venv
-source /workspace/idlestop-venv/bin/activate
-python -m pip install .
-export IDLESTOP_HOME=/workspace/.idlestop-phase3-check
+python3 -m venv /workspace/idlestop-beta-0.1.2b1-venv
+source /workspace/idlestop-beta-0.1.2b1-venv/bin/activate
+mkdir /workspace/idlestop-beta-0.1.2b1-download
+python -m pip download --index-url https://test.pypi.org/simple/ --no-deps --only-binary=:all: --dest /workspace/idlestop-beta-0.1.2b1-download idlestop==0.1.2b1
+python -m pip hash /workspace/idlestop-beta-0.1.2b1-download/idlestop-0.1.2b1-py3-none-any.whl
 ```
 
-If that checkout/home already exists, choose fresh test paths or deliberately reuse your own reviewed setup; init will not overwrite it. Confirm the pod ID in the RunPod console matches `RUNPOD_POD_ID`. Do not print environment dumps.
+**Compare that SHA-256 with the supervisor's reviewed artifact record before installing.** If it differs, stop. Install dependencies from PyPI and that same verified local wheel, without a second index download:
+
+```sh
+python -m pip install 'nvidia-ml-py>=12.535.133,<14' 'typer>=0.15,<0.20' 'click>=8.1,<8.2' 'rich>=13.9,<15' 'PyYAML>=6.0.2,<7' 'pydantic>=2.9,<2.12' 'httpx>=0.27,<0.29' 'anyio>=4,<4.13'
+python -m pip install --no-deps /workspace/idlestop-beta-0.1.2b1-download/idlestop-0.1.2b1-py3-none-any.whl
+export IDLESTOP_HOME=/workspace/.idlestop-beta-runpod-0.1.2b1
+idlestop --version
+```
+
+Expect exactly `0.1.2b1`. If a path already exists, choose fresh paths or deliberately review your own prior setup; init refuses to overwrite config. Record the wheel hash, source revision, public template/image name/digest, Python/OS, GPU model/count, driver, mount type and actual whole-pod rate in [the evidence record](beta-results.md). Do not print environment dumps or share the actual pod ID/credentials. Privately confirm console identity matches `RUNPOD_POD_ID`.
+
+Compare NVIDIA readings before and during real training, inference, downloads and idle periods:
+
+```sh
+nvidia-smi --query-gpu=index,uuid,name,driver_version,utilization.gpu,utilization.memory,memory.used,memory.total --format=csv,nounits
+```
+
+Record timestamps and comparable trends; snapshots can be sampled at different moments. Unknown/unsupported fields are not idle zero. Container PID limitations must be surfaced. A busy peer GPU protects the whole pod. The [NVIDIA reference](https://docs.nvidia.com/deploy/nvidia-smi/index.html#selective-query-options) documents selective CSV queries; actual driver field availability is part of this check.
 
 Subscribe to a private ntfy topic in the phone app. Set missing credentials without echoing them or putting values in command history:
 
@@ -41,11 +59,11 @@ Enter the actual **whole-pod USD/hour** price, or explicitly accept a matching s
 Create a harmless checkpoint marker hook; this tests execution/persistence, not a real training checkpoint:
 
 ```sh
-cat > /workspace/idlestop-phase3-checkpoint.py <<'PY'
+cat > /workspace/idlestop-beta-0.1.2b1-checkpoint.py <<'PY'
 from datetime import datetime, timezone
 from pathlib import Path
 
-Path('/workspace/idlestop-phase3-checkpoint.txt').write_text(
+Path('/workspace/idlestop-beta-0.1.2b1-checkpoint.txt').write_text(
     datetime.now(timezone.utc).isoformat() + '\n'
 )
 PY
@@ -58,7 +76,7 @@ config = load_config(home)
 config.enforce = False
 config.action.mode = 'stop'
 config.action.pre_stop_hook = (
-    '/workspace/idlestop-venv/bin/python /workspace/idlestop-phase3-checkpoint.py'
+    '/workspace/idlestop-beta-0.1.2b1-venv/bin/python /workspace/idlestop-beta-0.1.2b1-checkpoint.py'
 )
 config.detection.startup_grace = 60
 config.detection.idle_window = 120
@@ -79,7 +97,7 @@ Confirm the expected visible GPU count, provider target and `provider_assigned_c
 
 ```sh
 idlestop test-stop
-test -f /workspace/idlestop-phase3-checkpoint.txt
+test -f /workspace/idlestop-beta-0.1.2b1-checkpoint.txt
 idlestop report --all --json
 ```
 
@@ -92,7 +110,7 @@ Optionally verify failure-abort in NOOP: temporarily replace the test hook with 
 Remove only the harmless marker created above, then start enforcement as a run override:
 
 ```sh
-rm -f /workspace/idlestop-phase3-checkpoint.txt
+rm -f /workspace/idlestop-beta-0.1.2b1-checkpoint.txt
 idlestop start --enforce
 idlestop status
 ```
@@ -109,30 +127,75 @@ idlestop status
 
 Allow the next polling boundary to acknowledge both requests. Expect ACTIVE/paused, a cancellation event and phone message, no marker hook execution, and no provider request. Verify the pod remains running. Cancel cannot recall an already-dispatched request, so perform this test early in WARNING, not at zero. If anything differs, run `idlestop stop`, leave the pod running, and inspect logs before proceeding.
 
-## Permit one disposable stop
+## Require a real hook-failure abort
 
-When the target, backups and behavior above are confirmed, resume:
+After the earlier cancellation/pause is acknowledged, stop monitoring, switch only the harmless hook to a failing command, and explicitly require abort behavior:
 
 ```sh
+idlestop stop
+python - <<'PYCODE'
+from idlestop.config import Config, load_config, resolve_home
+import yaml
+home = resolve_home()
+config = load_config(home)
+config.enforce = False
+config.action.pre_stop_hook = 'exit 37'
+config.action.on_hook_failure = 'abort'
+config = Config.model_validate(config.model_dump())
+temporary = home / 'config.hook-failure.tmp'
+temporary.write_text(yaml.safe_dump(config.model_dump(mode='json'), sort_keys=False))
+temporary.chmod(0o600)
+temporary.replace(home / 'config.yaml')
+PYCODE
+idlestop start --enforce
 idlestop resume
+```
+
+Attend the entire warning window. Expect `Safety hook failed; stop aborted`, an error notification, no checkpoint marker and **no provider dispatch**. Independently confirm the same pod stays RUNNING in the console, then run `idlestop stop` to end the monitor before another qualification. A NOOP hook failure alone is not this acceptance result. If anything is unclear, stop here and return sanitized observations.
+
+Restore the successful marker hook while the monitor is stopped:
+
+```sh
+python - <<'PYCODE'
+from idlestop.config import Config, load_config, resolve_home
+import yaml
+home = resolve_home()
+config = load_config(home)
+config.enforce = False
+config.action.on_hook_failure = 'abort'
+config.action.pre_stop_hook = '/workspace/idlestop-beta-0.1.2b1-venv/bin/python /workspace/idlestop-beta-0.1.2b1-checkpoint.py'
+config = Config.model_validate(config.model_dump())
+temporary = home / 'config.hook-success.tmp'
+temporary.write_text(yaml.safe_dump(config.model_dump(mode='json'), sort_keys=False))
+temporary.chmod(0o600)
+temporary.replace(home / 'config.yaml')
+PYCODE
+```
+
+## Permit one disposable stop
+
+When target identity, persistent backups, controls and hook-failure behavior are confirmed, start a new enforcing monitor as an explicit run override:
+
+```sh
+idlestop start --enforce
 idlestop status
 ```
 
-Leave all GPUs unused. Resume requires a fresh two-minute qualification window, then the full two-minute warning window. Expect one warning for the new idle period, a stopping message, marker-hook creation and one real provider stop attempt. Minor additional preparation/delivery time follows the window. Keep the console open and verify the pod reaches its stopped/EXITED state. Record the provider console outcome independently of SSH disconnection or local `STOPPED` policy.
+Leave all GPUs unused. This new monitor reapplies one-minute grace/network warm-up, then requires fresh two-minute qualification and the full two-minute warning window. Expect one warning for the new idle period, a stopping message, marker-hook creation and one real provider stop attempt. Minor additional preparation/delivery time follows the window. Keep the console open and verify the pod reaches its stopped/EXITED state. Record the provider console outcome independently of SSH disconnection or local `STOPPED` policy.
 
 Notifications are best-effort: the stopping message gets a bounded delivery opportunity, but a final accepted message or acknowledgement record can be lost when the provider immediately stops its sender. A process killed before persisting acknowledgement leaves delivery unknown and produces no invented savings. Record which messages/records actually arrived.
 
 After deliberately restarting the same test pod in the console, activate the persistent venv and inspect:
 
 ```sh
-source /workspace/idlestop-venv/bin/activate
-export IDLESTOP_HOME=/workspace/.idlestop-phase3-check
+source /workspace/idlestop-beta-0.1.2b1-venv/bin/activate
+export IDLESTOP_HOME=/workspace/.idlestop-beta-runpod-0.1.2b1
 idlestop logs
 idlestop report --all
 idlestop report --all --json
 ```
 
-Confirm the marker survived on the intended persistent mount. Restore defaults before any later monitor:
+Confirm the marker and intended history survived on the recorded mount. Recheck assigned/visible GPUs before later monitoring: restart can fail or return without the expected GPUs when capacity changed. Do not infer GPU availability from persistence alone. Restore defaults before any later monitor:
 
 ```sh
 python - <<'PY'
@@ -143,6 +206,7 @@ home = resolve_home()
 config = load_config(home)
 config.enforce = False
 config.action.mode = 'stop'
+config.provider = 'none'
 config.action.pre_stop_hook = None
 config.detection.startup_grace = 1200
 config.detection.idle_window = 1800
@@ -156,6 +220,10 @@ temporary.replace(home / 'config.yaml')
 PY
 ```
 
-Replace the marker hook only with your own reviewed checkpoint hook. Reestablish notification environment values in the new process before future monitoring. A later monitor start on the same target records that it is running and can reduce the earlier capped savings forecast; it does not establish the exact boot time or actual billing savings. Keep only one enforcing monitor per action target; home-directory locks do not coordinate different homes.
+For the longer normal-default trial, keep enforcement off and provider `none`. Use [the beta workload observations](beta-guide.md#use-normal-workloads-and-normal-defaults) with real training, inference gaps, downloads, configured keep-alives and idle time. Start monitoring with `idlestop start`, attend the session, record duration/readings/controls/phone/report behavior, and finish with `idlestop stop`. The shortened sequence does not replace this normal-default evidence.
 
-Record GPU/driver/backend, target/count match, source/rate, NOOP steps, cancellation/hook results, real console state, messages received and report totals. Share pass/fail notes without credentials, topics, webhook URLs, command output containing secrets, or environment dumps. Keep failed behavior paused/stopped and provide sanitized event reasons for debugging. Phase 4 is not authorized by completing this checklist.
+Replace the marker hook only with your own reviewed checkpoint hook in a separately reviewed future enforcing setup. Reestablish notification environment values in the new process before future monitoring. A later monitor start on the same target records that it is running and can reduce the earlier capped savings forecast; it does not establish the exact boot time or actual billing savings. Keep only one enforcing monitor per action target; home-directory locks do not coordinate different homes.
+
+Record GPU/driver/backend, target/count match, source/rate, NOOP steps, cancellation/hook results, real console state, messages received and report totals. Share pass/fail notes without credentials, topics, webhook URLs, command output containing secrets, or environment dumps. Keep failed behavior paused/stopped and provide sanitized event reasons for debugging. Populate [the Phase 12 evidence record](beta-results.md) with observed results and leave untested checks not run. Broader release and other providers are not established by this one setup.
+
+Official RunPod lifecycle and storage contracts rechecked 2026-12-07: [manage pods](https://docs.runpod.io/pods/manage-pods), [storage types](https://docs.runpod.io/pods/storage/types). The stop releases compute while retained volume storage remains billable; restart GPU availability must be independently checked.

@@ -1,8 +1,8 @@
 # Upgrades, backups and interrupted-run recovery
 
-The backup/restore examples support the current schema history. Torn-tail repair and outbox serialization described below are changes in **unpublished 0.1.2.dev11**; published 0.1.1 does not contain those repairs. No package upload is part of Phase 11.
+The backup/restore examples support the current schema history. Torn-tail repair and outbox serialization first appeared in unpublished 0.1.2.dev11 and are included in beta candidate **0.1.2b1**; stable 0.1.1 does not contain those repairs.
 
-Back up **before the first command from a new version opens your state**. Monitor, report, status and control commands can open/migrate SQLite; the separate exporter is read-only. Package versions and database schema versions are different: published 0.1.0 and 0.1.1 both use schema 6, as does unpublished 0.1.2.dev11. Older schemas 1–5 migrate transactionally on open. A database with a higher schema version is refused; do not edit its version rows to bypass that check.
+Back up **before the first command from a new version opens your state**. Monitor, report, status and control commands can open/migrate SQLite; the separate exporter is read-only. Package versions and database schema versions are different: published 0.1.0 and 0.1.1 both use schema 6, as does beta 0.1.2b1. Older schemas 1–5 migrate transactionally on open. A database with a higher schema version is refused; do not edit its version rows to bypass that check.
 
 Keep the previous environment or exact wheel and its hash. The [release guide](releasing.md) covers stable TestPyPI artifacts; development versions need their exact checkout/wheel and are not available from the index. An in-place package downgrade is not a database downgrade. Returning to old code also returns its known limitations and bugs.
 
@@ -67,7 +67,7 @@ Do not copy just a live `idlestop.db` with `cp`: committed transactions may stil
 
 ## Verify the upgrade in a separate home
 
-Install the candidate in a separate virtual environment. For Phase 11, build/install the local unpublished `0.1.2.dev11` wheel; this phase does not upload it. Set `IDLESTOP_BACKUP` to the completed backup and `IDLESTOP_RESTORE` to a **new, absent** home. Run this block in the candidate environment. It verifies checksums and database integrity before creating the home, copies no pidfile/lock, and generates config with enforcement and dry-run notifications off, provider `none`, metadata detection off and action mode `stop`. The original config stays in the backup for comparison.
+Install the candidate in a separate virtual environment. For the supervised beta, use the exact reviewed `0.1.2b1` wheel. Historical Phase 11 used an unpublished development wheel. Set `IDLESTOP_BACKUP` to the completed backup and `IDLESTOP_RESTORE` to a **new, absent** home. Run this block in the candidate environment. It verifies checksums and database integrity before creating the home, copies no pidfile/lock, and generates config with enforcement and dry-run notifications off, provider `none`, metadata detection off and action mode `stop`. The original config stays in the backup for comparison.
 
 ```python
 # idlestop-restore

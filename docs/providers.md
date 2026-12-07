@@ -31,6 +31,18 @@ Populate that list only after independently verifying **all GPUs assigned to the
 
 Generic needs that declaration because a user command supplies no independent assigned count. Missing count is never replaced with the visible count or Vast's local `GPU_COUNT`. For Vast, the scope is all GPUs assigned to the local instance, not other tenants on the physical server. Missing required keep-alive process visibility or utilization still blocks action even with a declaration.
 
+## Live-validation status
+
+| Adapter | Automated acceptance | Real GPU/provider acceptance |
+| --- | --- | --- |
+| RunPod | Mocked APIs/telemetry pass | Pending owner-run trial; supervised beta target |
+| AWS EC2 | Mocked SDK/metadata pass | Pending |
+| GCP Compute Engine | Mocked REST/auth pass | Pending |
+| Vast.ai Docker | Mocked HTTP/telemetry pass | Pending |
+| Generic | Harmless local command and guard tests pass | Operator-specific machine action pending |
+
+The [beta evidence record](beta-results.md) distinguishes planned, failed, inconclusive and observed outcomes. No provider is labeled live-tested merely because the adapter or packaging checks pass.
+
 ## RunPod
 
 Set `provider: runpod` and make the API key available under the configured environment-variable name, normally `RUNPOD_API_KEY`. Never store its value in YAML. `RUNPOD_POD_ID` pins the local target; the [runtime variables reference](https://docs.runpod.io/pods/templates/environment-variables) documents both values.

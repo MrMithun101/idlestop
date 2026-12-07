@@ -6,9 +6,9 @@ At a hypothetical **$2/hour, eight forgotten GPU hours cost an estimated $16**.
 
 The demo uses synthetic telemetry and an explicit hypothetical price. It shows **$15.00 estimated qualified-idle waste** and **$14.67 estimated would-have-saved** because billing estimates begin after the idle window and cancellation rules. It never stops a machine or sends a notification.
 
-**TestPyPI version: 0.1.1; production PyPI publication is pending.** Linux with NVIDIA GPUs is the production target. macOS runs offline demos without a GPU. Python 3.9–3.12 are tested. Live GPU, provider shutdown and phone delivery still need the [manual checks](docs/providers.md); automated tests use mocked cloud operations. The GitHub repository is private, so linked guides and the GIF currently require repository access.
+**Supervised beta candidate: 0.1.2b1 on TestPyPI; production PyPI publication is pending.** Linux with NVIDIA GPUs is the production target. macOS runs offline demos without a GPU. Python 3.9–3.12 are tested. Live GPU, provider shutdown and phone delivery still need the [manual checks](docs/providers.md); automated tests use mocked cloud operations. GitHub is private; the bundled manual below makes the beta guides readable without repository access. Repository-only links and the GIF still need access.
 
-Version **0.1.1** includes Vast.ai support, the operator examples and the safety/reliability repairs. Install this checkout using [CONTRIBUTING.md](CONTRIBUTING.md), or use the TestPyPI instructions below. Historical **0.1.0** does not include those additions. TestPyPI is a test index; the release's benchmark and simulated installation checks do not establish live GPU/provider acceptance.
+Candidate **0.1.2b1** includes the Phase 11 recovery fixes, Vast.ai support, the operator examples and the safety/reliability repairs. Install this checkout using [CONTRIBUTING.md](CONTRIBUTING.md), or use the TestPyPI instructions below. Historical **0.1.0** does not include those additions. TestPyPI is a test index; the release's benchmark and simulated installation checks do not establish live GPU/provider acceptance.
 
 ## Install and try it
 
@@ -24,7 +24,7 @@ For **TestPyPI**, install runtime dependencies from PyPI, then idlestop alone fr
 <!-- install:testpypi -->
 ```sh
 python -m pip install 'nvidia-ml-py>=12.535.133,<14' 'typer>=0.15,<0.20' 'click>=8.1,<8.2' 'rich>=13.9,<15' 'PyYAML>=6.0.2,<7' 'pydantic>=2.9,<2.12' 'httpx>=0.27,<0.29' 'anyio>=4,<4.13'
-python -m pip install --index-url https://test.pypi.org/simple/ --no-deps --only-binary=:all: idlestop==0.1.1
+python -m pip install --index-url https://test.pypi.org/simple/ --no-deps --only-binary=:all: idlestop==0.1.2b1
 ```
 
 <!-- quickstart:offline -->
@@ -34,6 +34,18 @@ idlestop demo --price 2
 ```
 
 The offline demo runs in about 30 seconds. Add `--seconds 0` to skip display delays. Once production publication is complete, the one-line install will be `python -m pip install idlestop`; that command is not the current TestPyPI installation path. For a checkout, use the [contributor setup](CONTRIBUTING.md). See [release verification](docs/releasing.md) for artifact hashes and isolated acceptance.
+
+## Read the beta manual without GitHub access
+
+The wheel includes a self-contained HTML manual. Locate it after installing:
+
+```sh
+python -c 'from importlib.resources import files; print(files("idlestop").joinpath("data/beta/index.html"))'
+```
+
+Copy that file from the GPU to your own computer and open it in a browser. To read before installation, download the exact wheel with `pip download --index-url https://test.pypi.org/simple/ --no-deps --only-binary=:all: idlestop==0.1.2b1`, extract it using `python -m zipfile -e idlestop-0.1.2b1-py3-none-any.whl idlestop-beta-guide`, and open `idlestop-beta-guide/idlestop/data/beta/index.html`. It has no scripts or remote assets. All core beta guides are included; optional GitHub source/issue links remain private.
+
+Start with the [supervised dry-run guide](docs/beta-guide.md), [feedback form](docs/beta-feedback.md) and [pending evidence record](docs/beta-results.md). No independent tester is asked to enable shutdown. Contact your supervisor through the invitation channel if you cannot access private issues. Prepared instructions and passing automated checks do not establish live GPU, phone, storage or provider success.
 
 ## Quickstart
 
@@ -115,7 +127,7 @@ idlestop cancel
 
 Read [safety](docs/safety.md) and the [disposable RunPod checklist](docs/manual-runpod-check.md) before `idlestop start --enforce`. `idlestop test-stop` makes no provider mutation but **runs your real hook**. Default mode is stop; termination also requires `action.mode: terminate` and `--i-understand-terminate-deletes-data`. Stopping can discard ephemeral data and retain billable storage/IPs. An accepted request does not prove shutdown or ended billing. Cancellation cannot recall an already dispatched request.
 
-Version 0.1.1 supports RunPod, AWS EC2, GCP Compute Engine, Vast.ai Docker instances and operator-configured Generic commands. Vast uses the local `CONTAINER_ID` and a named environment credential; read [provider behavior](docs/providers.md#vastai) and the [disposable Vast checklist](docs/manual-vast-check.md). Vast acceptance is mocked so far. MIG utilization, AMD/Intel GPUs, Windows and Kubernetes orchestration are unsupported. Partial GPU visibility blocks enforcement unless it exactly matches independently verified assigned inventory.
+Implemented adapters cover RunPod, AWS EC2, GCP Compute Engine, Vast.ai Docker instances and operator-configured Generic commands; live acceptance is pending. RunPod is the supervised beta target. Vast uses the local `CONTAINER_ID` and a named environment credential; read [provider behavior](docs/providers.md#vastai) and the [disposable Vast checklist](docs/manual-vast-check.md). Vast acceptance is mocked so far. MIG utilization, AMD/Intel GPUs, Windows and Kubernetes orchestration are unsupported. Partial GPU visibility blocks enforcement unless it exactly matches independently verified assigned inventory.
 
 ## Configuration and reports
 

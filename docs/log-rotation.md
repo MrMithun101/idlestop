@@ -40,4 +40,4 @@ Official reference checked 2026-12-06: [logrotate manual](https://github.com/log
 
 ## Interrupted appends
 
-Unpublished 0.1.2.dev11 serializes cooperating outbox writers and separates a replayed event from an unterminated tail with a newline, preserving the original bytes. The log reader skips incomplete lines and tolerates invalid UTF-8. A crash between fsync and the database acknowledgement can still duplicate a complete event; the mirror is at least once. These repairs are not in published 0.1.1. See [recovery and backup boundaries](upgrading.md); rotation does not reconstruct damaged records or back up SQLite.
+Beta 0.1.2b1 includes the Phase 11 repair that serializes cooperating outbox writers and separates a replayed event from an unterminated tail with a newline, preserving the original bytes. The log reader skips incomplete lines and tolerates invalid UTF-8. A crash between fsync and the database acknowledgement can still duplicate a complete event; the mirror is at least once. These repairs are not in published 0.1.1. See [recovery and backup boundaries](upgrading.md); rotation does not reconstruct damaged records or back up SQLite.
