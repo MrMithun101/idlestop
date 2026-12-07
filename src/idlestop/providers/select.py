@@ -67,6 +67,8 @@ def inventory_check(
     if declared and set(uuids) != set(declared):
         return False, "declared_full_machine_uuids_mismatch"
     if assigned_count is not None:
+        if type(assigned_count) is not int or assigned_count < 1:
+            return False, "invalid_provider_assigned_count"
         return (
             (True, "provider_assigned_count_matches")
             if len(uuids) == assigned_count

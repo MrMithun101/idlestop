@@ -126,6 +126,24 @@ def test_inventory_mismatch_and_failed_preflight_never_warn_or_stop(
     db.close()
 
 
+@pytest.mark.parametrize("count", [True, 1.0])
+def test_malformed_helper_count_blocks_warning_and_action(
+    tmp_path, fake_provider, inline_worker, count
+):
+    engine, clock, provider, db = setup(tmp_path, fake_provider, inline_worker)
+    engine.config.action.full_machine_gpu_uuids = ["GPU-0"]
+    engine.worker.result = ("initial", CheckResult(True, "synthetic", count))
+    try:
+        for at in (0, 600, 601, 602, 603, 604):
+            tick(engine, clock, at)
+        assert engine.state.value == "ACTIVE" and not provider.stops
+        assert engine.blocked_reason == "invalid_provider_assigned_count"
+        assert not db.stop_estimates(0, clock.time() + 1)
+    finally:
+        engine.close()
+        db.close()
+
+
 @pytest.mark.parametrize("allow,expected", [("abort", "ACTIVE"), ("continue", "STOPPING")])
 def test_hook_failure_and_explicit_continue(
     tmp_path, fake_provider, inline_worker, monkeypatch, allow, expected

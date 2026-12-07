@@ -146,6 +146,12 @@ def test_declared_inventory_config_rejects_duplicates_and_mig():
             Config(action={"full_machine_gpu_uuids": uuids})
 
 
+@pytest.mark.parametrize("count", [True, False, 1.0, 0, -1, "1"])
+@pytest.mark.parametrize("declared", [[], ["GPU-0"]])
+def test_malformed_provider_count_cannot_be_overridden_by_declaration(count, declared):
+    assert not inventory_check(["GPU-0"], count, declared)[0]
+
+
 def test_metadata_response_size_is_bounded(respx_mock):
     respx_mock.put("http://169.254.169.254/latest/api/token").respond(200, content=b"x" * 5000)
     assert aws_identity() is None
