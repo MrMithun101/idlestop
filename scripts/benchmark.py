@@ -70,7 +70,8 @@ def main() -> None:
                     )
                     if len(rss) == 2:
                         print(
-                            f"Daemon running (pid {process.pid}); 30-minute measurement started.",
+                            f"Daemon running (pid {process.pid}); "
+                            f"target measurement {options.seconds:g} seconds.",
                             flush=True,
                         )
                     time.sleep(min(10, max(0, options.seconds - (time.monotonic() - started))))
