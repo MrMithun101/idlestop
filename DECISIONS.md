@@ -755,6 +755,8 @@ Implementation note: the window/cadence cross-field constraint retains the exact
 **Trade-off:** Controlled process failures and synthetic histories cannot prove resilience to every filesystem, hardware failure or provider outcome. Existing live acceptance remains pending. Published 0.1.0 and 0.1.1 artifacts stay unchanged.
 **Interview one-liner:** "After verifying a clean install, I tested the state users already have and what happens when a run stops unexpectedly."
 
+**Outcome:** Phase 11 completed in unpublished 0.1.2.dev11 with 39 new recovery checks, 675 passing tests and all eight [final CI jobs passing](https://github.com/MrMithun101/idlestop/actions/runs/47866784453). Actual published-wheel upgrade and isolated rollback checks preserved the expected history. See the [Phase 11 Report](docs/reports/phase-11.md). No package upload or live cloud action; stopped before Phase 12.
+
 ## D-074: Replay committed events after an interrupted JSONL append
 **Date:** 2026-12-07  **Phase:** 11  **Status:** Implemented within the approved recovery scope
 **Context:** Regression tests reproduced a pending SQLite event being joined to an unterminated JSONL tail, then marked mirrored although the resulting line could not be decoded. Invalid UTF-8 in an existing log also aborted the log reader.

@@ -1,0 +1,126 @@
+{
+  "wall_start": 1796660807.161525,
+  "elapsed_seconds": 180.35594262499944,
+  "platform": "macOS-26.3.1-arm64-arm-64bit",
+  "python": "3.12.5 (v3.12.5:ff3bc82f7c9, Aug  7 2024, 05:32:06) [Clang 13.0.0 (clang-1300.0.29.30)]",
+  "scenario": "training_then_forgotten",
+  "gpu_count": 1,
+  "sample_interval_seconds": 10,
+  "cpu_seconds": 0.301906,
+  "cpu_percent_of_one_core": 0.16739453971180226,
+  "peak_rss_bytes": 43499520,
+  "rusage_peak_rss_bytes": 43499520,
+  "steady_rss_mean_bytes": 15553877.333333334,
+  "startup_rss_samples": [
+    {
+      "elapsed": 0.04143312499218155,
+      "rss_bytes": 19283968
+    },
+    {
+      "elapsed": 10.055882166998344,
+      "rss_bytes": 36929536
+    },
+    {
+      "elapsed": 20.06111070899351,
+      "rss_bytes": 22069248
+    },
+    {
+      "elapsed": 30.069863500000793,
+      "rss_bytes": 14565376
+    },
+    {
+      "elapsed": 40.08085129199026,
+      "rss_bytes": 20742144
+    },
+    {
+      "elapsed": 50.10072033399774,
+      "rss_bytes": 14548992
+    }
+  ],
+  "rss_samples": [
+    {
+      "elapsed": 0.04143312499218155,
+      "rss_bytes": 19283968
+    },
+    {
+      "elapsed": 10.055882166998344,
+      "rss_bytes": 36929536
+    },
+    {
+      "elapsed": 20.06111070899351,
+      "rss_bytes": 22069248
+    },
+    {
+      "elapsed": 30.069863500000793,
+      "rss_bytes": 14565376
+    },
+    {
+      "elapsed": 40.08085129199026,
+      "rss_bytes": 20742144
+    },
+    {
+      "elapsed": 50.10072033399774,
+      "rss_bytes": 14548992
+    },
+    {
+      "elapsed": 60.121862458996475,
+      "rss_bytes": 14565376
+    },
+    {
+      "elapsed": 70.13769024999056,
+      "rss_bytes": 14516224
+    },
+    {
+      "elapsed": 80.17857620900031,
+      "rss_bytes": 14565376
+    },
+    {
+      "elapsed": 90.19660345900047,
+      "rss_bytes": 21315584
+    },
+    {
+      "elapsed": 100.21640833400306,
+      "rss_bytes": 20250624
+    },
+    {
+      "elapsed": 110.23716324999987,
+      "rss_bytes": 15319040
+    },
+    {
+      "elapsed": 120.25397808400157,
+      "rss_bytes": 9191424
+    },
+    {
+      "elapsed": 130.2671095419937,
+      "rss_bytes": 15597568
+    },
+    {
+      "elapsed": 140.28578566700162,
+      "rss_bytes": 15400960
+    },
+    {
+      "elapsed": 150.30361629200343,
+      "rss_bytes": 15499264
+    },
+    {
+      "elapsed": 160.3216580839944,
+      "rss_bytes": 15597568
+    },
+    {
+      "elapsed": 170.34091674999218,
+      "rss_bytes": 14827520
+    }
+  ],
+  "versions": {
+    "idlestop": "0.1.2.dev11",
+    "pydantic": "2.11.10",
+    "typer": "0.19.2",
+    "rich": "14.3.4",
+    "PyYAML": "6.0.4",
+    "nvidia-ml-py": "13.615.71"
+  },
+  "installed_distribution_version": "0.1.2.dev11",
+  "qualifies_as_30_minute_measurement": false,
+  "cpu_budget_pass": true,
+  "rss_budget_pass": true
+}

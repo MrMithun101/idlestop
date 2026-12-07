@@ -1,0 +1,361 @@
+{
+  "phase": 11,
+  "date": "2026-12-07",
+  "version": "0.1.2.dev11",
+  "status": "complete",
+  "runtime_source_commit": "fa5cd77ff6ab5b602a815e96250ca4775e929c21",
+  "local_checks": {
+    "pytest_summary": "675 passed in 56.41s",
+    "coverage_percent": 92.17,
+    "new_recovery_cases": 39,
+    "targeted_summary": "39 passed in 4.61s",
+    "ruff_formatted_files": 109,
+    "mypy_source_files": 43,
+    "core_coverage_percent": {
+      "detector": 100,
+      "policy": 100,
+      "cost": 99
+    },
+    "storage_coverage_percent": 96,
+    "wheel_and_sdist_build": "passed",
+    "strict_twine": "passed",
+    "final_local_markdown_targets": 295,
+    "local_unpublished_wheel_install": "0.1.2.dev11 source and distribution versions agree"
+  },
+  "baseline_event_regressions": {
+    "source_commit": "11e4f6222ba907a11cefb0910719be8fd983bed3",
+    "summary": "4 failed, 2 passed in 0.30s",
+    "repaired_summary": "6 passed",
+    "failures": [
+      "joined ASCII torn tail",
+      "joined invalid-byte torn tail",
+      "invalid UTF-8 log reading",
+      "concurrent duplicate outbox append"
+    ]
+  },
+  "historical_fixture": {
+    "source_commit": "12de1f5949384fbfed3fa72c78327cea43180269",
+    "source_path": "src/idlestop/storage.py",
+    "source_sha256": "e08774fd137ccaa68258edca9d257dd717bbbda8be81101705a5b10f79472a0e",
+    "release": "0.1.0"
+  },
+  "frozen_migrations_match_actual_wheels": [
+    "0.1.0",
+    "0.1.1",
+    "0.1.2.dev11"
+  ],
+  "schema_version": 6,
+  "schema_changed": false,
+  "verified_public_baseline_wheels": [
+    {
+      "version": "0.1.0",
+      "wheel": "idlestop-0.1.0-py3-none-any.whl",
+      "sha256": "f6e6bc151954958f3cea9e2f68fe97d22d7614c3a98d8353f079d6803620a8d9",
+      "public_metadata_and_download_match": true
+    },
+    {
+      "version": "0.1.1",
+      "wheel": "idlestop-0.1.1-py3-none-any.whl",
+      "sha256": "cf1e6b2578d854b63d95b3a44211bad65036b34682faebbfddb6027112c00cf9",
+      "public_metadata_and_download_match": true
+    }
+  ],
+  "actual_published_upgrade": {
+    "stages": [
+      {
+        "loaded_version": "0.1.0",
+        "distribution_version": "0.1.0",
+        "schema": 6,
+        "metric_totals": {
+          "id": 1,
+          "epoch": 1800000000.0,
+          "idle_seconds": "990.0",
+          "priced_waste_dollars": "0.5500000000000000000000000037",
+          "unpriced_idle_seconds": "0",
+          "stops": 0
+        },
+        "logical_dump_sha256": "fcec9e718903cf89b1ddaa88946094e10659d7b5bdf3d322616f8e31ee95792d",
+        "idle_period_count": 1,
+        "diagnosis_window_count": 13,
+        "pending_control_count": 1,
+        "integrity_check": "ok",
+        "wheel_sha256": "f6e6bc151954958f3cea9e2f68fe97d22d7614c3a98d8353f079d6803620a8d9",
+        "report_sha256": "20114b72022bfcac267a05a5dbf0904c65e97112508d42d3d69e088ebe05543d",
+        "report_totals": {
+          "idle_seconds": 990.0,
+          "estimated_waste_dollars": "0.55",
+          "estimated_saved_dollars": "0.00"
+        }
+      },
+      {
+        "loaded_version": "0.1.1",
+        "distribution_version": "0.1.1",
+        "schema": 6,
+        "metric_totals": {
+          "id": 1,
+          "epoch": 1800000000.0,
+          "idle_seconds": "990.0",
+          "priced_waste_dollars": "0.5500000000000000000000000037",
+          "unpriced_idle_seconds": "0",
+          "stops": 0
+        },
+        "logical_dump_sha256": "fcec9e718903cf89b1ddaa88946094e10659d7b5bdf3d322616f8e31ee95792d",
+        "idle_period_count": 1,
+        "diagnosis_window_count": 13,
+        "pending_control_count": 1,
+        "integrity_check": "ok",
+        "wheel_sha256": "cf1e6b2578d854b63d95b3a44211bad65036b34682faebbfddb6027112c00cf9",
+        "report_sha256": "20114b72022bfcac267a05a5dbf0904c65e97112508d42d3d69e088ebe05543d",
+        "report_totals": {
+          "idle_seconds": 990.0,
+          "estimated_waste_dollars": "0.55",
+          "estimated_saved_dollars": "0.00"
+        }
+      },
+      {
+        "loaded_version": "0.1.2.dev11",
+        "distribution_version": "0.1.2.dev11",
+        "schema": 6,
+        "metric_totals": {
+          "id": 1,
+          "epoch": 1800000000.0,
+          "idle_seconds": "990.0",
+          "priced_waste_dollars": "0.5500000000000000000000000037",
+          "unpriced_idle_seconds": "0",
+          "stops": 0
+        },
+        "logical_dump_sha256": "fcec9e718903cf89b1ddaa88946094e10659d7b5bdf3d322616f8e31ee95792d",
+        "idle_period_count": 1,
+        "diagnosis_window_count": 13,
+        "pending_control_count": 1,
+        "integrity_check": "ok",
+        "wheel_sha256": "d8f6385c0c85c5e2b6c967834cc6ca116fe1fcdb26cd96c27b29f3cf44d14c01",
+        "report_sha256": "20114b72022bfcac267a05a5dbf0904c65e97112508d42d3d69e088ebe05543d",
+        "report_totals": {
+          "idle_seconds": 990.0,
+          "estimated_waste_dollars": "0.55",
+          "estimated_saved_dollars": "0.00"
+        }
+      }
+    ],
+    "all_retained_logical_rows_and_reports_equal": true,
+    "network_blocked": true,
+    "live_acceptance": false
+  },
+  "actual_published_rollback": {
+    "snapshot_package_version": "0.1.1",
+    "candidate_version": "0.1.2.dev11",
+    "rollback_package_version": "0.1.1",
+    "restored_report_matches_preupgrade": true,
+    "restored_all_logical_rows_match_preupgrade": true,
+    "candidate_home_with_postsnapshot_changes_preserved": true,
+    "restore_enforcement_and_notifications_disabled": true,
+    "restored_report_sha256": "20114b72022bfcac267a05a5dbf0904c65e97112508d42d3d69e088ebe05543d",
+    "candidate_state_changed_before_restore": true,
+    "schema_version": 6,
+    "configured_provider_none_and_notifications_absent": true,
+    "live_cloud_actions": false,
+    "network_note": "Snapshot/restore use local SQLite/files only; old-version report socket connect intercepted; candidate uses explicit none provider and no notification channels.",
+    "old_version_report_socket_connect_blocked": true
+  },
+  "candidate_artifacts": {
+    "version": "0.1.2.dev11",
+    "wheel": "idlestop-0.1.2.dev11-py3-none-any.whl",
+    "wheel_sha256": "d8f6385c0c85c5e2b6c967834cc6ca116fe1fcdb26cd96c27b29f3cf44d14c01",
+    "sdist_sha256": "3ba245d3d82769067deb312970fe07f47e8f18073c7bd231abd0a210a5aef664",
+    "source_commit": "fa5cd77ff6ab5b602a815e96250ca4775e929c21"
+  },
+  "installed_wheel_source_matches_final_runtime": true,
+  "benchmark": {
+    "raw_evidence": "phase-11-macos.json",
+    "elapsed_seconds": 180.35594262499944,
+    "cpu_percent_of_one_core": 0.16739453971180226,
+    "peak_rss_bytes": 43499520,
+    "qualifies_as_30_minute_measurement": false,
+    "cpu_budget_pass": true,
+    "rss_budget_pass": true,
+    "wheel_sha256": "d8f6385c0c85c5e2b6c967834cc6ca116fe1fcdb26cd96c27b29f3cf44d14c01",
+    "benchmark_driver_sha256": "08d757cf24abc69541facda85c601220c26bec718b2ae2ab107be3e231e4fc2d",
+    "scope": "One synthetic training GPU; default diagnosis; 10-second sampling; real CLI/startup/shutdown. External sampler and optional helpers/exporter excluded. Local tests also ran on the host during part of this short smoke."
+  },
+  "package_uploaded": false,
+  "live_cloud_actions": false,
+  "repository_visibility": "PRIVATE",
+  "limitations": [
+    "Synthetic evidence and injected/process failures; no live GPU/provider/phone/billing acceptance.",
+    "No power-loss, arbitrary-corruption or unsupported-filesystem guarantee.",
+    "Outbox remains at least once; snapshots may reset counters and restore older controls."
+  ],
+  "published_release_hashes_unchanged": {
+    "0.1.0": {
+      "bdist_wheel": "f6e6bc151954958f3cea9e2f68fe97d22d7614c3a98d8353f079d6803620a8d9",
+      "sdist": "ec7b69fbbc96bd70fdafcb300044f0ac486a729fdfe694c80c1b556860528abb"
+    },
+    "0.1.1": {
+      "bdist_wheel": "cf1e6b2578d854b63d95b3a44211bad65036b34682faebbfddb6027112c00cf9",
+      "sdist": "25d03bac83bb16c72d24176d724f1953a2cfd79e754adfd0e4503abb0d8dca61"
+    }
+  },
+  "ci": {
+    "id": 47866784453,
+    "url": "https://github.com/MrMithun101/idlestop/actions/runs/47866784453",
+    "source_commit": "fa5cd77ff6ab5b602a815e96250ca4775e929c21",
+    "conclusion": "success",
+    "jobs": [
+      {
+        "name": "rootless-container",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47866784453/job/146795133999",
+        "conclusion": "success"
+      },
+      {
+        "name": "release-install",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47866784453/job/146795134741",
+        "conclusion": "success"
+      },
+      {
+        "name": "quality",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47866784453/job/146795134749",
+        "conclusion": "success"
+      },
+      {
+        "name": "operator-examples",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47866784453/job/146795134901",
+        "conclusion": "success"
+      },
+      {
+        "name": "tests (3.11)",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47866784453/job/146795135138",
+        "conclusion": "success"
+      },
+      {
+        "name": "tests (3.12)",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47866784453/job/146795135213",
+        "conclusion": "success"
+      },
+      {
+        "name": "tests (3.9)",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47866784453/job/146795135242",
+        "conclusion": "success"
+      },
+      {
+        "name": "tests (3.10)",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47866784453/job/146795139304",
+        "conclusion": "success"
+      }
+    ],
+    "python_matrix": {
+      "tests (3.11)": {
+        "summary": "675 passed in 113.00s (0:01:53)",
+        "coverage_percent": 93.55
+      },
+      "tests (3.12)": {
+        "summary": "675 passed in 122.09s (0:02:02)",
+        "coverage_percent": 93.44
+      },
+      "tests (3.9)": {
+        "summary": "675 passed in 137.52s (0:02:17)",
+        "coverage_percent": 93.49
+      },
+      "tests (3.10)": {
+        "summary": "675 passed in 124.03s (0:02:04)",
+        "coverage_percent": 93.46
+      }
+    },
+    "release_manifest": {
+      "version": "0.1.2.dev11",
+      "wheel": "idlestop-0.1.2.dev11-py3-none-any.whl",
+      "wheel_sha256": "d8f6385c0c85c5e2b6c967834cc6ca116fe1fcdb26cd96c27b29f3cf44d14c01",
+      "sdist_sha256": "3ba245d3d82769067deb312970fe07f47e8f18073c7bd231abd0a210a5aef664",
+      "source_commit": "fa5cd77ff6ab5b602a815e96250ca4775e929c21"
+    },
+    "local_wheel_and_sdist_hashes_match": true,
+    "rootless_pytest_summary": "675 passed in 47.95s"
+  },
+  "fresh_installed_wheel_acceptance": {
+    "version": "0.1.2.dev11",
+    "uid": 10001,
+    "installed_package": "/usr/local/lib/python3.12/site-packages/idlestop",
+    "wheel_sha256": "d8f6385c0c85c5e2b6c967834cc6ca116fe1fcdb26cd96c27b29f3cf44d14c01",
+    "installed_files_match_reviewed_wheel": true,
+    "source_commit": "fa5cd77ff6ab5b602a815e96250ca4775e929c21",
+    "checks": {
+      "vast_installed_adapter": {
+        "kind": "full CLI import + daemon/action worker; synthetic Vast HTTP/telemetry",
+        "version": "0.1.2.dev11",
+        "platform": "linux",
+        "python": "3.12.16 (main, Nov 24 2026, 05:00:06) [GCC 14.2.0]",
+        "cli_command_count": 13,
+        "peak_rss_bytes": 52158464,
+        "resident_limit_bytes": 60000000,
+        "resident_budget_pass": true,
+        "http_methods": [
+          "GET",
+          "GET",
+          "PUT"
+        ],
+        "network": "blocked; no live cloud request",
+        "cpu_duration_benchmark": false,
+        "live_acceptance": false
+      },
+      "offline": "literal README commands; $15.00 / $14.67 estimates",
+      "staggered_gpu_demo": "bundled fixture; exact zero machine waste and savings",
+      "runpod": "literal README block; SYNTHETIC GPU/provider prerequisites",
+      "aws": "literal README block; SYNTHETIC GPU/provider prerequisites",
+      "linux": "literal README block; SYNTHETIC GPU/provider prerequisites",
+      "startup_wrapper": "argv preserved; enforcing config refused; monitor cleaned up"
+    },
+    "live_gpu_or_provider_verified": false
+  },
+  "linux_resource_driver_smoke": {
+    "kind": "release_resource_smoke",
+    "release_gate_pass": false,
+    "evidence_valid": true,
+    "requested_seconds": 10.0,
+    "version": "0.1.2.dev11",
+    "source_commit": "fa5cd77ff6ab5b602a815e96250ca4775e929c21",
+    "wheel_sha256": "d8f6385c0c85c5e2b6c967834cc6ca116fe1fcdb26cd96c27b29f3cf44d14c01",
+    "driver_sha256": "08d757cf24abc69541facda85c601220c26bec718b2ae2ab107be3e231e4fc2d",
+    "installed_package": "/usr/local/lib/python3.12/site-packages/idlestop",
+    "uid": 10001,
+    "reviewed_files_verified_before_and_after": true,
+    "scope": "one synthetic GPU, real CLI/clock, 10-second sampling; default diagnosis; no configured notifications or live providers",
+    "measurement": {
+      "wall_start": 1796660958.1139584,
+      "elapsed_seconds": 10.268648227,
+      "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.41",
+      "python": "3.12.16 (main, Nov 24 2026, 05:00:06) [GCC 14.2.0]",
+      "scenario": "training_then_forgotten",
+      "gpu_count": 1,
+      "sample_interval_seconds": 10,
+      "cpu_seconds": 0.264912,
+      "cpu_percent_of_one_core": 2.579813760719257,
+      "peak_rss_bytes": 41512960,
+      "rusage_peak_rss_bytes": 41512960,
+      "steady_rss_mean_bytes": null,
+      "startup_rss_samples": [
+        {
+          "elapsed": 0.0006586939999948527,
+          "rss_bytes": 626688
+        }
+      ],
+      "rss_samples": [
+        {
+          "elapsed": 0.0006586939999948527,
+          "rss_bytes": 626688
+        }
+      ],
+      "versions": {
+        "idlestop": "0.1.2.dev11",
+        "pydantic": "2.11.10",
+        "typer": "0.19.2",
+        "rich": "14.3.4",
+        "PyYAML": "6.0.4",
+        "nvidia-ml-py": "13.615.71"
+      },
+      "installed_distribution_version": "0.1.2.dev11",
+      "qualifies_as_30_minute_measurement": false,
+      "cpu_budget_pass": false,
+      "rss_budget_pass": true
+    }
+  }
+}
