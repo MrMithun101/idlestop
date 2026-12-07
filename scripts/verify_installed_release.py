@@ -77,6 +77,12 @@ def main() -> None:
         assert "$15.00" in offline and "$14.67" in offline
         assert not Path(base["IDLESTOP_HOME"]).exists(), "Demo wrote runtime state"
         results["offline"] = "literal README commands; $15.00 / $14.67 estimates"
+        staggered = run("idlestop demo multi_gpu_staggered --seconds 0 --price 2", base)
+        assert (
+            "Estimated qualified-idle waste: $0.00; estimated would-have-saved: $0.00" in staggered
+        )
+        assert not Path(base["IDLESTOP_HOME"]).exists()
+        results["staggered_gpu_demo"] = "bundled fixture; exact zero machine waste and savings"
         sentinel = Path(temporary) / "forbidden-provider-action"
         for name in ("runpod", "aws", "linux"):
             home = Path("/workspace/.idlestop") if name == "runpod" else Path(temporary) / name
