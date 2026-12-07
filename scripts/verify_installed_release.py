@@ -43,14 +43,14 @@ def block(readme: str, kind: str, name: str) -> list[str]:
     return commands
 
 
-def main() -> None:
-    root = Path(__file__).resolve().parent
-    manifest = json.loads((root / "release-manifest.json").read_text())
-    readme = (root / "README.md").read_text()
+def verify_installed_files(root: Path, manifest: dict[str, object]) -> Path:
+    """Hash every reviewed wheel file before importing any package code."""
     assert os.getuid() != 0, "Release runtime must be unprivileged"
     assert importlib.metadata.version("idlestop") == manifest["version"]
     distribution = importlib.metadata.distribution("idlestop")
-    with zipfile.ZipFile(root / manifest["wheel"]) as wheel:
+    wheel_path = root / str(manifest["wheel"])
+    assert hashlib.sha256(wheel_path.read_bytes()).hexdigest() == manifest["wheel_sha256"]
+    with zipfile.ZipFile(wheel_path) as wheel:
         record = next(name for name in wheel.namelist() if name.endswith("/RECORD"))
         for name, digest, _size in csv.reader(io.StringIO(wheel.read(record).decode())):
             if digest:
@@ -61,11 +61,19 @@ def main() -> None:
                     base64.urlsafe_b64encode(hashlib.sha256(content).digest()).decode().rstrip("=")
                 )
                 assert actual == expected, f"Installed file differs from reviewed wheel: {name}"
+    package = Path(importlib.metadata.distribution("idlestop").locate_file("idlestop"))
+    assert "site-packages" in str(package), "Editable/source install is not acceptance"
+    return package
+
+
+def main() -> None:
+    root = Path(__file__).resolve().parent
+    manifest = json.loads((root / "release-manifest.json").read_text())
+    readme = (root / "README.md").read_text()
+    package = verify_installed_files(root, manifest)
     from idlestop import __version__
 
     assert __version__ == manifest["version"]
-    package = Path(importlib.metadata.distribution("idlestop").locate_file("idlestop"))
-    assert "site-packages" in str(package), "Editable/source install is not acceptance"
     base = {**os.environ, "NO_COLOR": "1", "PIP_NO_INDEX": "1"}
     base.pop("PYTHONPATH", None)
     results: dict[str, object] = {}

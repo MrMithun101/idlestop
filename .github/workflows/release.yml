@@ -16,7 +16,7 @@ on:
         description: Exact package version to publish
         required: true
         type: string
-        default: '0.1.0'
+        default: '0.1.1'
 
 permissions:
   contents: read
@@ -28,7 +28,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -66,10 +66,24 @@ jobs:
       - run: docker build -f tests/integration/Release.Dockerfile -t idlestop-release-check /tmp/idlestop-release-context
       - name: Verify installed wheel and quickstarts before upload
         run: docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges idlestop-release-check
+      - name: Thirty-minute final installed-wheel resource gate before upload
+        id: resource_benchmark
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges idlestop-release-check python /acceptance/verify_release_benchmark.py | tee release-benchmark.json
       - uses: actions/upload-artifact@v7
         with:
           name: release-distributions
           path: dist/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.resource_benchmark.outcome != 'skipped'
+        with:
+          name: release-resource-benchmark
+          path: |
+            release-benchmark.json
+            /tmp/idlestop-release-context/release-manifest.json
           if-no-files-found: error
 
   publish:

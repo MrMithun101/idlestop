@@ -45,6 +45,8 @@ def main() -> None:
     shutil.copy2(root / "scripts/verify_installed_release.py", args.context)
     shutil.copy2(root / "scripts/check_vast_memory.py", args.context)
     shutil.copy2(root / "scripts/install_release_wheel.py", args.context)
+    shutil.copy2(root / "scripts/benchmark.py", args.context)
+    shutil.copy2(root / "scripts/verify_release_benchmark.py", args.context)
     shutil.copytree(
         root / "tests/release_fixture",
         args.context / "fixtures",

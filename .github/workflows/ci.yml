@@ -35,6 +35,8 @@ jobs:
       - run: docker build -f tests/integration/Release.Dockerfile -t idlestop-release-check /tmp/idlestop-release-context
       - name: Installed wheel and literal quickstarts (synthetic GPU/provider prerequisites)
         run: docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges idlestop-release-check
+      - name: Installed-wheel resource driver smoke (does not qualify as release acceptance)
+        run: docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges idlestop-release-check python /acceptance/verify_release_benchmark.py --seconds 10 --smoke
 
   quality:
     runs-on: ubuntu-24.04
