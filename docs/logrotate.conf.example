@@ -1,0 +1,11 @@
+# Replace @IDLESTOP_HOME@ with an absolute user-owned path. No cron is installed.
+# https://github.com/logrotate/logrotate/blob/main/logrotate.8.in
+"@IDLESTOP_HOME@/events.jsonl" {
+    size 10M
+    rotate -1
+    missingok
+    notifempty
+    create 0600
+    nocopytruncate
+    nocompress
+}

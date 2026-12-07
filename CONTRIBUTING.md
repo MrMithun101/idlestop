@@ -59,3 +59,5 @@ Use the bug template with version, OS, Python, backend and redacted reproduction
 Contributions use the repository's [MIT license](LICENSE). [CHANGELOG.md](CHANGELOG.md) records user-visible changes. Only maintainers dispatch the [trusted publishing workflow](docs/releasing.md); normal pushes, PRs and tags never publish packages. Do not put package-index credentials in a PR.
 
 Optional operator examples have their own verification: [user systemd service](docs/systemd.md#offline-verification). These checks never install or enable a service.
+
+[JSONL rotation verification](docs/log-rotation.md#verify-the-boundary-without-real-resources) exercises real appends and CLI descriptor behavior. Linux CI also runs the real logrotate tool as an ordinary container user.

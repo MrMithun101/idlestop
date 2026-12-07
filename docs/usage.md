@@ -114,3 +114,7 @@ CI checks Python 3.9–3.12, individual detector/policy/cost coverage gates, pac
 ## Optional VM service
 
 See the [user-level systemd example](systemd.md) for a dry-run foreground service on Linux VMs. Containers keep using the ordinary background process; no service is installed automatically.
+
+## Event archive operations
+
+SQLite retention does not rotate `events.jsonl`. See [user-operated log rotation](log-rotation.md) for rename/create, permissions, archive sizing and the required `logs --follow` restart after a rename.

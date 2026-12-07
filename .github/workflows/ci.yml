@@ -83,6 +83,8 @@ jobs:
       - uses: actions/checkout@v7
       - run: docker build -f tests/integration/Dockerfile -t idlestop-test .
       - run: docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges idlestop-test
+      - name: Real logrotate and CLI follower boundary (rootless, external network disabled)
+        run: docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges idlestop-test python scripts/verify_log_rotation.py --require-logrotate
       - name: Configured notification RSS smoke check (fully mocked HTTP)
         run: docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges idlestop-test python scripts/check_notification_memory.py
       - name: Isolated provider RSS smoke check (synthetic SDK and blocked network)
