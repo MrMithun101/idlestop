@@ -20,15 +20,23 @@ def secret_values(references: list[str] | None = None) -> tuple[str, ...]:
     return tuple(sorted({os.environ[n] for n in names if os.environ.get(n)}, key=len, reverse=True))
 
 
-def redact(text: str, secrets: tuple[str, ...], truncated: bool = False) -> str:
-    for value in secrets:
-        text = text.replace(value, "[REDACTED]")
+def redact(text: str | bytes, secrets: tuple[str, ...], truncated: bool = False) -> str:
+    # Redact the captured bytes before decoding: the capture limit can split a
+    # UTF-8 character, and replacement decoding would destroy the matching prefix.
+    data = text.encode("utf-8", errors="surrogateescape") if isinstance(text, str) else text
+    values = sorted(
+        (value.encode("utf-8", errors="surrogateescape") for value in secrets),
+        key=len,
+        reverse=True,
+    )
+    for value in values:
+        data = data.replace(value, b"[REDACTED]")
         # A capture limit may cut a known secret in half at the end of a stream.
-        for length in range(min(len(value) - 1, len(text)) if truncated else 0, 0, -1):
-            if text.endswith(value[:length]):
-                text = text[:-length] + "[REDACTED]"
+        for length in range(min(len(value) - 1, len(data)) if truncated else 0, 0, -1):
+            if data.endswith(value[:length]):
+                data = data[:-length] + b"[REDACTED]"
                 break
-    return text
+    return data.decode("utf-8", errors="replace")
 
 
 @dataclass(frozen=True)
@@ -140,10 +148,7 @@ class Command:
         if code is None:
             return None
         self._drain()
-        output = [
-            redact(b.decode("utf-8", errors="replace"), self.secrets, len(b) == 8192)[:4096]
-            for b in self.buffers
-        ]
+        output = [redact(bytes(b), self.secrets, len(b) == 8192)[:4096] for b in self.buffers]
         self.result = CommandResult(
             code == 0 and self.detail is None,
             self.detail or ("ok" if code == 0 else "nonzero_exit"),

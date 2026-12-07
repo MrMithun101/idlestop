@@ -4,6 +4,8 @@ import os
 import sys
 import time
 
+import pytest
+
 from idlestop.hooks import Command, redact
 
 
@@ -55,6 +57,25 @@ def test_failure_timeout_cancel_and_spawn_error(monkeypatch):
 
 def test_truncated_secret_is_not_logged():
     assert redact("prefixlong-secr", ("long-secret-value",), True) == "prefix[REDACTED]"
+
+
+@pytest.mark.parametrize("descriptor,field", [(1, "stdout"), (2, "stderr")])
+def test_secret_prefix_cut_inside_utf8_character_is_redacted(monkeypatch, descriptor, field):
+    # The capture ends after the first byte of é, not on a character boundary.
+    prefix = "synthetic-sensitive-prefix-"
+    secret = prefix + "a" * (8191 - len(prefix)) + "é-private-suffix"
+    monkeypatch.setenv("FAKE_UNICODE_TOKEN", secret)
+    command = Command(
+        f"{sys.executable} -c 'import os; "
+        f'os.write({descriptor}, os.environ["FAKE_UNICODE_TOKEN"].encode())\'',
+        0,
+        5,
+    )
+    try:
+        result = wait_result(command)
+        assert getattr(result, field) == "[REDACTED]"
+    finally:
+        command.close()
 
 
 def test_timeout_kills_children_in_process_group(tmp_path):
