@@ -21,6 +21,7 @@ from idlestop.storage import Storage
         ("spiky_dataloader_bound", False),
         ("boot_grace", False),
         ("multi_gpu_partial", False),
+        ("multi_gpu_staggered", False),
         ("allowlisted_process", False),
         ("paused", True),
     ],

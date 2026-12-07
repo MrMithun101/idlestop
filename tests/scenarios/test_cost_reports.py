@@ -24,6 +24,7 @@ from idlestop.storage import Storage
         ("spiky_dataloader_bound", 0, "0.00", "0.00"),
         ("boot_grace", 0, "0.00", "0.00"),
         ("multi_gpu_partial", 0, "0.00", "0.00"),
+        ("multi_gpu_staggered", 0, "0.00", "0.00"),
         ("allowlisted_process", 0, "0.00", "0.00"),
         ("paused", 8990, "4.99", "4.66"),
     ],
@@ -63,6 +64,7 @@ def test_all_scenarios_have_exact_report_totals(tmp_path, name, seconds, wasted,
         "forgotten_jupyter": {"memory_holding"},
         "spiky_dataloader_bound": {"data_loading"},
         "multi_gpu_partial": {"partial_gpu"},
+        "multi_gpu_staggered": {"partial_gpu"},
     }
     assert {f["kind"] for f in report["findings"]} == expected_findings.get(name, set())
     if name == "multi_gpu_partial":

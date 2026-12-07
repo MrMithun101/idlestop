@@ -1,0 +1,22 @@
+name: multi_gpu_staggered
+description: Two GPUs alternate sustained work every 20 minutes; one is always busy.
+gpus: 2
+seed: 71
+repeat: 6
+segments:
+- duration: 20m
+  util_gpu: {mean: 90, jitter: 3}
+  util_mem: {mean: 55, jitter: 2}
+  gpu_overrides:
+    1:
+      util_gpu: {mean: 0}
+      util_mem: {mean: 0}
+- duration: 20m
+  util_gpu: {mean: 0}
+  util_mem: {mean: 0}
+  gpu_overrides:
+    1:
+      util_gpu: {mean: 90, jitter: 3}
+      util_mem: {mean: 55, jitter: 2}
+expect:
+  idle: false

@@ -80,3 +80,25 @@ def test_mock_deterministic_and_unknown_scenario():
         load_scenario("../config")
     clock.sleep(backend.scenario.duration + 1)
     assert backend.batch().gpus[0].util_gpu > 5
+
+
+def test_staggered_handoffs_keep_inventory_and_a_busy_peer():
+    scenario = load_scenario("multi_gpu_staggered")
+    clock = FakeClock()
+    backend = MockBackend(scenario, clock)
+    points = sorted(
+        {
+            t
+            for boundary in range(1200, int(scenario.duration), 1200)
+            for t in (boundary - 10, boundary, boundary + 10)
+        }
+    )
+    for t in points:
+        clock.sleep(t - clock.monotonic())
+        reading = backend.batch()
+        assert reading.expected_uuids == frozenset({"GPU-MOCK-0", "GPU-MOCK-1"})
+        assert [(g.index, g.uuid) for g in reading.gpus] == [(0, "GPU-MOCK-0"), (1, "GPU-MOCK-1")]
+        busy = [g.index for g in reading.gpus if g.util_gpu > 5 or g.util_mem > 5]
+        assert busy == ([0] if (t // 1200) % 2 == 0 else [1])
+        assert reading.inventory_complete and not reading.errors
+    backend.close()
