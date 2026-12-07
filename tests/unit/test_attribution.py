@@ -87,6 +87,14 @@ def test_active_memory_controller_and_small_allocations_produce_no_attribution(b
         assert not worker.finish()
 
 
+@pytest.mark.parametrize("changes", [{"mem_total_mb": float("inf")}, {"util_mem": True}])
+def test_invalid_gpu_evidence_does_not_attribute_holder_time(batch, changes):
+    worker = engine()
+    for t in (0, 10):
+        worker.update(sample(batch, t, [process()], **changes), t)
+    assert not worker.finish()
+
+
 def test_default_off_and_independent_of_diagnosis_grace_pause(batch):
     disabled = Attributor(Config())
     enabled = engine(diagnosis={"enabled": False})

@@ -10,7 +10,7 @@ from pydantic import Field
 
 from idlestop.config import Config, StrictModel
 from idlestop.cost import PriceQuote
-from idlestop.gpu.base import SampleBatch
+from idlestop.gpu.base import SampleBatch, valid_gpu_telemetry
 
 # Suggestions are hypotheses, not profiler results. Official guidance checked 2026-12-06:
 # https://docs.pytorch.org/tutorials/recipes/recipes/tuning_guide.html
@@ -158,16 +158,8 @@ class Diagnoser:
             0 < len(batch.gpus) <= 64
             and not batch.errors
             and batch.inventory_complete
-            and {g.uuid for g in batch.gpus} == batch.expected_uuids
-            and len({g.uuid for g in batch.gpus}) == len(batch.gpus)
-            and all(
-                g.index >= 0
-                and 0 <= g.util_gpu <= 100
-                and 0 <= g.util_mem <= 100
-                and g.mem_total_mb > 0
-                and 0 <= g.mem_used_mb <= g.mem_total_mb
-                for g in batch.gpus
-            )
+            and valid_gpu_telemetry(batch.gpus, batch.expected_uuids)
+            and all(g.index >= 0 for g in batch.gpus)
         )
 
     def update(

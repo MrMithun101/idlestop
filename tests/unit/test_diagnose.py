@@ -110,6 +110,16 @@ def run_window(batch, config=None, modify=lambda b: b, end=300, step=10):
     return engine, windows
 
 
+@pytest.mark.parametrize("changes", [{"mem_total_mb": float("inf")}, {"util_mem": True}])
+def test_invalid_gpu_evidence_does_not_create_historical_findings(batch, changes):
+    _, windows = run_window(
+        batch,
+        modify=lambda b: replace(b, gpus=[replace(b.gpus[0], **changes)]),
+    )
+    assert len(windows) == 1
+    assert windows[0].gpus[0].observed_seconds == 0 and not windows[0].findings
+
+
 def test_streaming_windows_no_raw_identity_and_no_duplicate_samples(batch):
     engine, windows = run_window(batch, end=600)
     assert len(windows) == 2
