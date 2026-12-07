@@ -119,3 +119,7 @@ The four selected GitHub issues are closed as completed. No issue comments/messa
 - Local Docker had previously become unresponsive after disk exhaustion; the real rootless Linux evidence comes from fresh GitHub runners. A full-host-disk error also interrupted the final handoff write; only this phase's downloaded promtool archive/executable were removed after validation to recover space. No unrelated local images, containers or services were deleted/restarted for this phase.
 
 All Phase 7 scope choices are resolved. **Work stops here with this Phase Report before Phase 8.**
+
+## Approval record
+
+Mithun approved Phase 7 and requested Phase 8 in chat on 2026-12-07, with small, frequent commits and a Phase Report before any Phase 9 work.
