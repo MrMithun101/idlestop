@@ -15,6 +15,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tempfile
 import zipfile
 from pathlib import Path
@@ -68,6 +69,14 @@ def main() -> None:
     base = {**os.environ, "NO_COLOR": "1", "PIP_NO_INDEX": "1"}
     base.pop("PYTHONPATH", None)
     results: dict[str, object] = {}
+    vast = subprocess.run(
+        [sys.executable, str(root / "check_vast_memory.py")],
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    results["vast_installed_adapter"] = json.loads(vast.stdout)
     with tempfile.TemporaryDirectory(prefix="idlestop-release-") as temporary:
         base["HOME"] = temporary
         base["IDLESTOP_HOME"] = str(Path(temporary) / "offline")

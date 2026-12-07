@@ -43,6 +43,7 @@ def main() -> None:
     shutil.copy2(root / "README.md", args.context / "README.md")
     shutil.copy2(root / "scripts/runpod-start.sh", args.context / "runpod-start.sh")
     shutil.copy2(root / "scripts/verify_installed_release.py", args.context)
+    shutil.copy2(root / "scripts/check_vast_memory.py", args.context)
     shutil.copytree(
         root / "tests/release_fixture",
         args.context / "fixtures",
