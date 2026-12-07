@@ -78,7 +78,12 @@ def main() -> None:
                 assert child.returncode == 0
                 assert not (home / "idlestop.pid").exists()
         assert all(s["mode"] == "DRY RUN" and s["state"] == "ACTIVE" for s in states)
-        assert all("grace" in s["reason"].lower() for s in states)
+        # Network warm-up can be the first status reason; do not weaken it
+        # or wait a real minute just to see the lower-priority grace reason.
+        events = [json.loads(line) for line in (home / "events.jsonl").read_text().splitlines()]
+        grace_starts = [event for event in events if "startup grace reapplied" in event["reason"]]
+        assert len(grace_starts) == 2
+        assert all(s["idle_minutes"] == 0 for s in states)
         config.write_text(config.read_text().replace("enforce: false", "enforce: true"))
         refused = subprocess.run(guard, capture_output=True, text=True)
         assert refused.returncode != 0 and "dry-run" in refused.stderr
@@ -91,7 +96,8 @@ def main() -> None:
                     "systemd_version": version,
                     "syntax": "user-scope verify passed with adapted paths",
                     "foreground_mock_runs": len(states),
-                    "grace_on_both_starts": True,
+                    "startup_grace_reapplied_events": len(grace_starts),
+                    "initial_idle_minutes": [s["idle_minutes"] for s in states],
                     "sigterm_cleanup": True,
                     "enforcing_config_refused": True,
                     "user_bus_available": user_bus.returncode == 0,
