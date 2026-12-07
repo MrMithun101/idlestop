@@ -8,18 +8,7 @@ RUN python -m pip install --no-cache-dir --index-url https://pypi.org/simple/ \
     -r requirements.txt 'boto3>=1.35,<1.40'
 COPY . ./
 ARG PACKAGE_SOURCE=local
-RUN case "$PACKAGE_SOURCE" in \
-      local) mkdir /download && cp ./*.whl /download/ ;; \
-      testpypi) python -m pip download --no-cache-dir \
-        --index-url https://test.pypi.org/simple/ --no-deps --only-binary=:all: \
-        --dest /download 'idlestop==0.1.0' ;; \
-      *) echo 'Unsupported release source' >&2; exit 2 ;; \
-    esac \
-    && python -c 'import hashlib,json,pathlib; m=json.load(open("release-manifest.json")); w=pathlib.Path("/download")/m["wheel"]; assert hashlib.sha256(w.read_bytes()).hexdigest()==m["wheel_sha256"], "Index wheel differs from reviewed artifact"' \
-    && if [ "$PACKAGE_SOURCE" = testpypi ]; then \
-         python -m pip install --no-cache-dir --index-url https://test.pypi.org/simple/ \
-           --no-deps --only-binary=:all: 'idlestop==0.1.0'; \
-       else python -m pip install --no-deps --no-index /download/*.whl; fi \
+RUN python install_release_wheel.py --source "$PACKAGE_SOURCE" \
     && python -m pip check \
     && groupadd --gid 10001 idlestop \
     && useradd --uid 10001 --gid 10001 --create-home idlestop \
