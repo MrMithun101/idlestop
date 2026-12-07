@@ -734,6 +734,8 @@ Implementation note: the window/cadence cross-field constraint retains the exact
 **Sources checked 2026-12-07:** [trusted publishing](https://docs.pypi.org/trusted-publishers/using-a-publisher/), [TestPyPI dependency isolation](https://packaging.python.org/en/latest/guides/using-testpypi/).
 **Interview one-liner:** "I release the reviewed artifact only after its installed runtime passes, and then independently verify the package downloaded from the test index."
 
+**Outcome:** Stable 0.1.1 published successfully through [release run 47767593363](https://github.com/MrMithun101/idlestop/actions/runs/47767593363). Its exact installed wheel passed 1800.28 seconds at 0.02835% CPU and 42.4 MB peak RSS; fresh TestPyPI container acceptance and independent public wheel/source hash checks passed. Historical 0.1.0 is unchanged. See the [Phase 10 Report](docs/reports/phase-10.md). Stopped before Phase 11.
+
 ## D-072: Benchmark and install the same reviewed release wheel
 **Date:** 2026-12-07  **Phase:** 10  **Status:** Implemented within the approved release scope
 **Context:** The historical installer pins 0.1.0, and a checkout benchmark alone cannot establish the exact wheel's installed behavior.

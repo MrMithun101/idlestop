@@ -1,0 +1,788 @@
+{
+  "kind": "release_resource_gate",
+  "release_gate_pass": true,
+  "evidence_valid": true,
+  "requested_seconds": 1800,
+  "version": "0.1.1",
+  "source_commit": "11e4f6222ba907a11cefb0910719be8fd983bed3",
+  "wheel_sha256": "cf1e6b2578d854b63d95b3a44211bad65036b34682faebbfddb6027112c00cf9",
+  "driver_sha256": "08d757cf24abc69541facda85c601220c26bec718b2ae2ab107be3e231e4fc2d",
+  "installed_package": "/usr/local/lib/python3.12/site-packages/idlestop",
+  "uid": 10001,
+  "reviewed_files_verified_before_and_after": true,
+  "scope": "one synthetic GPU, real CLI/clock, 10-second sampling; default diagnosis; no configured notifications or live providers",
+  "measurement": {
+    "wall_start": 1796626721.2803452,
+    "elapsed_seconds": 1800.280695921,
+    "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.41",
+    "python": "3.12.16 (main, Nov 24 2026, 05:00:06) [GCC 14.2.0]",
+    "scenario": "training_then_forgotten",
+    "gpu_count": 1,
+    "sample_interval_seconds": 10,
+    "cpu_seconds": 0.510402,
+    "cpu_percent_of_one_core": 0.028351245511683113,
+    "peak_rss_bytes": 42446848,
+    "rusage_peak_rss_bytes": 42278912,
+    "steady_rss_mean_bytes": 42433712.551724136,
+    "startup_rss_samples": [
+      {
+        "elapsed": 0.0006907300000023042,
+        "rss_bytes": 475136
+      },
+      {
+        "elapsed": 10.001042783000003,
+        "rss_bytes": 42348544
+      },
+      {
+        "elapsed": 20.00142585399999,
+        "rss_bytes": 42348544
+      },
+      {
+        "elapsed": 30.001769680000024,
+        "rss_bytes": 42348544
+      },
+      {
+        "elapsed": 40.00208340999998,
+        "rss_bytes": 42348544
+      },
+      {
+        "elapsed": 50.00236586999998,
+        "rss_bytes": 42348544
+      }
+    ],
+    "rss_samples": [
+      {
+        "elapsed": 0.0006907300000023042,
+        "rss_bytes": 475136
+      },
+      {
+        "elapsed": 10.001042783000003,
+        "rss_bytes": 42348544
+      },
+      {
+        "elapsed": 20.00142585399999,
+        "rss_bytes": 42348544
+      },
+      {
+        "elapsed": 30.001769680000024,
+        "rss_bytes": 42348544
+      },
+      {
+        "elapsed": 40.00208340999998,
+        "rss_bytes": 42348544
+      },
+      {
+        "elapsed": 50.00236586999998,
+        "rss_bytes": 42348544
+      },
+      {
+        "elapsed": 60.002694133999995,
+        "rss_bytes": 42352640
+      },
+      {
+        "elapsed": 70.002999501,
+        "rss_bytes": 42352640
+      },
+      {
+        "elapsed": 80.003252839,
+        "rss_bytes": 42352640
+      },
+      {
+        "elapsed": 90.003555966,
+        "rss_bytes": 42352640
+      },
+      {
+        "elapsed": 100.00387842799998,
+        "rss_bytes": 42352640
+      },
+      {
+        "elapsed": 110.004217125,
+        "rss_bytes": 42356736
+      },
+      {
+        "elapsed": 120.00455104400001,
+        "rss_bytes": 42356736
+      },
+      {
+        "elapsed": 130.004883433,
+        "rss_bytes": 42356736
+      },
+      {
+        "elapsed": 140.005183319,
+        "rss_bytes": 42360832
+      },
+      {
+        "elapsed": 150.00546899999998,
+        "rss_bytes": 42360832
+      },
+      {
+        "elapsed": 160.005886382,
+        "rss_bytes": 42360832
+      },
+      {
+        "elapsed": 170.00620773799997,
+        "rss_bytes": 42364928
+      },
+      {
+        "elapsed": 180.006557308,
+        "rss_bytes": 42364928
+      },
+      {
+        "elapsed": 190.006922859,
+        "rss_bytes": 42364928
+      },
+      {
+        "elapsed": 200.007228684,
+        "rss_bytes": 42364928
+      },
+      {
+        "elapsed": 210.00753809,
+        "rss_bytes": 42364928
+      },
+      {
+        "elapsed": 220.00786807299997,
+        "rss_bytes": 42364928
+      },
+      {
+        "elapsed": 230.00816666,
+        "rss_bytes": 42364928
+      },
+      {
+        "elapsed": 240.00848460799997,
+        "rss_bytes": 42364928
+      },
+      {
+        "elapsed": 250.008839036,
+        "rss_bytes": 42364928
+      },
+      {
+        "elapsed": 260.009173206,
+        "rss_bytes": 42364928
+      },
+      {
+        "elapsed": 270.009496745,
+        "rss_bytes": 42364928
+      },
+      {
+        "elapsed": 280.00985616799994,
+        "rss_bytes": 42364928
+      },
+      {
+        "elapsed": 290.010187062,
+        "rss_bytes": 42364928
+      },
+      {
+        "elapsed": 300.01051274199995,
+        "rss_bytes": 42364928
+      },
+      {
+        "elapsed": 310.01085022199993,
+        "rss_bytes": 42438656
+      },
+      {
+        "elapsed": 320.01117533599995,
+        "rss_bytes": 42438656
+      },
+      {
+        "elapsed": 330.01146849299994,
+        "rss_bytes": 42438656
+      },
+      {
+        "elapsed": 340.01179781199994,
+        "rss_bytes": 42438656
+      },
+      {
+        "elapsed": 350.012102036,
+        "rss_bytes": 42438656
+      },
+      {
+        "elapsed": 360.01239689499994,
+        "rss_bytes": 42438656
+      },
+      {
+        "elapsed": 370.01268714899993,
+        "rss_bytes": 42438656
+      },
+      {
+        "elapsed": 380.0129546779999,
+        "rss_bytes": 42438656
+      },
+      {
+        "elapsed": 390.013281504,
+        "rss_bytes": 42438656
+      },
+      {
+        "elapsed": 400.01360145599995,
+        "rss_bytes": 42438656
+      },
+      {
+        "elapsed": 410.013929521,
+        "rss_bytes": 42438656
+      },
+      {
+        "elapsed": 420.0142557539999,
+        "rss_bytes": 42438656
+      },
+      {
+        "elapsed": 430.0145787409999,
+        "rss_bytes": 42438656
+      },
+      {
+        "elapsed": 440.014914028,
+        "rss_bytes": 42438656
+      },
+      {
+        "elapsed": 450.01519710799994,
+        "rss_bytes": 42442752
+      },
+      {
+        "elapsed": 460.01553521099993,
+        "rss_bytes": 42442752
+      },
+      {
+        "elapsed": 470.015915253,
+        "rss_bytes": 42442752
+      },
+      {
+        "elapsed": 480.016209948,
+        "rss_bytes": 42442752
+      },
+      {
+        "elapsed": 490.016485857,
+        "rss_bytes": 42442752
+      },
+      {
+        "elapsed": 500.016776821,
+        "rss_bytes": 42442752
+      },
+      {
+        "elapsed": 510.01704368799994,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 520.0173290619999,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 530.017620227,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 540.017921874,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 550.018217524,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 560.0185400739999,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 570.018900479,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 580.019209471,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 590.0195353089999,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 600.019831226,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 610.020129119,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 620.020400078,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 630.0207660279999,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 640.0211055589999,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 650.021450674,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 660.021832509,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 670.0221366979999,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 680.022470281,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 690.022797223,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 700.023159319,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 710.023496184,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 720.023818679,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 730.0241252129999,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 740.02443273,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 750.02475754,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 760.025051064,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 770.025348327,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 780.025666175,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 790.025999084,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 800.0263269279999,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 810.0266778590001,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 820.0270140509999,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 830.0273147349999,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 840.0276059359999,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 850.0279237909999,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 860.0282263449999,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 870.028477712,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 880.0288060180001,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 890.0291572849999,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 900.0294784590001,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 910.029830167,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 920.030149548,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 930.0304762169999,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 940.030837729,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 950.0311358490001,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 960.031442035,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 970.0318115499999,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 980.0320813179999,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 990.032396607,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1000.0327668580001,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1010.0331037809999,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1020.0334259439999,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1030.033798493,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1040.034096482,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1050.034383053,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1060.034753776,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1070.03504685,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1080.035364151,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1090.0356856209999,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1100.035960691,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1110.03625577,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1120.0365793849999,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1130.036911286,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1140.037244542,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1150.037548278,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1160.03791684,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1170.038248754,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1180.03857089,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1190.038939271,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1200.039241516,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1210.039572591,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1220.0399296159999,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1230.040242162,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1240.0405374939999,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1250.040854991,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1260.041169647,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1270.0414950719999,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1280.041817714,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1290.04215779,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1300.0424900169999,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1310.042847344,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1320.043628638,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1330.043963668,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1340.044258499,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1350.044581506,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1360.044933925,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1370.045235685,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1380.045529588,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1390.045847147,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1400.046173727,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1410.04647705,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1420.046780186,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1430.047081583,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1440.047395193,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1450.047750276,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1460.048015976,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1470.048329507,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1480.0486602859999,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1490.048943587,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1500.049263322,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1510.049580994,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1520.049914211,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1530.0502649559999,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1540.0505597879999,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1550.050900894,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1560.051217709,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1570.051518235,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1580.0518212489999,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1590.052107229,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1600.052407663,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1610.052746926,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1620.053035553,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1630.053315412,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1640.053608923,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1650.053879687,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1660.054200665,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1670.054526792,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1680.054901306,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1690.055244293,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1700.055568465,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1710.055899271,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1720.056236693,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1730.056538264,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1740.056887415,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1750.057207343,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1760.057492453,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1770.057806805,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1780.058107678,
+        "rss_bytes": 42446848
+      },
+      {
+        "elapsed": 1790.058407022,
+        "rss_bytes": 42446848
+      }
+    ],
+    "versions": {
+      "idlestop": "0.1.1",
+      "pydantic": "2.11.10",
+      "typer": "0.19.2",
+      "rich": "14.3.4",
+      "PyYAML": "6.0.4",
+      "nvidia-ml-py": "13.615.71"
+    },
+    "installed_distribution_version": "0.1.1",
+    "qualifies_as_30_minute_measurement": true,
+    "cpu_budget_pass": true,
+    "rss_budget_pass": true
+  }
+}

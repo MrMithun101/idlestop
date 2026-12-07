@@ -1,0 +1,300 @@
+{
+  "phase": 10,
+  "date": "2026-12-07",
+  "version": "0.1.1",
+  "release_source_commit": "11e4f6222ba907a11cefb0910719be8fd983bed3",
+  "local_checks": {
+    "pytest_summary": "636 passed in 50.83s",
+    "coverage_percent": 92.23,
+    "new_release_cases": 30,
+    "ruff_formatted_files": 105,
+    "mypy_source_files": 43,
+    "core_coverage_percent": {
+      "detector": 100,
+      "policy": 100,
+      "cost": 99
+    },
+    "prepublish_local_markdown_targets": 267,
+    "readme_guide_checklist_commands_parse": true,
+    "wheel_and_sdist_build": "passed",
+    "strict_twine": "passed",
+    "final_local_markdown_targets": 278,
+    "local_verified_public_wheel_install": "0.1.1 source and distribution versions agree",
+    "handoff_evidence_only_changes_preserve_published_artifact_hashes": true
+  },
+  "prepublish_ci": {
+    "id": 47767070877,
+    "url": "https://github.com/MrMithun101/idlestop/actions/runs/47767070877",
+    "conclusion": "success",
+    "jobs": [
+      {
+        "name": "quality",
+        "conclusion": "success",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47767070877/job/146454591429"
+      },
+      {
+        "name": "tests (3.10)",
+        "conclusion": "success",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47767070877/job/146454591743"
+      },
+      {
+        "name": "tests (3.12)",
+        "conclusion": "success",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47767070877/job/146454591753"
+      },
+      {
+        "name": "tests (3.9)",
+        "conclusion": "success",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47767070877/job/146454591775"
+      },
+      {
+        "name": "release-install",
+        "conclusion": "success",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47767070877/job/146454591790"
+      },
+      {
+        "name": "tests (3.11)",
+        "conclusion": "success",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47767070877/job/146454591819"
+      },
+      {
+        "name": "rootless-container",
+        "conclusion": "success",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47767070877/job/146454591860"
+      },
+      {
+        "name": "operator-examples",
+        "conclusion": "success",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47767070877/job/146454592185"
+      }
+    ],
+    "python_matrix": {
+      "tests (3.10)": {
+        "summary": "636 passed in 121.20s (0:02:01)",
+        "coverage_percent": 93.48
+      },
+      "tests (3.12)": {
+        "summary": "636 passed in 143.52s (0:02:23)",
+        "coverage_percent": 93.46
+      },
+      "tests (3.9)": {
+        "summary": "636 passed in 116.51s (0:01:56)",
+        "coverage_percent": 93.46
+      },
+      "tests (3.11)": {
+        "summary": "636 passed in 69.28s (0:01:09)",
+        "coverage_percent": 93.45
+      }
+    }
+  },
+  "prepublish_installed_wheel": {
+    "version": "0.1.1",
+    "uid": 10001,
+    "installed_package": "/usr/local/lib/python3.12/site-packages/idlestop",
+    "wheel_sha256": "cf1e6b2578d854b63d95b3a44211bad65036b34682faebbfddb6027112c00cf9",
+    "installed_files_match_reviewed_wheel": true,
+    "source_commit": "11e4f6222ba907a11cefb0910719be8fd983bed3",
+    "checks": {
+      "vast_installed_adapter": {
+        "kind": "full CLI import + daemon/action worker; synthetic Vast HTTP/telemetry",
+        "version": "0.1.1",
+        "platform": "linux",
+        "python": "3.12.16 (main, Nov 24 2026, 05:00:06) [GCC 14.2.0]",
+        "cli_command_count": 13,
+        "peak_rss_bytes": 52183040,
+        "resident_limit_bytes": 60000000,
+        "resident_budget_pass": true,
+        "http_methods": [
+          "GET",
+          "GET",
+          "PUT"
+        ],
+        "network": "blocked; no live cloud request",
+        "cpu_duration_benchmark": false,
+        "live_acceptance": false
+      },
+      "offline": "literal README commands; $15.00 / $14.67 estimates",
+      "staggered_gpu_demo": "bundled fixture; exact zero machine waste and savings",
+      "runpod": "literal README block; SYNTHETIC GPU/provider prerequisites",
+      "aws": "literal README block; SYNTHETIC GPU/provider prerequisites",
+      "linux": "literal README block; SYNTHETIC GPU/provider prerequisites",
+      "startup_wrapper": "argv preserved; enforcing config refused; monitor cleaned up"
+    },
+    "live_gpu_or_provider_verified": false
+  },
+  "prepublish_smoke": {
+    "kind": "release_resource_smoke",
+    "release_gate_pass": false,
+    "evidence_valid": true,
+    "requested_seconds": 10.0,
+    "version": "0.1.1",
+    "source_commit": "11e4f6222ba907a11cefb0910719be8fd983bed3",
+    "wheel_sha256": "cf1e6b2578d854b63d95b3a44211bad65036b34682faebbfddb6027112c00cf9",
+    "driver_sha256": "08d757cf24abc69541facda85c601220c26bec718b2ae2ab107be3e231e4fc2d",
+    "installed_package": "/usr/local/lib/python3.12/site-packages/idlestop",
+    "uid": 10001,
+    "reviewed_files_verified_before_and_after": true,
+    "scope": "one synthetic GPU, real CLI/clock, 10-second sampling; default diagnosis; no configured notifications or live providers",
+    "measurement": {
+      "wall_start": 1796626346.2945347,
+      "elapsed_seconds": 10.224696351000006,
+      "platform": "Linux-7.0.0-1018-aws-x86_64-with-glibc2.41",
+      "python": "3.12.16 (main, Nov 24 2026, 05:00:06) [GCC 14.2.0]",
+      "scenario": "training_then_forgotten",
+      "gpu_count": 1,
+      "sample_interval_seconds": 10,
+      "cpu_seconds": 0.224142,
+      "cpu_percent_of_one_core": 2.1921628995669713,
+      "peak_rss_bytes": 41611264,
+      "rusage_peak_rss_bytes": 41611264,
+      "steady_rss_mean_bytes": null,
+      "startup_rss_samples": [
+        {
+          "elapsed": 0.0004891760000020895,
+          "rss_bytes": 659456
+        }
+      ],
+      "rss_samples": [
+        {
+          "elapsed": 0.0004891760000020895,
+          "rss_bytes": 659456
+        }
+      ],
+      "versions": {
+        "idlestop": "0.1.1",
+        "pydantic": "2.11.10",
+        "typer": "0.19.2",
+        "rich": "14.3.4",
+        "PyYAML": "6.0.4",
+        "nvidia-ml-py": "13.615.71"
+      },
+      "installed_distribution_version": "0.1.1",
+      "qualifies_as_30_minute_measurement": false,
+      "cpu_budget_pass": false,
+      "rss_budget_pass": true
+    }
+  },
+  "local_artifacts": {
+    "version": "0.1.1",
+    "wheel": "idlestop-0.1.1-py3-none-any.whl",
+    "wheel_sha256": "cf1e6b2578d854b63d95b3a44211bad65036b34682faebbfddb6027112c00cf9",
+    "sdist_sha256": "25d03bac83bb16c72d24176d724f1953a2cfd79e754adfd0e4503abb0d8dca61",
+    "source_commit": "11e4f6222ba907a11cefb0910719be8fd983bed3"
+  },
+  "historical_0_1_0_before": {
+    "version": "0.1.0",
+    "files": [
+      {
+        "filename": "idlestop-0.1.0-py3-none-any.whl",
+        "sha256": "f6e6bc151954958f3cea9e2f68fe97d22d7614c3a98d8353f079d6803620a8d9"
+      },
+      {
+        "filename": "idlestop-0.1.0.tar.gz",
+        "sha256": "ec7b69fbbc96bd70fdafcb300044f0ac486a729fdfe694c80c1b556860528abb"
+      }
+    ]
+  },
+  "release_run": {
+    "id": 47767593363,
+    "url": "https://github.com/MrMithun101/idlestop/actions/runs/47767593363",
+    "target": "testpypi",
+    "conclusion": "success",
+    "source_commit": "11e4f6222ba907a11cefb0910719be8fd983bed3",
+    "jobs": [
+      {
+        "name": "build",
+        "conclusion": "success",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47767593363/job/146456273687",
+        "startedAt": "2026-12-07T06:55:10Z",
+        "completedAt": "2026-12-07T07:28:45Z"
+      },
+      {
+        "name": "publish",
+        "conclusion": "success",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47767593363/job/146470736051",
+        "startedAt": "2026-12-07T07:28:50Z",
+        "completedAt": "2026-12-07T07:29:13Z"
+      },
+      {
+        "name": "testpypi-install",
+        "conclusion": "success",
+        "url": "https://github.com/MrMithun101/idlestop/actions/runs/47767593363/job/146470939933",
+        "startedAt": "2026-12-07T07:29:15Z",
+        "completedAt": "2026-12-07T07:30:21Z"
+      }
+    ]
+  },
+  "production_pypi_published": false,
+  "live_cloud_actions": false,
+  "repository_visibility": "PRIVATE",
+  "limitations": [
+    "Synthetic telemetry/HTTP only; live GPU/provider/storage/phone/billing acceptance remains pending.",
+    "Resource gate measures one synthetic GPU, normal 10-second sampling and default diagnosis; sampler/helpers/exporter are separate from the monitor budget."
+  ],
+  "final_benchmark": {
+    "evidence_file": "phase-10-release-benchmark.json",
+    "release_gate_pass": true,
+    "duration_seconds": 1800.280695921,
+    "cpu_percent_of_one_core": 0.028351245511683113,
+    "peak_rss_bytes": 42446848,
+    "reviewed_files_verified_before_and_after": true,
+    "driver_sha256": "08d757cf24abc69541facda85c601220c26bec718b2ae2ab107be3e231e4fc2d"
+  },
+  "fresh_testpypi_acceptance": {
+    "version": "0.1.1",
+    "uid": 10001,
+    "installed_package": "/usr/local/lib/python3.12/site-packages/idlestop",
+    "wheel_sha256": "cf1e6b2578d854b63d95b3a44211bad65036b34682faebbfddb6027112c00cf9",
+    "installed_files_match_reviewed_wheel": true,
+    "source_commit": "11e4f6222ba907a11cefb0910719be8fd983bed3",
+    "checks": {
+      "vast_installed_adapter": {
+        "kind": "full CLI import + daemon/action worker; synthetic Vast HTTP/telemetry",
+        "version": "0.1.1",
+        "platform": "linux",
+        "python": "3.12.16 (main, Nov 24 2026, 05:00:06) [GCC 14.2.0]",
+        "cli_command_count": 13,
+        "peak_rss_bytes": 51720192,
+        "resident_limit_bytes": 60000000,
+        "resident_budget_pass": true,
+        "http_methods": [
+          "GET",
+          "GET",
+          "PUT"
+        ],
+        "network": "blocked; no live cloud request",
+        "cpu_duration_benchmark": false,
+        "live_acceptance": false
+      },
+      "offline": "literal README commands; $15.00 / $14.67 estimates",
+      "staggered_gpu_demo": "bundled fixture; exact zero machine waste and savings",
+      "runpod": "literal README block; SYNTHETIC GPU/provider prerequisites",
+      "aws": "literal README block; SYNTHETIC GPU/provider prerequisites",
+      "linux": "literal README block; SYNTHETIC GPU/provider prerequisites",
+      "startup_wrapper": "argv preserved; enforcing config refused; monitor cleaned up"
+    },
+    "live_gpu_or_provider_verified": false
+  },
+  "public_release": {
+    "version": "0.1.1",
+    "public_project_url": "https://test.pypi.org/project/idlestop/0.1.1/",
+    "index_metadata_matches_reviewed_artifacts": true,
+    "independent_public_downloads_match": true,
+    "files": [
+      {
+        "filename": "idlestop-0.1.1-py3-none-any.whl",
+        "sha256": "cf1e6b2578d854b63d95b3a44211bad65036b34682faebbfddb6027112c00cf9",
+        "size": 108090,
+        "url": "https://test-files.pythonhosted.org/packages/36/41/5ebb4ed735671ac569df95300880af54065610c595df3e4352dc71da03b4/idlestop-0.1.1-py3-none-any.whl"
+      },
+      {
+        "filename": "idlestop-0.1.1.tar.gz",
+        "sha256": "25d03bac83bb16c72d24176d724f1953a2cfd79e754adfd0e4503abb0d8dca61",
+        "size": 341070,
+        "url": "https://test-files.pythonhosted.org/packages/0e/5a/42fe8d2cbdbec4cf8300e04906c400e94eb45b63d5abc6f2034a1f71659b/idlestop-0.1.1.tar.gz"
+      }
+    ],
+    "historical_0_1_0_unchanged": true
+  },
+  "reviewed_local_ci_published_and_independently_downloaded_artifacts_match": true
+}
