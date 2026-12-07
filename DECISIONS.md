@@ -665,3 +665,22 @@ Implementation note: the window/cadence cross-field constraint retains the exact
 **Trade-off:** A real user manager and archive cleanup remain operator responsibilities. Rule output is withheld across unhealthy/unknown/epoch boundaries; window estimates use Prometheus extrapolation. The staggered fixture reports partial-GPU evidence separately while machine waste and actions remain zero. No installed unit, rotation schedule, cloud action, alert delivery, release upload or new runtime dependency is added.
 **Sources checked 2026-12-06:** [systemd services](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html), [execution](https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html), [user unit paths/specifiers](https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html), [analyzer](https://www.freedesktop.org/software/systemd/man/latest/systemd-analyze.html), [logrotate](https://github.com/logrotate/logrotate/blob/main/logrotate.8.in), [Prometheus rules](https://prometheus.io/docs/prometheus/latest/configuration/recording_rules/), [query functions](https://prometheus.io/docs/prometheus/latest/querying/functions/), [operators](https://prometheus.io/docs/prometheus/latest/querying/operators/), [rule tests](https://prometheus.io/docs/prometheus/latest/configuration/unit_testing_rules/).
 **Interview one-liner:** "I tested the real tools and file-descriptor boundaries while keeping operator examples separate from the tool's safety policy."
+
+## D-065: Phase 8 adds the deferred Vast.ai adapter
+**Date:** 2026-12-07  **Phase:** 8  **Status:** Confirmed by Mithun
+**Context:** The original specification ended at Phase 6; the four Phase 7 starter issues are complete and approved.
+**Options:** (a) Vast.ai support with official research, mocked verification and a manual acceptance checklist (b) production release/live acceptance (c) another scoped improvement.
+**Decision:** Mithun selected (a), using unpublished `0.1.1.dev8`. No real cloud action or upload is authorized in this phase. Stop with a Phase Report before Phase 9.
+**Why:** The deferred provider can use the existing enforcement gates without cloud credentials during development.
+**Trade-off:** Mocked contract/safety tests cannot establish live permissions, storage persistence, billing effects or physical shutdown. TestPyPI 0.1.0 stays unchanged.
+**Interview one-liner:** "I scoped a new phase explicitly and kept simulated provider acceptance separate from real cloud operations."
+
+## D-066: Pin Vast to local identity and explicit environment credentials
+**Date:** 2026-12-07  **Phase:** 8  **Status:** Confirmed by Mithun
+**Context:** Vast documents a per-instance credential and local container identity; broad account-key discovery would widen authority.
+**Options:** Credential: (a) `CONTAINER_API_KEY`, configurable by environment-variable name (b) default account-wide `VAST_API_KEY`. Detection: (a) valid numeric `CONTAINER_ID` plus nonempty `VAST_CONTAINERLABEL` (b) explicit Vast only.
+**Decision:** Mithun chose (a) for both. Auto detection uses both markers without network traffic; explicit `provider: vast` requires local ID but not the label. Pin that ID when constructing the adapter. Never fall back to account keys, key files, remote target configuration or visible `GPU_COUNT` as authoritative assignment.
+**Why:** Runtime identity confines an action to the instance running the collector, while the API's assigned `num_gpus` supports the existing complete-inventory gate.
+**Trade-off:** Custom images/shells missing runtime variables need targeted environment setup. A successful GET proves read access only; mutation permission needs the manual acceptance check.
+**Sources checked 2026-12-07:** [Docker environment](https://docs.vast.ai/guides/instances/docker-environment), [API keys](https://docs.vast.ai/guides/reference/api-keys), [show instance](https://docs.vast.ai/api-reference/instances/show-instance).
+**Interview one-liner:** "I use the local instance identity and a named environment credential, without discovering broader credentials or guessing the complete GPU allocation."

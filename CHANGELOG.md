@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1.dev8 — unreleased
+
+Phase 8 adds Vast.ai support with official API research, mocked safety checks,
+documentation and a manual acceptance checklist. No package upload or live cloud
+action is included.
+
 ## 0.1.1.dev7 — unreleased
 
 - Optional guarded dry-run systemd user unit, VM guide and real analyzer/foreground lifecycle checks.
