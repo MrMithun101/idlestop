@@ -8,12 +8,15 @@ from idlestop.clock import FakeClock
 from idlestop.config import Config, load_config, save_config
 from idlestop.daemon import spawn
 from idlestop.gpu.mock import MockBackend, load_scenario
+from idlestop.host import HostReading
 from idlestop.storage import Storage
 
 runner = CliRunner()
 
 
-@pytest.mark.parametrize("invalid", ["memory", "utilization", "inventory", "process_visibility"])
+@pytest.mark.parametrize(
+    "invalid", ["memory", "utilization", "inventory", "process_visibility", "host_visibility"]
+)
 def test_doctor_reports_failed_gpu_setup_for_unknown_required_evidence(
     tmp_path, monkeypatch, invalid
 ):
@@ -24,6 +27,8 @@ def test_doctor_reports_failed_gpu_setup_for_unknown_required_evidence(
             reading = source.sample(ts)
             if invalid == "process_visibility":
                 return replace(reading, process_visibility=False)
+            if invalid == "host_visibility":
+                return reading
             if invalid == "inventory":
                 return replace(reading, expected_uuids=frozenset({"GPU-missing"}))
             gpu = replace(
@@ -37,11 +42,15 @@ def test_doctor_reports_failed_gpu_setup_for_unknown_required_evidence(
 
     save_config(tmp_path, Config(provider="none", detection={"keepalive_processes": ["required"]}))
     monkeypatch.setattr("idlestop.cli.real_backend", Backend)
+    if invalid == "host_visibility":
+        monkeypatch.setattr(
+            "idlestop.cli.HostCollector.collect", lambda *args: HostReading(None, False, False)
+        )
     result = runner.invoke(app, ["doctor", "--home", str(tmp_path)])
     assert result.exit_code == 1
-    assert (
-        "visibility is unknown" if invalid == "process_visibility" else "telemetry incomplete"
-    ) in (result.output)
+    assert ("visibility is unknown" if "visibility" in invalid else "telemetry incomplete") in (
+        result.output
+    )
 
 
 def test_start_override_is_per_run_and_configured_enforce_is_honored(tmp_path, monkeypatch):
@@ -63,6 +72,16 @@ def test_start_override_is_per_run_and_configured_enforce_is_honored(tmp_path, m
     assert result.exit_code == 0 and "ENFORCING" in result.output
     assert calls[-1]["enforce"] is True
     assert not load_config(tmp_path).enforce
+
+
+def test_mock_doctor_does_not_probe_real_host_processes_for_keepalive(tmp_path, monkeypatch):
+    save_config(tmp_path, Config(detection={"keepalive_processes": ["synthetic-keepalive"]}))
+    monkeypatch.setattr(
+        "idlestop.cli.HostCollector.collect",
+        lambda *args: (_ for _ in ()).throw(AssertionError("mock must not probe host processes")),
+    )
+    result = runner.invoke(app, ["doctor", "--home", str(tmp_path), "--mock", "active_training"])
+    assert result.exit_code == 0, result.output
 
 
 def test_terminate_ack_never_enables_enforce_by_itself(tmp_path, monkeypatch):

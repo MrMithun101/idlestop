@@ -38,6 +38,7 @@ from idlestop.enforcement import close_provider
 from idlestop.gpu.base import BackendUnavailable, valid_gpu_telemetry
 from idlestop.gpu.mock import MockBackend, load_scenario
 from idlestop.gpu.select import real_backend
+from idlestop.host import HostCollector
 from idlestop.notify.base import configured
 from idlestop.policy import DryRunPolicy
 from idlestop.providers.base import NoProvider, ProviderError
@@ -811,6 +812,11 @@ def doctor(
             if config.detection.keepalive_processes:
                 failed = True
                 console.print("[red]✗[/red] Required keep-alive process visibility is unknown")
+        elif config.detection.keepalive_processes and not mock:
+            host = HostCollector().collect(time.time(), time.monotonic(), True)
+            if not host.process_visibility:
+                failed = True
+                console.print("[red]✗[/red] Required keep-alive host process visibility is unknown")
     except (BackendUnavailable, ValueError):
         console.print(
             "[red]✗[/red] NVML/nvidia-smi unavailable. On a Mac use --mock active_training."

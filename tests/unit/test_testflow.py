@@ -6,6 +6,7 @@ from idlestop.clock import FakeClock
 from idlestop.config import Config
 from idlestop.gpu.mock import MockBackend, load_scenario
 from idlestop.hooks import CommandResult
+from idlestop.host import HostReading
 from idlestop.storage import Storage
 from idlestop.testflow import noop_check
 
@@ -60,7 +61,9 @@ def test_noop_inventory_mismatch_aborts_before_hook_or_dry_call(
     assert not provider.stops
 
 
-@pytest.mark.parametrize("invalid", ["zero_memory", "overused_memory", "process_visibility"])
+@pytest.mark.parametrize(
+    "invalid", ["zero_memory", "overused_memory", "process_visibility", "host_visibility"]
+)
 def test_noop_unknown_telemetry_or_required_visibility_aborts_before_hook(
     tmp_path, fake_provider, monkeypatch, invalid
 ):
@@ -72,6 +75,8 @@ def test_noop_unknown_telemetry_or_required_visibility_aborts_before_hook(
             reading = source.sample(ts)
             if invalid == "process_visibility":
                 return replace(reading, process_visibility=False)
+            if invalid == "host_visibility":
+                return reading
             gpu = reading.samples[0]
             gpu = (
                 replace(gpu, mem_total_mb=0)
@@ -84,6 +89,10 @@ def test_noop_unknown_telemetry_or_required_visibility_aborts_before_hook(
         "idlestop.testflow.Command",
         lambda *args: (_ for _ in ()).throw(AssertionError("hook must not run")),
     )
+    if invalid == "host_visibility":
+        monkeypatch.setattr(
+            "idlestop.host.HostCollector.collect", lambda *args: HostReading(None, False, False)
+        )
     provider = fake_provider()
     config = Config(
         detection={"keepalive_processes": ["required-process"]},
@@ -91,6 +100,26 @@ def test_noop_unknown_telemetry_or_required_visibility_aborts_before_hook(
     )
     assert not noop_check(tmp_path, config, Backend(), provider, clock, False, lambda *args: None)
     assert not provider.stops
+
+
+def test_noop_verified_process_visibility_does_not_require_idle_or_network_window(
+    tmp_path, fake_provider, monkeypatch
+):
+    monkeypatch.setattr(
+        "idlestop.host.HostCollector.collect", lambda *args: HostReading(None, False, True)
+    )
+    clock = FakeClock()
+    provider = fake_provider()
+    assert noop_check(
+        tmp_path,
+        Config(detection={"keepalive_processes": ["required-process"]}),
+        MockBackend(load_scenario("active_training"), clock),
+        provider,
+        clock,
+        False,
+        lambda *args: None,
+    )
+    assert provider.stops == [True]
 
 
 @pytest.mark.parametrize("failure", ["abort", "continue"])
