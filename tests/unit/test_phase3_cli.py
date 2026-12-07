@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 from typer.testing import CliRunner
 
@@ -9,6 +11,37 @@ from idlestop.gpu.mock import MockBackend, load_scenario
 from idlestop.storage import Storage
 
 runner = CliRunner()
+
+
+@pytest.mark.parametrize("invalid", ["memory", "utilization", "inventory", "process_visibility"])
+def test_doctor_reports_failed_gpu_setup_for_unknown_required_evidence(
+    tmp_path, monkeypatch, invalid
+):
+    source = MockBackend(load_scenario("active_training"), FakeClock())
+
+    class Backend:
+        def sample(self, ts):
+            reading = source.sample(ts)
+            if invalid == "process_visibility":
+                return replace(reading, process_visibility=False)
+            if invalid == "inventory":
+                return replace(reading, expected_uuids=frozenset({"GPU-missing"}))
+            gpu = replace(
+                reading.samples[0],
+                **({"mem_total_mb": 0} if invalid == "memory" else {"util_gpu": float("nan")}),
+            )
+            return replace(reading, samples=[gpu])
+
+        def close(self):
+            source.close()
+
+    save_config(tmp_path, Config(provider="none", detection={"keepalive_processes": ["required"]}))
+    monkeypatch.setattr("idlestop.cli.real_backend", Backend)
+    result = runner.invoke(app, ["doctor", "--home", str(tmp_path)])
+    assert result.exit_code == 1
+    assert (
+        "visibility is unknown" if invalid == "process_visibility" else "telemetry incomplete"
+    ) in (result.output)
 
 
 def test_start_override_is_per_run_and_configured_enforce_is_honored(tmp_path, monkeypatch):

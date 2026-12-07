@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from typing import Protocol
 
@@ -49,6 +50,28 @@ class GpuReading:
     expected_uuids: frozenset[str]
     errors: tuple[str, ...] = ()
     process_visibility: bool = True
+
+
+def valid_gpu_telemetry(samples: list[GpuSample], expected_uuids: frozenset[str]) -> bool:
+    """Require a complete, unique inventory and finite load/memory evidence."""
+    uuids = [gpu.uuid for gpu in samples]
+    return (
+        bool(samples)
+        and bool(expected_uuids)
+        and len(set(uuids)) == len(uuids)
+        and set(uuids) == expected_uuids
+        and all(
+            all(
+                type(value) in (int, float) and math.isfinite(value)
+                for value in (gpu.util_gpu, gpu.util_mem, gpu.mem_used_mb, gpu.mem_total_mb)
+            )
+            and 0 <= gpu.util_gpu <= 100
+            and 0 <= gpu.util_mem <= 100
+            and gpu.mem_total_mb > 0
+            and 0 <= gpu.mem_used_mb <= gpu.mem_total_mb
+            for gpu in samples
+        )
+    )
 
 
 @dataclass(frozen=True)

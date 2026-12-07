@@ -14,7 +14,7 @@ from idlestop.config import Config
 from idlestop.cost import PriceCatalog, usd
 from idlestop.daemon import ProcessLock
 from idlestop.enforcement import close_provider
-from idlestop.gpu.base import GpuBackend
+from idlestop.gpu.base import GpuBackend, valid_gpu_telemetry
 from idlestop.hooks import Command
 from idlestop.notify.base import configured
 from idlestop.providers.base import Provider
@@ -77,14 +77,15 @@ def noop_check(
         def gpu_check(count: int | None) -> tuple[bool, list[str]]:
             reading = backend.sample(clock.time())
             uuids = [gpu.uuid for gpu in reading.samples]
-            complete = (
-                bool(reading.samples)
-                and not reading.errors
-                and set(uuids) == reading.expected_uuids
-                and all(
-                    0 <= gpu.util_gpu <= 100 and 0 <= gpu.util_mem <= 100 for gpu in reading.samples
-                )
+            complete = not reading.errors and valid_gpu_telemetry(
+                reading.samples, reading.expected_uuids
             )
+            if config.detection.keepalive_processes and not reading.process_visibility:
+                step("GPU telemetry: required keep-alive process visibility unknown", False)
+                return False, []
+            if not complete:
+                step("GPU telemetry: invalid utilization, memory, or observed inventory", False)
+                return False, []
             valid, detail = inventory_check(uuids, count, config.action.full_machine_gpu_uuids)
             step("GPU telemetry/full assigned inventory: " + detail, complete and valid)
             return complete and valid, [gpu.name for gpu in reading.samples]

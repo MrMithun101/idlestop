@@ -8,7 +8,7 @@ from collections import deque
 from dataclasses import dataclass
 
 from idlestop.config import DetectionConfig
-from idlestop.gpu.base import SampleBatch
+from idlestop.gpu.base import SampleBatch, valid_gpu_telemetry
 
 
 @dataclass(frozen=True)
@@ -71,23 +71,15 @@ class Detector:
         contiguous = delta is None or 0 < delta <= self.config.sample_interval * 1.5
         self.previous = now
         net = self._network_rate(batch, now, contiguous)
-        avg = sum(g.util_gpu for g in batch.gpus) / len(batch.gpus) if batch.gpus else 0.0
+        valid_gpus = valid_gpu_telemetry(batch.gpus, batch.expected_uuids)
+        avg = sum(g.util_gpu for g in batch.gpus) / len(batch.gpus) if valid_gpus else 0.0
         known = bool(batch.gpus) and not batch.errors and batch.host_valid
-        uuids = [g.uuid for g in batch.gpus]
-        known = known and bool(batch.expected_uuids)
-        known = known and len(set(uuids)) == len(uuids)
-        known = known and set(uuids) == batch.expected_uuids and batch.inventory_complete
-        known = known and all(
-            0 <= g.util_gpu <= 100
-            and 0 <= g.util_mem <= 100
-            and g.mem_total_mb > 0
-            and 0 <= g.mem_used_mb <= g.mem_total_mb
-            for g in batch.gpus
-        )
+        known = known and batch.inventory_complete
+        known = known and valid_gpus
         known = known and (not self.patterns or batch.process_visibility)
         known = known and net is not None and contiguous
         reason = "GPU utilization is above the idle thresholds"
-        idle = all(
+        idle = valid_gpus and all(
             g.util_gpu <= self.config.gpu_util_threshold
             and g.util_mem <= self.config.mem_util_threshold
             for g in batch.gpus

@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 
 from idlestop.clock import FakeClock
@@ -55,6 +57,39 @@ def test_noop_inventory_mismatch_aborts_before_hook_or_dry_call(
         False,
         lambda *args: None,
     )
+    assert not provider.stops
+
+
+@pytest.mark.parametrize("invalid", ["zero_memory", "overused_memory", "process_visibility"])
+def test_noop_unknown_telemetry_or_required_visibility_aborts_before_hook(
+    tmp_path, fake_provider, monkeypatch, invalid
+):
+    clock = FakeClock()
+    source = MockBackend(load_scenario("active_training"), clock)
+
+    class Backend:
+        def sample(self, ts):
+            reading = source.sample(ts)
+            if invalid == "process_visibility":
+                return replace(reading, process_visibility=False)
+            gpu = reading.samples[0]
+            gpu = (
+                replace(gpu, mem_total_mb=0)
+                if invalid == "zero_memory"
+                else replace(gpu, mem_used_mb=gpu.mem_total_mb + 1)
+            )
+            return replace(reading, samples=[gpu])
+
+    monkeypatch.setattr(
+        "idlestop.testflow.Command",
+        lambda *args: (_ for _ in ()).throw(AssertionError("hook must not run")),
+    )
+    provider = fake_provider()
+    config = Config(
+        detection={"keepalive_processes": ["required-process"]},
+        action={"pre_stop_hook": "synthetic-hook"},
+    )
+    assert not noop_check(tmp_path, config, Backend(), provider, clock, False, lambda *args: None)
     assert not provider.stops
 
 

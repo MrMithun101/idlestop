@@ -35,7 +35,7 @@ from idlestop.detector import Detector
 from idlestop.diagnose import Diagnoser, DiagnosisWindow
 from idlestop.diagnosis_reporting import summarize_diagnoses
 from idlestop.enforcement import close_provider
-from idlestop.gpu.base import BackendUnavailable
+from idlestop.gpu.base import BackendUnavailable, valid_gpu_telemetry
 from idlestop.gpu.mock import MockBackend, load_scenario
 from idlestop.gpu.select import real_backend
 from idlestop.notify.base import configured
@@ -797,7 +797,7 @@ def doctor(
         reading = backend.sample(time.time())
         names = [g.name for g in reading.samples] if not reading.errors else []
         uuids = [g.uuid for g in reading.samples] if not reading.errors else []
-        if reading.errors or not reading.samples:
+        if reading.errors or not valid_gpu_telemetry(reading.samples, reading.expected_uuids):
             failed = True
             console.print("[red]✗[/red] GPU telemetry incomplete; unknown = active")
         else:
@@ -808,6 +808,9 @@ def doctor(
             console.print(
                 "Process names/users may be unavailable: container/host PID namespace mismatch."
             )
+            if config.detection.keepalive_processes:
+                failed = True
+                console.print("[red]✗[/red] Required keep-alive process visibility is unknown")
     except (BackendUnavailable, ValueError):
         console.print(
             "[red]✗[/red] NVML/nvidia-smi unavailable. On a Mac use --mock active_training."

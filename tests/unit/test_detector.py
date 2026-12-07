@@ -91,6 +91,27 @@ def test_invalid_measurement_duplicate_gpu_and_multi_gpu(batch):
     assert not warm(detector(), make).qualified
 
 
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"util_gpu": None},
+        {"util_gpu": float("nan")},
+        {"util_mem": True},
+        {"mem_total_mb": float("inf")},
+        {"mem_total_mb": 0},
+        {"mem_used_mb": -1},
+    ],
+)
+def test_malformed_gpu_evidence_cancels_qualification_without_nonfinite_summary(batch, changes):
+    d = detector()
+    assert warm(d, batch).qualified
+    reading = batch(1870)
+    reading = replace(reading, gpus=[replace(reading.gpus[0], **changes)])
+    result = d.update(reading, 1870)
+    assert not result.known and not result.qualified and not result.current_idle
+    assert result.avg_util == 0 and d.history_start is None
+
+
 def test_network_threshold_rx_plus_tx_and_time_weighting(batch):
     assert not warm(detector(), batch, rx=3, tx=2).qualified
     assert warm(detector(), batch, rx=4.99).qualified
