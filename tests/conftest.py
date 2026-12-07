@@ -72,3 +72,27 @@ def batch():
         )
 
     return make
+
+
+@pytest.fixture
+def legacy_database(tmp_path):
+    """Frozen 0.1.0 schema history; never import current migration constants."""
+    import json
+    import sqlite3
+    from pathlib import Path
+
+    history = json.loads((Path(__file__).parent / "fixtures/storage/history.json").read_text())
+
+    def create(version):
+        home = tmp_path / f"schema-{version}"
+        home.mkdir()
+        with sqlite3.connect(home / "idlestop.db") as connection:
+            connection.execute("PRAGMA journal_mode=WAL")
+            if version:
+                connection.execute("CREATE TABLE schema_version(version INTEGER PRIMARY KEY)")
+            for index, migration in enumerate(history["migrations"][:version], 1):
+                connection.executescript(migration)
+                connection.execute("INSERT INTO schema_version VALUES(?)", (index,))
+        return home
+
+    return create
