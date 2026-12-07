@@ -108,3 +108,7 @@ Mac process-lifecycle/NOOP tests need process-identity access used by the existi
 - Existing memory/CPU policy, AWS/GCP transient helper disclosure, exporter API and database schema are unchanged. Vast has no new runtime dependency; the measured RSS result is a bounded smoke, not a worst-case resource guarantee.
 
 Eight small phase commits (including the approval record and this report) follow the approved Phase 7 baseline. All Phase 8 product choices are resolved. **Work stops here with this Phase Report before Phase 9.**
+
+## Approval record
+
+Mithun approved Phase 8 and requested Phase 9 in chat on 2026-12-07, with small, frequent commits and a Phase Report before any Phase 10 work. The report commit's CI also passed all eight jobs: [run 47758833300](https://github.com/MrMithun101/idlestop/actions/runs/47758833300). Phase 9 scope needs a separate choice because the original specification ends at Phase 6.
