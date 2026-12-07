@@ -1,0 +1,209 @@
+{
+  "phase": 7,
+  "date": "2026-12-07",
+  "status": "complete_unpublished",
+  "version": "0.1.1.dev7",
+  "implementation_commit": "985a2db01b405fb13fc8d8b2520bf3d81ccfb3fa",
+  "documentation_parent_commit": "072f1798c133fdbc70461fe8fd01df26846acf08",
+  "ci": {
+    "run_id": 47752937877,
+    "url": "https://github.com/MrMithun101/idlestop/actions/runs/47752937877",
+    "conclusion": "success",
+    "jobs_passed": 8,
+    "jobs": [
+      {
+        "name": "operator-examples",
+        "databaseId": 146409736738,
+        "conclusion": "success"
+      },
+      {
+        "name": "tests (3.9)",
+        "databaseId": 146409736945,
+        "conclusion": "success"
+      },
+      {
+        "name": "quality",
+        "databaseId": 146409736988,
+        "conclusion": "success"
+      },
+      {
+        "name": "tests (3.11)",
+        "databaseId": 146409737014,
+        "conclusion": "success"
+      },
+      {
+        "name": "tests (3.10)",
+        "databaseId": 146409737068,
+        "conclusion": "success"
+      },
+      {
+        "name": "release-install",
+        "databaseId": 146409737073,
+        "conclusion": "success"
+      },
+      {
+        "name": "rootless-container",
+        "databaseId": 146409737137,
+        "conclusion": "success"
+      },
+      {
+        "name": "tests (3.12)",
+        "databaseId": 146409737183,
+        "conclusion": "success"
+      }
+    ]
+  },
+  "python_checks": {
+    "python": "3.12.5",
+    "pytest": "478 passed in 45.27s",
+    "coverage_percent": 91.52,
+    "scenarios": "68 passed in 13.49s",
+    "ruff": "passed; 96 files formatted",
+    "strict_mypy": "passed; 42 source files",
+    "core_coverage_percent": {
+      "detector": 100,
+      "policy": 100,
+      "cost": 99
+    },
+    "actionlint": "passed"
+  },
+  "staggered_scenario": {
+    "name": "multi_gpu_staggered",
+    "seed": 71,
+    "duration_seconds": 14400,
+    "handoff_seconds": 1200,
+    "gpu_count": 2,
+    "stable_uuid_boundary_checks": true,
+    "dry_run_and_mock_enforce_warn_or_stop": false,
+    "machine_waste_dollars": "0.00",
+    "saved_dollars": "0.00",
+    "would_have_saved_dollars": "0.00",
+    "partial_diagnosis_separate": true
+  },
+  "systemd_linux": {
+    "systemd_version": "systemd 255 (255.4-1ubuntu8.19)",
+    "syntax": "user-scope verify passed with adapted paths",
+    "foreground_mock_runs": 2,
+    "startup_grace_reapplied_events": 2,
+    "initial_idle_minutes": [
+      0.0,
+      0.0
+    ],
+    "sigterm_cleanup": true,
+    "enforcing_config_refused": true,
+    "terminate_mode_refused": true,
+    "invalid_config_values_not_logged": true,
+    "user_bus_available": true,
+    "service_installed_or_enabled": false,
+    "provider_called": false
+  },
+  "rotation_linux": {
+    "rotator": "logrotate 3.22.0",
+    "append_rotate_append": "passed",
+    "active_mode": "0600",
+    "follower_stays_on_old_descriptor": true,
+    "new_reader_sees_new_file": true,
+    "in_flight_old_writer_preserved": true,
+    "database_inode_config_pid_unchanged": true,
+    "external_network_or_provider": false
+  },
+  "rotation_macos": {
+    "rotator": "manual rename/exclusive create",
+    "append_rotate_append": "passed",
+    "active_mode": "0600",
+    "follower_stays_on_old_descriptor": true,
+    "new_reader_sees_new_file": true,
+    "in_flight_old_writer_preserved": true,
+    "database_inode_config_pid_unchanged": true,
+    "external_network_or_provider": false
+  },
+  "prometheus_rules": {
+    "official_release": "3.16.0",
+    "rule_count": 5,
+    "synthetic_case_count": 7,
+    "native_darwin_arm64_checks": "passed",
+    "native_release_archive_sha256": "f7c71b553316f822bdd860a3ea527ebefb2f8e944e5b7dfd419ae2653cf3ba01",
+    "native_download_removed_after_checks_to_recover_disk_space": true,
+    "linux_rootless_checks": "passed; external runtime network disabled"
+  },
+  "real_prometheus_scrape": {
+    "kind": "real isolated Prometheus scrape of synthetic persisted data",
+    "idlestop_version": "0.1.1.dev7",
+    "prometheus_version": "prometheus, version 3.16.0 (branch: HEAD, revision: e2e28adeee2c5883d000fc82aca6008cfbf7e96d)",
+    "promtool_checks": "config and metrics passed",
+    "up": 1.0,
+    "gpu_utilization_percent": 75.0,
+    "idle_seconds_total": 10.0,
+    "estimated_waste_dollars_total": 0.005555555555555556,
+    "stops_total": 0,
+    "database_counters_unchanged": true,
+    "network": "loopback only; container network disabled",
+    "physical_gpu_or_provider_claim": false
+  },
+  "installed_wheel": {
+    "version": "0.1.1.dev7",
+    "uid": 10001,
+    "installed_package": "/usr/local/lib/python3.12/site-packages/idlestop",
+    "wheel_sha256": "4700d950102339241bdecc33f68380786cfffa1208eeb0b208306d22269e2bf9",
+    "installed_files_match_reviewed_wheel": true,
+    "source_commit": "985a2db01b405fb13fc8d8b2520bf3d81ccfb3fa",
+    "checks": {
+      "offline": "literal README commands; $15.00 / $14.67 estimates",
+      "staggered_gpu_demo": "bundled fixture; exact zero machine waste and savings",
+      "runpod": "literal README block; SYNTHETIC GPU/provider prerequisites",
+      "aws": "literal README block; SYNTHETIC GPU/provider prerequisites",
+      "linux": "literal README block; SYNTHETIC GPU/provider prerequisites",
+      "startup_wrapper": "argv preserved; enforcing config refused; monitor cleaned up"
+    },
+    "live_gpu_or_provider_verified": false
+  },
+  "local_build": {
+    "version": "0.1.1.dev7",
+    "wheel": "idlestop-0.1.1.dev7-py3-none-any.whl",
+    "wheel_sha256": "4700d950102339241bdecc33f68380786cfffa1208eeb0b208306d22269e2bf9",
+    "sdist_sha256": "38aab90a87cd93e7c9065bb305102a38d593ce73997dcf4cb65ebfa45283c3a1",
+    "source_commit": "072f1798c133fdbc70461fe8fd01df26846acf08",
+    "twine_strict": "wheel and sdist passed",
+    "wheel_bundles_new_scenario": true,
+    "sdist_contains_all_operator_examples_and_verifiers": true
+  },
+  "issues": [
+    {
+      "closedAt": "2026-12-07T05:01:57Z",
+      "number": 4,
+      "state": "CLOSED",
+      "title": "Add validated PromQL examples for cost and monitoring health",
+      "url": "https://github.com/MrMithun101/idlestop/issues/4"
+    },
+    {
+      "closedAt": "2026-12-07T05:01:55Z",
+      "number": 3,
+      "state": "CLOSED",
+      "title": "Document safe rotation of the append-only JSONL event log",
+      "url": "https://github.com/MrMithun101/idlestop/issues/3"
+    },
+    {
+      "closedAt": "2026-12-07T05:01:53Z",
+      "number": 2,
+      "state": "CLOSED",
+      "title": "Add a staggered two-GPU workload scenario and safety assertions",
+      "url": "https://github.com/MrMithun101/idlestop/issues/2"
+    },
+    {
+      "closedAt": "2026-12-07T05:01:51Z",
+      "number": 1,
+      "state": "CLOSED",
+      "title": "Add an optional user-level systemd example for VM monitoring",
+      "url": "https://github.com/MrMithun101/idlestop/issues/1"
+    }
+  ],
+  "publication": {
+    "latest_testpypi_version": "0.1.0",
+    "published_0_1_0_hashes_unchanged": true,
+    "phase7_uploaded": false,
+    "github_visibility": "PRIVATE"
+  },
+  "physical_gpu_or_cloud_acceptance_claim": false,
+  "phase8_started": false,
+  "local_markdown_targets_and_anchors_verified": 241
+}
