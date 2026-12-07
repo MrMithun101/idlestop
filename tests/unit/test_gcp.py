@@ -73,6 +73,22 @@ def test_permission_failure_and_spot_warning(provider, respx_mock):
     assert any("Spot" in text for text in provider.check_credentials().warnings)
 
 
+@pytest.mark.parametrize("disks", [None, [None], ["SCRATCH"], [{"type": "UNKNOWN"}]])
+def test_unknown_disk_evidence_cannot_bypass_local_ssd_guard(provider, respx_mock, disks):
+    vm = {**VM, "disks": disks}
+    if disks is None:
+        vm.pop("disks")
+    checks(provider, respx_mock, vm)
+    assert not provider.check_credentials().success
+    assert not provider.stop().success
+    assert all("/stop" not in str(call.request.url) for call in respx_mock.calls)
+
+
+def test_documented_default_persistent_disk_type_remains_supported(provider, respx_mock):
+    checks(provider, respx_mock, {**VM, "disks": [{"source": "synthetic-persistent-disk"}]})
+    assert provider.check_credentials().success
+
+
 def test_missing_accelerator_count_needs_explicit_inventory_gate(provider, respx_mock):
     checks(
         provider,

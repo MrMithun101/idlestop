@@ -125,12 +125,18 @@ class GcpProvider:
             )
             if data.get("status") != "RUNNING" and not self.reconciled:
                 raise ProviderError("local_instance_not_running")
-            disks = data.get("disks", [])
-            if not isinstance(disks, list):
-                raise ProviderError("invalid_disk_inventory")
-            if self.mode == "stop" and any(
-                disk.get("type") == "SCRATCH" for disk in disks if isinstance(disk, dict)
+            disks = data.get("disks")
+            # Unknown disk evidence cannot establish that stop is safe for Local SSD.
+            # Type defaults to PERSISTENT when omitted, per the official GET schema:
+            # https://docs.cloud.google.com/compute/docs/reference/rest/v1/instances/get
+            # Rechecked 2026-12-07. Explicit unknown types/malformed entries fail closed.
+            if not isinstance(disks, list) or any(
+                not isinstance(disk, dict)
+                or disk.get("type", "PERSISTENT") not in ("SCRATCH", "PERSISTENT")
+                for disk in disks
             ):
+                raise ProviderError("invalid_disk_inventory")
+            if self.mode == "stop" and any(disk.get("type") == "SCRATCH" for disk in disks):
                 raise ProviderError("local_ssd_stop_requires_separate_data_policy")
             accelerators = data.get("guestAccelerators")
             if accelerators is not None and (
