@@ -7,6 +7,7 @@ COPY src ./src
 COPY tests ./tests
 COPY scripts ./scripts
 COPY docs/logrotate.conf.example ./docs/logrotate.conf.example
+COPY docs/upgrading.md ./docs/upgrading.md
 RUN pip install --no-cache-dir -e '.[dev]' \
     && groupadd --gid 10001 idlestop \
     && useradd --uid 10001 --gid 10001 --create-home idlestop \
