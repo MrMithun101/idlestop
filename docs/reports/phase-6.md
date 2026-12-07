@@ -123,3 +123,7 @@ The owner approved the exact publisher registration and explicitly authorized Te
 - Vast remains separate Phase 3b. Starter tickets describe future contributions, not completed features. There is no new provider adapter, systemd installer, log rotation implementation or dashboard in this release.
 
 **Phase 6 meets its TestPyPI definition of done. Work stops here with this report before Phase 7.**
+
+## Approval record
+
+Mithun approved Phase 6 and requested Phase 7 in chat on 2026-12-06, with small, frequent commits and a Phase Report before any Phase 8 work.
