@@ -84,9 +84,16 @@ def main() -> None:
         grace_starts = [event for event in events if "startup grace reapplied" in event["reason"]]
         assert len(grace_starts) == 2
         assert all(s["idle_minutes"] == 0 for s in states)
-        config.write_text(config.read_text().replace("enforce: false", "enforce: true"))
-        refused = subprocess.run(guard, capture_output=True, text=True)
-        assert refused.returncode != 0 and "dry-run" in refused.stderr
+        baseline = config.read_text()
+        for rejected in [
+            baseline.replace("enforce: false", "enforce: true"),
+            baseline + "action:\n  mode: terminate\n",
+        ]:
+            config.write_text(rejected)
+            refused = subprocess.run(guard, capture_output=True, text=True)
+            assert refused.returncode != 0 and "dry-run" in refused.stderr
+            assert config.read_text() == rejected
+            assert not (home / "idlestop.pid").exists()
         user_bus = subprocess.run(
             ["systemctl", "--user", "show-environment"], capture_output=True, timeout=5
         )
@@ -100,6 +107,7 @@ def main() -> None:
                     "initial_idle_minutes": [s["idle_minutes"] for s in states],
                     "sigterm_cleanup": True,
                     "enforcing_config_refused": True,
+                    "terminate_mode_refused": True,
                     "user_bus_available": user_bus.returncode == 0,
                     "service_installed_or_enabled": False,
                     "provider_called": False,

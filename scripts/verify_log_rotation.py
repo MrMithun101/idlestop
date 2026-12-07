@@ -125,7 +125,7 @@ def main() -> None:
                         "follower_stays_on_old_descriptor": True,
                         "new_reader_sees_new_file": True,
                         "in_flight_old_writer_preserved": True,
-                        "database_config_pid_unchanged": True,
+                        "database_inode_config_pid_unchanged": True,
                         "external_network_or_provider": False,
                     },
                     indent=2,

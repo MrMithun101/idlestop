@@ -8,6 +8,8 @@ The demo uses synthetic telemetry and an explicit hypothetical price. It shows *
 
 **0.1.0 is a TestPyPI release; production PyPI publication is pending.** Linux with NVIDIA GPUs is the production target. macOS runs offline demos without a GPU. Python 3.9–3.12 are tested. Live GPU, RunPod shutdown and phone delivery still need the [manual checks](docs/manual-runpod-check.md); automated tests use mocked cloud operations. The GitHub repository is private, so linked guides and the GIF currently require repository access.
 
+This checkout is the unpublished **0.1.1.dev7** development version. The TestPyPI instructions below install the published **0.1.0** release. Phase 7 examples are available from a checkout installed using [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Install and try it
 
 Use a virtual environment you own; no sudo or systemd is needed:
@@ -88,6 +90,18 @@ Run `idlestop stop` to stop **monitoring**; it never stops the machine. `idlesto
 - Missing telemetry, incomplete inventory and collection gaps block action. A busy peer GPU protects the whole machine. Any current activity cancels a pending stop.
 
 An idle boot first qualifies after about 50 minutes with defaults. Ten-second samples can miss work between observations. Workload findings suggest possible memory holders, loading bottlenecks, short bursts and partly idle machines; they are hypotheses, not profiler results. [Detection, reports and operational details](docs/usage.md).
+
+## Optional operator examples (development checkout)
+
+- [User-level systemd service](docs/systemd.md): guarded dry-run foreground monitoring on Linux VMs.
+- [Event log rotation](docs/log-rotation.md): user-operated rename/create and follower restart behavior.
+- [PromQL rules](docs/promql.md): priced subtotal/full cost, monitoring health and counter epochs.
+
+The new offline staggered workload alternates busy GPUs, keeping machine-wide waste at zero:
+
+```sh
+idlestop demo multi_gpu_staggered --seconds 0 --price 2
+```
 
 ## Safety model
 

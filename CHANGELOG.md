@@ -2,7 +2,12 @@
 
 ## 0.1.1.dev7 — unreleased
 
-Phase 7 development: completing the four starter issues. No package upload is part of this phase. The published 0.1.0 release remains available on TestPyPI.
+- Optional guarded dry-run systemd user unit, VM guide and real analyzer/foreground lifecycle checks.
+- Seeded staggered two-GPU scenario with stable-inventory hand-offs, no machine warning/stop and exact zero waste assertions.
+- User-owned JSONL rename/create rotation guide, retained archives and real follower/in-flight-writer verification.
+- Five optional PromQL recording rules and seven official promtool cases covering price unknowns, stale/missing telemetry and counter epochs.
+
+No package upload is part of this phase. The published 0.1.0 release remains available on TestPyPI.
 
 ## 0.1.0 — 2026-12-06
 
