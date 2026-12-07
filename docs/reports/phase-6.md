@@ -1,6 +1,6 @@
 # Phase 6 report — release
 
-Date: 2026-12-06. **Implementation and local/CI checks are ready; Phase 6 TestPyPI acceptance remains pending because the registry rejected the account-side trusted-publisher match. No package was uploaded.** Phase 5 was approved and Phase 6 authorized in chat; scope and publisher setup are recorded in [D-058](../../DECISIONS.md#d-058-prepare-010-with-testpypi-acceptance-before-stopping). No Phase 7 work is authorized or included.
+Date: 2026-12-06. **Implementation and local/CI checks are ready; Phase 6 TestPyPI acceptance remains pending: attempt 2 still returned `invalid-publisher` after the owner reported correcting the saved settings. No package was uploaded, and the fresh-container TestPyPI job was skipped.** Phase 5 was approved and Phase 6 authorized in chat; scope and publisher setup are recorded in [D-058](../../DECISIONS.md#d-058-prepare-010-with-testpypi-acceptance-before-stopping). No Phase 7 work is authorized or included.
 
 ## What was built
 
@@ -75,8 +75,16 @@ Required test coverage of 75.0% reached. Total coverage: 91.59%
 - An independent fresh local environment installed the wheel normally and reproduced the exact demo totals. No source/import-path override was needed.
 - Actual GIF recording [run 47707616044](https://github.com/MrMithun101/idlestop/actions/runs/47707616044) passed. Final frame visually inspected at 1100×560; GIF SHA-256 `fb6d12a5a45278f59507d3ec70887927ba1b07defa8406ab50539586ba8c7e59`.
 - All seven [release-commit CI jobs passed](https://github.com/MrMithun101/idlestop/actions/runs/47708000138) on `12de1f5949384fbfed3fa72c78327cea43180269`: quality, tests on Python 3.9–3.12, rootless integration/memory/actual Prometheus acceptance, and ordinary installed-wheel/literal quickstarts. Installed-file hashes matched the reviewed wheel at UID 10001 with external networking disabled.
-- [TestPyPI release run 47708322171](https://github.com/MrMithun101/idlestop/actions/runs/47708322171): **build passed; publish failed; fresh TestPyPI install skipped**. All repeated pre-upload tests, strict metadata and rootless installed-wheel checks passed. TestPyPI returned `invalid-publisher`: a valid OIDC token had no matching registered publisher. Project JSON returned 404 afterward, confirming no partial project/upload. This is not a passing TestPyPI install.
+- [TestPyPI release run 47708322171](https://github.com/MrMithun101/idlestop/actions/runs/47708322171): **build passed; publish failed again on attempt 2; fresh TestPyPI install skipped**. All repeated pre-upload tests, strict metadata and rootless installed-wheel checks passed. TestPyPI returned `invalid-publisher`: a valid OIDC token had no matching registered publisher. Project JSON returned 404 afterward, confirming no partial project/upload. This is not a passing TestPyPI install.
 - Reviewed local and actual CI release artifacts have identical SHA-256 values: wheel `f6e6bc151954958f3cea9e2f68fe97d22d7614c3a98d8353f079d6803620a8d9`; source archive `ec7b69fbbc96bd70fdafcb300044f0ac486a729fdfe694c80c1b556860528abb`.
+
+### Retry after the reported correction
+
+The owner explicitly requested a retry after correcting and saving the TestPyPI publisher. `gh run rerun 47708322171 --failed` created **attempt 2** on the original reviewed source `12de1f5949384fbfed3fa72c78327cea43180269`; the successful build and its exact wheel/source artifacts were reused. No rebuild, source change or production publish was dispatched.
+
+At **2026-12-06 23:14:36 America/Toronto** (2026-12-07 04:14:36 UTC), publish job **146393605362** again failed with `invalid-publisher`: the registry accepted the token as valid but found no matching publisher. The reported claims still matched the expected owner, repository, workflow filename, environment and main ref. Dependent fresh-container job **146393720131** was skipped, so installation from TestPyPI is **not verified**. The project's JSON endpoint still returned 404 after the retry.
+
+Read-only browser inspection reached the TestPyPI login page rather than saved account settings. The saved publisher row therefore could not be compared with the workflow claims without the owner's sign-in. No password or token was requested in chat, no credential fallback was added, and no publisher permissions or repository settings were changed. The next step is to sign into the retained TestPyPI tab, inspect the saved registration, and resolve the actual mismatch before another retry. All earlier local/CI results below remain valid; they are not presented as a successful TestPyPI install.
 
 ### Remaining account-side step
 

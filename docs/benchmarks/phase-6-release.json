@@ -67,7 +67,14 @@
     },
     "project_json_http_status_after_attempt": 404,
     "package_uploaded": false,
-    "retry_after_account_correction": "gh run rerun 47708322171 --failed"
+    "retry_after_account_correction": "gh run rerun 47708322171 --failed",
+    "attempt": 2,
+    "publish_job_id": 146393605362,
+    "testpypi_install_job_id": 146393720131,
+    "retry_requested_after_owner_reported_correction": true,
+    "retry_completed_at_utc": "2026-12-07T04:14:36Z",
+    "browser_registration_inspection": "TestPyPI redirected to login; saved publisher fields not accessible without account sign-in",
+    "testpypi_install_verified": false
   },
   "demo": {
     "run_id": 47707616044,
