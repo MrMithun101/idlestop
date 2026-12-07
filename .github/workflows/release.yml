@@ -51,6 +51,7 @@ jobs:
           else:
               assert os.environ['GITHUB_REF'] == f'refs/tags/v{version}', 'PyPI requires matching tag'
           PY
+      - run: python scripts/build_beta_docs.py --check
       - run: ruff check src tests scripts
       - run: ruff format --check src tests scripts
       - run: mypy --strict src/
@@ -62,6 +63,8 @@ jobs:
           coverage report --include='src/idlestop/cost.py' --fail-under=85
       - run: python -m build
       - run: python -m twine check --strict dist/*
+      - name: Prepare reviewed offline beta bundle
+        run: python scripts/prepare_beta_bundle.py dist /tmp/idlestop-beta.zip > /tmp/idlestop-beta-bundle.json
       - run: python scripts/prepare_release_check.py dist /tmp/idlestop-release-context
       - run: docker build -f tests/integration/Release.Dockerfile -t idlestop-release-check /tmp/idlestop-release-context
       - name: Verify installed wheel and quickstarts before upload
@@ -72,6 +75,13 @@ jobs:
         run: |
           set -euo pipefail
           docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges idlestop-release-check python /acceptance/verify_release_benchmark.py | tee release-benchmark.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: offline-beta-bundle
+          path: |
+            /tmp/idlestop-beta.zip
+            /tmp/idlestop-beta-bundle.json
+          if-no-files-found: error
       - uses: actions/upload-artifact@v7
         with:
           name: release-distributions

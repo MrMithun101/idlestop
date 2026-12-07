@@ -1,0 +1,151 @@
+{
+  "version": "0.1.2b1",
+  "renderer": "markdown-it-py==3.0.0",
+  "documents": [
+    {
+      "path": "docs/beta-guide.md",
+      "sha256": "1a2331b296a7afb020a037ff9492e6891b233644db37934f63dcdacf58ab8c6d",
+      "section": "doc-docs-beta-guide-md"
+    },
+    {
+      "path": "docs/manual-runpod-check.md",
+      "sha256": "f03ea7ba3b635d7b7ae6ba2c46fe639474efd004ab76cd6bb281511a9aa952b6",
+      "section": "doc-docs-manual-runpod-check-md"
+    },
+    {
+      "path": "docs/beta-feedback.md",
+      "sha256": "7a37036b73a8e0c2fd47c645b7a04942d674a4a5e575695b6ac103f1227d840a",
+      "section": "doc-docs-beta-feedback-md"
+    },
+    {
+      "path": "docs/beta-results.md",
+      "sha256": "b5dd8e486ac3e04f9455f13256d410dd1a3d32e2a9a970ab078e533d88c76d15",
+      "section": "doc-docs-beta-results-md"
+    },
+    {
+      "path": "README.md",
+      "sha256": "348682d85b373143dc22733a3a4ca180a45a661bf1450f3fb7a1820f36fc4c09",
+      "section": "doc-readme-md"
+    },
+    {
+      "path": "docs/configuration.md",
+      "sha256": "2d2ec38934226afa9d00b6c87f6905b51428564e6eea01796de9d5d1db8d3263",
+      "section": "doc-docs-configuration-md"
+    },
+    {
+      "path": "docs/usage.md",
+      "sha256": "3829bfdbb1d276b5ef4d2f63bb5af48513bc0cbc39ce157820b1eab295660e20",
+      "section": "doc-docs-usage-md"
+    },
+    {
+      "path": "docs/safety.md",
+      "sha256": "81cfe67e4503a4c286989c0e511b41a163ce771fde2e4d27a05cc3deecb08163",
+      "section": "doc-docs-safety-md"
+    },
+    {
+      "path": "docs/providers.md",
+      "sha256": "b039c7d045518d41ee1b2b2fe1253756ac8d9fb61792a2d8fb8a40065c2c3bb1",
+      "section": "doc-docs-providers-md"
+    },
+    {
+      "path": "docs/notifications.md",
+      "sha256": "79e679eb8f7ec72f04e5e3513300d74c82ba26a8fa9a331f329b18276e384031",
+      "section": "doc-docs-notifications-md"
+    },
+    {
+      "path": "docs/upgrading.md",
+      "sha256": "86aff5f25fa507e4a048c4248e55f514c03f7cafbc54e61e0b050731f2fe5dcb",
+      "section": "doc-docs-upgrading-md"
+    },
+    {
+      "path": "docs/costs.md",
+      "sha256": "63292e55ef3b631a33e6fc19287340bfebe1f426acde55ed4a7f71e682e28e50",
+      "section": "doc-docs-costs-md"
+    },
+    {
+      "path": "docs/diagnosis.md",
+      "sha256": "f057cdab1d0c149f4e4e64c709df16bfacc0e81c6e49f5d701de6cdaf2e0b17f",
+      "section": "doc-docs-diagnosis-md"
+    },
+    {
+      "path": "docs/attribution.md",
+      "sha256": "f30a671532a40b94ff0fd66f017b28f640ab16845665bedaf6f1e4f95ece5b91",
+      "section": "doc-docs-attribution-md"
+    },
+    {
+      "path": "docs/exporter.md",
+      "sha256": "13f43765fea18fcf31874e3e4e8eabd78d3628d90cac2605a809c0d0c4673cf8",
+      "section": "doc-docs-exporter-md"
+    },
+    {
+      "path": "docs/log-rotation.md",
+      "sha256": "d8ad03e04472d4a17c2f876cb9eb3f5ad544cf70f614e9405d7c19fe3b93fc7f",
+      "section": "doc-docs-log-rotation-md"
+    },
+    {
+      "path": "docs/runpod-startup.md",
+      "sha256": "23787d713049eeb5d2d8735a1fb5bf0eee81cf3aee4b6f7379eae20a6b89bd3c",
+      "section": "doc-docs-runpod-startup-md"
+    },
+    {
+      "path": "docs/systemd.md",
+      "sha256": "1eb2e931501d9880daa8fd63454ff2d098d74f1dfc90876206b65bf7fdd4785c",
+      "section": "doc-docs-systemd-md"
+    },
+    {
+      "path": "docs/promql.md",
+      "sha256": "6c9503910af5100b8605cf7f6d618637f4bd0d2f5fd6ad12d84bb129b61e6f97",
+      "section": "doc-docs-promql-md"
+    },
+    {
+      "path": "docs/manual-vast-check.md",
+      "sha256": "f4b11d671b8ba44c309b657c13db09ce35f3cbd11cc56400ca615075c997ee44",
+      "section": "doc-docs-manual-vast-check-md"
+    },
+    {
+      "path": "docs/manual-gpu-check.md",
+      "sha256": "12b76ca122a101eaaec3a9cc90da781e9ab54f35d7972f9b7bc966663755455f",
+      "section": "doc-docs-manual-gpu-check-md"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "sha256": "88077c57e3c2aa4a6e725c618885283db8b13d58536ad4a17b42571e5e3deed8",
+      "section": "doc-contributing-md"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "sha256": "d07404033532f67db07815e25199355b9f780290d423312ff4f46389420ffae2",
+      "section": "doc-changelog-md"
+    },
+    {
+      "path": "LICENSE",
+      "sha256": "726d396d64eef29d4bed3951e4463f18b422eda281cea43534790c1f8fd8c255",
+      "section": "doc-license"
+    },
+    {
+      "path": "scripts/runpod-start.sh",
+      "sha256": "1fdf0c2412d297b866f2450e477b514cd9f12880d7ecefcb7ace27caddcc542a",
+      "section": "doc-scripts-runpod-start-sh"
+    },
+    {
+      "path": "docs/systemd/idlestop.service",
+      "sha256": "f9d4557b44915293c451367de58a36a333939a99d88b3a7601813f77b47f6186",
+      "section": "doc-docs-systemd-idlestop-service"
+    },
+    {
+      "path": "docs/logrotate.conf.example",
+      "sha256": "f7925ab2578cad07d35c07fcb5ec82e62f668d1d5fb74fe1af5ebc8a0799fa12",
+      "section": "doc-docs-logrotate-conf-example"
+    },
+    {
+      "path": "docs/prometheus-rules.yml",
+      "sha256": "8339f7a85d7c9e00d6af1fbcec52fb760df167c1717e1e162eb31e232cf9fa75",
+      "section": "doc-docs-prometheus-rules-yml"
+    },
+    {
+      "path": "docs/prometheus.yml",
+      "sha256": "665105b662b041eef40b37e0e0cab976dd37815dcfeb089d50dc1cb7e5b0c583",
+      "section": "doc-docs-prometheus-yml"
+    }
+  ]
+}

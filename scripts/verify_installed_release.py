@@ -77,6 +77,24 @@ def main() -> None:
     base = {**os.environ, "NO_COLOR": "1", "PIP_NO_INDEX": "1"}
     base.pop("PYTHONPATH", None)
     results: dict[str, object] = {}
+    # Documentation is available from the reviewed wheel without private GitHub.
+    documentation = package / "data/beta"
+    docs_manifest = json.loads((documentation / "sources.json").read_text())
+    assert docs_manifest["version"] == __version__
+    page = (documentation / "index.html").read_text()
+    assert "<script" not in page.lower() and "<img" not in page.lower()
+    assert "Supervised dry-run beta" in page and "Disposable RunPod acceptance" in page
+    assert {"docs/beta-guide.md", "docs/manual-runpod-check.md", "docs/upgrading.md"} <= {
+        row["path"] for row in docs_manifest["documents"]
+    }
+    results["bundled_documentation"] = {
+        "version": __version__,
+        "guide_count": len(docs_manifest["documents"]),
+        "sha256": hashlib.sha256((documentation / "index.html").read_bytes()).hexdigest(),
+        "self_contained": True,
+        "private_github_not_required": True,
+    }
+
     vast = subprocess.run(
         [sys.executable, str(root / "check_vast_memory.py")],
         check=True,
