@@ -46,6 +46,7 @@ def test_all_scenario_diagnoses(name):
         "forgotten_jupyter": {"memory_holding"},
         "spiky_dataloader_bound": {"data_loading"},
         "multi_gpu_partial": {"partial_gpu"},
+        "multi_gpu_staggered": {"partial_gpu"},
     }
     assert findings == expected.get(name, set())
 
