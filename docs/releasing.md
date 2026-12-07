@@ -1,6 +1,6 @@
 # Releasing idlestop
 
-Version 0.1.0 is prepared for TestPyPI. The repository stays private. Uploading a distribution makes its contents publicly downloadable; it does not grant access to this repository. Production PyPI is a separate explicit dispatch and is not implied by TestPyPI acceptance. Repository documentation/images linked from an index may require GitHub access while this repository is private.
+Version 0.1.0 is published on TestPyPI. The current 0.1.1.dev7 checkout is unpublished; no Phase 7 upload is authorized. The repository stays private. Uploading a distribution makes its contents publicly downloadable; it does not grant access to this repository. Production PyPI is a separate explicit dispatch and is not implied by TestPyPI acceptance. Repository documentation/images linked from an index may require GitHub access while this repository is private.
 
 ## One-time TestPyPI account setup
 
@@ -51,7 +51,7 @@ Use the actual returned run ID in the last command. Successful upload is not fre
 
 TestPyPI does not contain a reliable copy of every dependency. Install declared runtime dependencies **separately from production PyPI**, then install the idlestop wheel from TestPyPI with `--no-deps --only-binary=:all:`. Do not combine indexes with `--extra-index-url`. The release acceptance script checks the downloaded artifact against the locally reviewed wheel before executing it, then exercises installed commands in an unprivileged container.
 
-With a clean `dist/`, build a minimal context containing only the reviewed wheel, its dependency list, the README and explicit acceptance fixtures:
+For the published 0.1.0 acceptance, use the original reviewed release checkout `12de1f5949384fbfed3fa72c78327cea43180269` and its clean 0.1.0 `dist/`. The current unpublished development checkout uses `PACKAGE_SOURCE=local`; its wheel must not be compared with the published 0.1.0 artifact. Build a minimal context containing only the reviewed wheel, its dependency list, the README and explicit acceptance fixtures:
 
 ```sh
 python scripts/prepare_release_check.py dist /tmp/idlestop-release-context

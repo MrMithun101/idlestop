@@ -1,6 +1,6 @@
 # Contributing to idlestop
 
-Start with an issue labeled [good first issue](https://github.com/MrMithun101/idlestop/labels/good%20first%20issue). This repository is currently private; contributors need repository access. Describe the behavior you want and the smallest useful change before expanding scope. Linux is the production target; macOS can develop and run every offline demo without a GPU. Python 3.9–3.12 are tested.
+Start with an open issue or propose a bounded change; the original [four starter issues](docs/starter-issues.md) are now completed examples. The [good first issue label](https://github.com/MrMithun101/idlestop/labels/good%20first%20issue) includes their closed history. This repository is currently private; contributors need repository access. Describe the behavior you want and the smallest useful change before expanding scope. Linux is the production target; macOS can develop and run every offline demo without a GPU. Python 3.9–3.12 are tested.
 
 ## Set up
 

@@ -1,12 +1,12 @@
-# Starter contributions
+# Completed starter contributions
 
-These are real, open GitHub tickets created for the 0.1.0 release. The repository is private, so contributors need access. Each ticket carries the `good first issue` label and explicit acceptance checks; none needs cloud credentials.
+All four original `good first issue` tickets were implemented, verified and closed in Phase 7. The repository is private, so contributors need access. These closed tickets are useful examples of bounded scope and observable acceptance checks.
 
-| Ticket | Bounded contribution | Verification |
+| Completed ticket | Implementation | Verification |
 | --- | --- | --- |
-| [#1 Optional user-level systemd example](https://github.com/MrMithun101/idlestop/issues/1) | Foreground monitor unit and VM-only guide; no default/service installer change | Unit syntax where available, mock start/stop, dry-run safety |
-| [#2 Staggered two-GPU scenario](https://github.com/MrMithun101/idlestop/issues/2) | Deterministic workload hand-offs with at least one busy GPU | FakeClock dry-run/enforce assertions; zero machine waste |
-| [#3 JSONL log rotation guidance](https://github.com/MrMithun101/idlestop/issues/3) | User-operated rotation and follower behavior | Synthetic append/rotate/append, permissions and follow limits |
-| [#4 Validated PromQL examples](https://github.com/MrMithun101/idlestop/issues/4) | Cost/health rules respecting unknowns, resets and priced subtotals | Official promtool with synthetic fresh/stale/unpriced/reset data |
+| [#1 User-level systemd example](https://github.com/MrMithun101/idlestop/issues/1) | [Guarded unit and VM guide](systemd.md) | Real systemd 255 syntax check; two mock foreground starts/SIGTERM cleanup; grace events; enforcing/terminate refusal and fixed-error privacy |
+| [#2 Staggered two-GPU workload](https://github.com/MrMithun101/idlestop/issues/2) | [Seeded four-hour scenario](../src/idlestop/data/scenarios/multi_gpu_staggered.yaml) | Stable-UUID hand-offs; dry-run/mocked enforcement never warn/stop; exact zero machine waste and separate partial-GPU findings |
+| [#3 JSONL rotation guidance](https://github.com/MrMithun101/idlestop/issues/3) | [Rename/create guide and example](log-rotation.md) | Real non-root logrotate; append/rotate/append; old writer/follower preserved; restarted reader sees new file |
+| [#4 PromQL cost and health examples](https://github.com/MrMithun101/idlestop/issues/4) | [Rules and query guide](promql.md) | Five recording rules and seven official promtool cases, rootless with no external runtime network |
 
-Read [CONTRIBUTING.md](../CONTRIBUTING.md) before starting. A ticket describes future work; listing it does not claim its feature is implemented. New provider adapters, including Vast, remain separate work with official API research and mocked safety tests.
+See the [Phase 7 report](reports/phase-7.md) for commands, actual test results, CI links and limitations. Read [CONTRIBUTING.md](../CONTRIBUTING.md) before proposing another bounded change. New provider adapters, including Vast, remain separate work with official API research and mocked safety tests. No systemd service, rotation schedule, Prometheus rules or package release is installed/published automatically by these examples.
