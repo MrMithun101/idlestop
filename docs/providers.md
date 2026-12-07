@@ -20,7 +20,7 @@ Normal `doctor` checks an explicitly selected provider. For local-only auto dete
 
 ## Complete assigned GPU inventory
 
-Before enforcement, visible unique physical GPU UUIDs must match the provider's assigned GPU count. If a count is unavailable, an explicit operator declaration can supply the action target's full inventory:
+Before enforcement, visible unique physical GPU UUIDs must match the provider's assigned GPU count. A supplied count must be a positive integer; booleans, fractions, strings and nonpositive values are invalid and cannot be overridden by a UUID declaration. If a count is unavailable, an explicit operator declaration can supply the action target's full inventory:
 
 ```yaml
 action:
@@ -71,11 +71,11 @@ Select `provider: gcp`. The [metadata API](https://docs.cloud.google.com/compute
 
 The setup check reads the VM and calls [testIamPermissions](https://docs.cloud.google.com/compute/docs/reference/rest/v1/instances/testIamPermissions) for `compute.instances.stop` or `compute.instances.delete`. A real action calls [instances.stop](https://docs.cloud.google.com/compute/docs/reference/rest/v1/instances/stop) or [instances.delete](https://docs.cloud.google.com/compute/docs/reference/rest/v1/instances/delete). A request UUID is reused only for retries of the same intent; a new idle episode gets a new UUID.
 
-Returned Operations are validated for target, status and immediate errors. Pending Operations mean acceptance, not confirmed shutdown; later asynchronous failure is not established by the local acknowledgement. Spot/preemptible status is warned. Stop with Local SSD is blocked: [preserve/discard behavior](https://docs.cloud.google.com/compute/docs/instances/stop-start-instance) requires a separate data policy, so no implicit discard flag is sent. Persistent resources can remain billable.
+Returned Operations are validated for target, status and immediate errors. Pending Operations mean acceptance, not confirmed shutdown; later asynchronous failure is not established by the local acknowledgement. Spot/preemptible status is warned. Stop with Local SSD is blocked: [preserve/discard behavior](https://docs.cloud.google.com/compute/docs/instances/stop-start-instance) requires a separate data policy, so no implicit discard flag is sent. Missing/malformed disk lists and unfamiliar disk types block actions too. The [instance GET schema](https://docs.cloud.google.com/compute/docs/reference/rest/v1/instances/get) documents PERSISTENT as the default when an individual disk omits its type; that default remains supported. Persistent resources can remain billable.
 
 ## Vast.ai
 
-Available in unpublished **0.1.1.dev8**, not TestPyPI 0.1.0. No Vast SDK/extra is required.
+Introduced in **0.1.1.dev8** and available in the current unpublished development checkout, not TestPyPI 0.1.0. No Vast SDK/extra is required.
 
 ```yaml
 provider: vast
@@ -121,6 +121,8 @@ NOOP checks never execute either Generic action command; they can only establish
 The official [Lambda lifecycle guide](https://docs.lambda.ai/public-cloud/on-demand/creating-managing-instances/) says instances can be launched/restarted/terminated, not suspended, and guest OS shutdown leaves billing running. There is no built-in Lambda stop adapter. A Lambda workflow needs a deliberately configured termination command and backups; do not use a generic OS poweroff as a billing fix.
 
 ## Acceptance, retries and memory
+
+Provider JSON and GCP authentication bodies have a **three-second elapsed reading budget** plus the existing 1 MiB size cap and HTTPX inactivity timeouts. Checks run between decoded chunks and at EOF; they cannot interrupt DNS, headers, decoding or a socket read in progress. This is not a hard total request deadline. A body timeout after dispatch is delivery unknown, with target/state rechecked before a permitted retry. See the [HTTPX timeout semantics](https://www.python-httpx.org/advanced/timeouts/).
 
 The monitor rechecks telemetry, controls and provider identity/inventory before each real attempt. Transient cloud failures have at most three total attempts, with 1/2-second backoff and state reconciliation first. Generic commands are not blindly retried. Unknown/ambiguous delivery is recorded without inventing savings. A dispatched cloud request cannot be recalled by a later cancel.
 

@@ -38,7 +38,9 @@ A single bounded worker keeps HTTP out of the sampling loop. At most three messa
 
 Enforcement sends warning/cancelled/stopping/accepted/error messages as applicable. The dry-run opt-out flag does not disable enforce warnings, and explicit init/doctor/test-stop tests still send selected channels. Every transition logs locally; remote success is not required for enforcement under the approved policy. Before dispatch, a stopping notice gets up to ten seconds to finish an attempt while fresh samples and controls continue. A final accepted message can be lost if the provider immediately shuts down its sender. Neither endpoint acceptance nor local `STOPPED` establishes actual phone delivery or billing savings.
 
-Failures log only channel and categorical outcome (`timeout`, `http_status_429`, etc.), never endpoint values, response bodies, or exception strings. HTTPX/HTTPCore wire logs are suppressed only within notification sends. Shutdown waits at most one second for the worker; interrupted sends are recorded with unknown delivery and not retried. Configured notifications are best-effort and never crash monitoring.
+Failures log only channel and categorical outcome (`timeout`, `body_read_timeout`, `http_status_429`, etc.), never endpoint values, response bodies, or exception strings. HTTPX/HTTPCore wire logs are suppressed only within notification sends. Shutdown waits at most one second for the worker; interrupted sends are recorded with unknown delivery and not retried. Configured notifications are best-effort and never crash monitoring.
+
+Slack acknowledgement validation has a three-second elapsed body-reading budget and 4096-byte cap, alongside the existing three-second HTTPX inactivity timeout. A trickling body or slow final EOF fails validation without an automatic resend. This is not a hard total HTTP deadline: DNS, headers, decoding and an in-progress socket read cannot be interrupted by checks between body chunks. Discord/ntfy accept the successful response status without consuming its body. See [HTTPX timeouts](https://www.python-httpx.org/advanced/timeouts/).
 
 ## Manual real-GPU ntfy checklist
 

@@ -10,6 +10,8 @@ idlestop start --enforce
 
 `test-stop` is a provider NOOP setup check, but **runs your real configured hook**. It displays/skips the configured cancel window by default; add `--wait-cancel-window` to test waiting/cancellation too. It does not execute a Generic stop/terminate command or establish idle eligibility. Real enforcement always requires its own observed idle qualification and full cancel window. Ordinary dry-run start and the accelerated demo execute no hooks/provider mutations. `start --mock --enforce` is refused.
 
+Doctor, NOOP, detection, diagnosis and attribution share finite GPU utilization/memory and unique observed-inventory validation. With configured process keep-alives, real setup checks also require GPU-owner and host-process visibility; unavailable visibility fails setup before a NOOP hook. Mock doctor keeps its synthetic evidence and does not probe real host processes. Setup checks still do not require idle load or a warmed-up network window, and cannot establish future stop eligibility.
+
 ## Conditions for a real request
 
 - Observe every GPU assigned to the action target: compare provider count or an independently verified full-machine UUID declaration, with no conflicting count, missing/duplicate device, or unsupported MIG reading.
@@ -39,7 +41,7 @@ Cancel/pause abort pending work; resume ends a pause and rebuilds qualification.
 
 Hooks run as the current user through `/bin/sh -c`, with closed stdin, a separate process group and bounded stdout/stderr capture. The default timeout is five minutes. A successful shell exit with a still-running background child is not hook success. Timeout/cancel cleans up the process group; a denied cleanup/visibility check is a failure, never silent success. Deliberately detached sessions and arbitrary user code are outside a process group's guarantee.
 
-Known credential-like environment values and configured secret references are redacted before bounded output is logged. Arbitrary output can contain unrecognized secrets; this was explicitly accepted in the approved plan. Write hooks that never print credentials and reference secrets through the environment. Hook command strings and raw provider/HTTP exceptions are not logged. Configure `on_hook_failure: continue` only if you explicitly accept proceeding after a failed checkpoint; default `abort` requires fresh qualification before another attempt.
+Known credential-like environment values and configured secret references are redacted from captured bytes before UTF-8 decoding and bounded display. This also removes known prefixes cut inside a multibyte character. Arbitrary output can contain unrecognized secrets; this was explicitly accepted in the approved plan. Write hooks that never print credentials and reference secrets through the environment. Hook command strings and raw provider/HTTP exceptions are not logged. Configure `on_hook_failure: continue` only if you explicitly accept proceeding after a failed checkpoint; default `abort` requires fresh qualification before another attempt.
 
 ## Notifications and persistence
 

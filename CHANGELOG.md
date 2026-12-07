@@ -2,8 +2,13 @@
 
 ## 0.1.1.dev9 — unreleased
 
-Phase 9 audits safety/reliability, fixes confirmed issues, adds regression checks
-and verifies resource limits. No package upload or live cloud action is included.
+- Strict assigned-count validation and shared finite GPU evidence checks across setup, detection, diagnosis and attribution.
+- Known hook secrets are redacted before UTF-8 decoding, including prefixes cut inside a multibyte character.
+- Unknown GCP disk evidence blocks actions; documented persistent-disk defaults remain supported.
+- Three-second response-body progress budgets supplement existing provider/auth/Slack inactivity and size limits, without claiming a hard total HTTP deadline.
+- Performance verification distinguishes loaded source versions from installed distribution metadata.
+
+No package upload or live cloud action is included.
 
 ## 0.1.1.dev8 — unreleased
 

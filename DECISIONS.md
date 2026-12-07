@@ -703,3 +703,23 @@ Implementation note: the window/cadence cross-field constraint retains the exact
 **Why:** Existing acceptance covers many normal and failure paths; a focused audit can test the boundaries before preparing another public package.
 **Trade-off:** Automated/mocked verification still cannot establish real GPU compatibility, permissions, shutdown, storage or billing. Existing user-run live checklists remain pending.
 **Interview one-liner:** "I chose a bounded reliability review before another release, with regression evidence for every confirmed fix."
+
+## D-069: Repair confirmed failures at existing safety boundaries
+**Date:** 2026-12-07  **Phase:** 9  **Status:** Implemented within the approved audit scope
+**Context:** Regression experiments reproduced malformed count coercion, inconsistent GPU evidence checks, a UTF-8 secret-prefix leak and unknown GCP disk data bypassing the Local SSD guard.
+**Options:** (a) repair the existing fail-closed/privacy rules and add regressions (b) broaden provider capabilities or change idle/cost policy.
+**Decision:** Implement (a). Require a positive integer provider count even at the common inventory boundary; a full UUID declaration cannot override malformed supplied counts. Share finite utilization/memory and unique observed-inventory checks across detection, setup, diagnosis and attribution. Required keep-alive visibility must be available for doctor/NOOP to pass. Redact raw captured bytes before UTF-8 decoding so truncation inside a character cannot reveal a known credential prefix. Reject missing/malformed GCP disk lists and unknown disk types while respecting its documented default PERSISTENT type when omitted from a disk object. Benchmark output distinguishes loaded source version from potentially stale distribution metadata.
+**Why:** These repairs make the approved unknown-data, storage and redaction policies consistent at the points where evidence is accepted. They add no provider authority or idle/cost rule.
+**Trade-off:** Malformed evidence now withholds setup success, findings and attributed time. Known secret values are still only those recognized/configured at hook launch; arbitrary user code can print unrecognized secrets. Explicit GCP disk metadata is required; unfamiliar provider responses need investigation.
+**Sources checked 2026-12-07:** [GCP instance disk schema](https://docs.cloud.google.com/compute/docs/reference/rest/v1/instances/get) documents SCRATCH/PERSISTENT and the default PERSISTENT type. Other fixes concern local Python validation and byte handling, with no new cloud API claim.
+**Interview one-liner:** "I reproduced boundary failures before fixing them, and made every consumer agree on what counts as valid evidence."
+
+## D-070: Bound response-body progress alongside inactivity timeouts
+**Date:** 2026-12-07  **Phase:** 9  **Status:** Confirmed by Mithun
+**Context:** A peer sending small chunks can exceed an inactivity timeout indefinitely while occupying a worker, up to its byte cap. The current timeouts were explicitly documented as per-operation inactivity limits.
+**Options:** (a) add a three-second elapsed body-reading budget (b) keep inactivity-only behavior (c) assess a stricter cancellable HTTP implementation and its memory cost.
+**Decision:** Mithun chose (a) for provider JSON, GCP authentication and Slack acknowledgement validation. Keep existing inactivity/size limits and check elapsed time between body chunks and at final EOF. Provider delivery remains unknown on body timeout, so any permitted retry first rechecks target/state. Slack records a categorical failure without an automatic resend. No new asynchronous stack, helper process or runtime dependency is introduced.
+**Why:** Continuous body progress must not keep a worker occupied indefinitely, and an incomplete acknowledgement must not become an accepted action or notification.
+**Trade-off:** A valid but slow body can fail. This is not a hard total request deadline: it cannot interrupt DNS, headers, decoding already in progress or an in-progress socket read. SDK helpers retain their independent parent timeout. Discord/ntfy do not consume response bodies, so this change adds no body wait to those sends.
+**Sources checked 2026-12-07:** [HTTPX timeouts](https://www.python-httpx.org/advanced/timeouts/) distinguishes connect/read/write/pool inactivity limits and per-chunk read waits. Shared body-reader code links this source.
+**Interview one-liner:** "I bounded progress through a response body while stating exactly which blocking phases that clock check cannot interrupt."

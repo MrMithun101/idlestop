@@ -20,7 +20,7 @@ idlestop --version
 export IDLESTOP_HOME="$IDLESTOP_TRIAL_ROOT/state"
 ```
 
-Expect `0.1.1.dev8`. Independently match the local `CONTAINER_ID` to the console instance ID, GPU assignment and disposable workload. Do not replace it with another instance's ID. The documented runtime normally supplies `CONTAINER_API_KEY`; ensure the monitor's shell inherits it without printing/copying its value. Explicit Vast selection below does not need a label; auto detection needs both numeric ID and `VAST_CONTAINERLABEL`. Missing variables require targeted setup from a trusted source, not an environment dump or account-wide key fallback.
+For the current audited checkout, expect `0.1.1.dev9`; the historical Phase 8 checkout reports `0.1.1.dev8`. Independently match the local `CONTAINER_ID` to the console instance ID, GPU assignment and disposable workload. Do not replace it with another instance's ID. The documented runtime normally supplies `CONTAINER_API_KEY`; ensure the monitor's shell inherits it without printing/copying its value. Explicit Vast selection below does not need a label; auto detection needs both numeric ID and `VAST_CONTAINERLABEL`. Missing variables require targeted setup from a trusted source, not an environment dump or account-wide key fallback.
 
 ```sh
 test -n "${CONTAINER_ID:-}" || { printf 'Local identity missing\n'; exit 1; }
